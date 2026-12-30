@@ -1,0 +1,70 @@
+diff --git a/src/lib/constants.ts b/src/lib/constants.ts
+index 29ce6102ef..5bb8ee509a 100644
+--- a/src/lib/constants.ts
++++ b/src/lib/constants.ts
+@@ -749,11 +749,16 @@ export const CURRENCIES = [
+ ];
+ 
+ export const TIMEZONE_LEGACY: Record<string, string> = {
++  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
++  'America/Catamarca': 'America/Argentina/Catamarca',
++  'America/Cordoba': 'America/Argentina/Cordoba',
++  'America/Jujuy': 'America/Argentina/Jujuy',
++  'America/Mendoza': 'America/Argentina/Mendoza',
++  'America/Rosario': 'America/Argentina/Cordoba',
+   'Asia/Batavia': 'Asia/Jakarta',
+   'Asia/Calcutta': 'Asia/Kolkata',
+   'Asia/Chongqing': 'Asia/Shanghai',
+   'Asia/Harbin': 'Asia/Shanghai',
+-  'Asia/Jayapura': 'Asia/Pontianak',
+   'Asia/Katmandu': 'Asia/Kathmandu',
+   'Asia/Macao': 'Asia/Macau',
+   'Asia/Rangoon': 'Asia/Yangon',
+diff --git a/src/lib/date.test.ts b/src/lib/date.test.ts
+index 7398c8b3b2..3f2bcbf32a 100644
+--- a/src/lib/date.test.ts
++++ b/src/lib/date.test.ts
+@@ -706,12 +706,17 @@ describe('getMaxSelectableDate', () => {
+ describe('timezone helpers', () => {
+   test('normalizeTimezone maps deprecated aliases', () => {
+     expect(normalizeTimezone('Asia/Calcutta')).toBe('Asia/Kolkata');
++    expect(normalizeTimezone('America/Buenos_Aires')).toBe('America/Argentina/Buenos_Aires');
++    expect(normalizeTimezone('America/Cordoba')).toBe('America/Argentina/Cordoba');
+     expect(normalizeTimezone('America/New_York')).toBe('America/New_York');
++    expect(normalizeTimezone('Asia/Jayapura')).toBe('Asia/Jayapura');
+   });
+ 
+   test('isValidTimezone accepts real and aliased zones', () => {
+     expect(isValidTimezone('America/New_York')).toBe(true);
+     expect(isValidTimezone('Asia/Calcutta')).toBe(true);
++    expect(isValidTimezone('America/Buenos_Aires')).toBe(true);
++    expect(isValidTimezone('America/Cordoba')).toBe(true);
+     expect(isValidTimezone('Not/AZone')).toBe(false);
+   });
+ 
+diff --git a/src/lib/date.ts b/src/lib/date.ts
+index 3ed5198179..8d4432498f 100644
+--- a/src/lib/date.ts
++++ b/src/lib/date.ts
+@@ -40,6 +40,7 @@ import {
+   subYears,
+ } from 'date-fns';
+ import { toZonedTime } from 'date-fns-tz';
++import { TIMEZONE_LEGACY } from '@/lib/constants';
+ import { getDateLocale } from '@/lib/lang';
+ import type { DateRange } from '@/lib/types';
+ 
+@@ -125,12 +126,8 @@ export const DATE_FORMATS = {
+   year: 'yyyy',
+ };
+ 
+-const TIMEZONE_MAPPINGS: Record<string, string> = {
+-  'Asia/Calcutta': 'Asia/Kolkata',
+-};
+-
+ export function normalizeTimezone(timezone: string): string {
+-  return TIMEZONE_MAPPINGS[timezone] || timezone;
++  return TIMEZONE_LEGACY[timezone] || timezone;
+ }
+ 
+ export function getMaxSelectableDate(now = new Date()) {

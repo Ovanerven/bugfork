@@ -1,0 +1,53 @@
+--- a/src/app.ts	2026-12-30 20:29:48
++++ b/src/app.ts	2026-12-30 20:29:48
+@@ -66,7 +66,9 @@
+     const id = tenantId(c.req.header(TENANT_HEADER));
+     const body = await c.req.json<{ plan?: unknown }>().catch(() => undefined);
+     if (typeof body?.plan !== "string") return c.json({ error: "Body must be {\"plan\": string}" }, 400);
+-    return c.json({ subscription: await changePlan(db, outbound, id, body.plan) });
++    const subscription = await changePlan(db, outbound, id, body.plan);
++    prices.invalidate(id);
++    return c.json({ subscription });
+   });
+ 
+   if (replay) {
+--- a/src/billing/invoice.ts	2026-12-30 20:29:48
++++ b/src/billing/invoice.ts	2026-12-30 20:29:48
+@@ -27,9 +27,10 @@
+   const sub = await getSubscription(db, tenantId);
+   const { currency } = tenant;
+ 
+-  const billed = await prices.priceFor(db, tenantId, sub.plan_id, currency);
+-  const current = await getPlanPrice(db, sub.plan_id, currency);
+-  if (!current) throw new Error(`No ${currency} price for plan ${sub.plan_id}`);
++  const current = await prices.priceFor(db, tenantId, sub.plan_id, currency);
++  // What this period was billed at comes from the database, not from process memory.
++  const billed = sub.previous_plan_id ? await getPlanPrice(db, sub.previous_plan_id, currency) : current;
++  if (!billed) throw new Error(`No ${currency} price for plan ${sub.previous_plan_id}`);
+ 
+   const lines: InvoiceLine[] = [{ label: `${billed.planName} plan`, amount: toMinor(billed.unitPrice, currency) }];
+   if (billed.planId !== current.planId) {
+--- a/src/billing/priceCache.ts	2026-12-30 20:29:48
++++ b/src/billing/priceCache.ts	2026-12-30 20:29:48
+@@ -14,6 +14,10 @@
+     return price;
+   }
+ 
++  invalidate(tenantId: string): void {
++    this.prices.delete(tenantId);
++  }
++
+   clear(): void {
+     this.prices.clear();
+   }
+--- a/src/billing/proration.ts	2026-12-30 20:29:48
++++ b/src/billing/proration.ts	2026-12-30 20:29:48
+@@ -14,7 +14,7 @@
+ 
+ /** Adjustment in minor units for moving from one plan to another part-way through a period. */
+ export function prorate(from: PlanPrice, to: PlanPrice, fraction: number): number {
+-  const adjustment = Math.round((to.unitPrice - from.unitPrice) * fraction * 100);
++  const adjustment = toMinor((to.unitPrice - from.unitPrice) * fraction, from.currency);
+   assertNonNegative(toMinor(from.unitPrice, from.currency) + adjustment, from.currency);
+   return adjustment;
+ }

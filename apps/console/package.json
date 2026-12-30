@@ -1,0 +1,21 @@
+{
+  "name": "@capsule/console",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/cli.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@capsule/mcp": "file:../../packages/mcp"
+  },
+  "devDependencies": {
+    "@capsule/contract": "file:../../packages/contract",
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

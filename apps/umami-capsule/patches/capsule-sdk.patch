@@ -1,0 +1,82 @@
+diff --git a/package.json b/package.json
+index 2ac260b..1170f0b 100644
+--- a/package.json
++++ b/package.json
+@@ -72,6 +72,7 @@
+     ".next/cache"
+   ],
+   "dependencies": {
++    "@capsule/sdk": "file:./capsule-sdk",
+     "@clickhouse/client": "^1.23.1",
+     "@dicebear/collection": "^9.4.3",
+     "@dicebear/core": "^9.4.3",
+diff --git a/src/capsule.ts b/src/capsule.ts
+new file mode 100644
+index 0000000..0ad7bd7
+--- /dev/null
++++ b/src/capsule.ts
+@@ -0,0 +1,50 @@
++import { writeFile } from 'node:fs/promises';
++import { createCapsule } from '@capsule/sdk';
++import { next } from '@capsule/sdk/next';
++import { checkAuth, getBearerToken } from '@/lib/auth';
++import { secret } from '@/lib/crypto';
++import { parseSecureToken } from '@/lib/jwt';
++import prisma from '@/lib/prisma';
++
++const { CAPSULE_ENDPOINT: endpoint, CAPSULE_COMMIT: commit } = process.env;
++const capsule = createCapsule({
++  app: { name: 'umami', commit: commit!, runtime: 'node22' },
++  endpoint: endpoint || '', sample: endpoint ? 1 : 0,
++  ingestSecret: process.env.CAPSULE_INGEST_SECRET || 'dev-secret',
++  hmacKey: process.env.CAPSULE_HMAC_KEY || 'demo-only',
++  policy: { keep: ['query.startAt', 'query.endAt', 'query.unit', 'query.timezone',
++    'user.role', 'user.timezone', 'environment.services.facts.legacyTimezoneAliases'] },
++  onBundle: bundle => writeFile('/captures/' + bundle.id + '.json', JSON.stringify(bundle, null, 2)),
++  onError: console.error,
++});
++
++const db = prisma.client;
++capsule.environment(async () => {
++  const [{ version, present }] = await db.$queryRaw<{ version: string; present: boolean }[]>`
++    select version(), exists(select from pg_timezone_names where name='America/Buenos_Aires') as present`;
++  const release = version.match(/PostgreSQL (\d+\.\d+).*pgdg(12|13)\b/);
++  const image = release && 'postgres:' + release[1] + (release[2] === '13' ? '-trixie' : '-bookworm');
++  return { services: [{ name: 'postgres', version, image: image || undefined,
++    facts: { legacyTimezoneAliases: present ? 'present' : 'absent' } }] };
++});
++
++capsule.state('dashboard', async ({ trigger: { headers, path, query } }) => {
++  const auth = await checkAuth(new Request('http://localhost' + path, { headers }));
++  const id = path.match(/^\/api\/websites\/([\da-f-]+)\//i)?.[1];
++  if (!auth?.user || !id) return {};
++  const { id: userId, role } = auth.user;
++  const site = await db.website.findFirst({ where: { id, userId }, select: { id: true, userId: true, name: true } });
++  if (!site) return {};
++  const count = await db.websiteEvent.count({ where: { websiteId: id } });
++  return { user: [{ id: userId, role, timezone: query.timezone }], website: [site],
++    website_event: [{ websiteId: id, count, seed: 4739, start: new Date(+query.startAt) }] };
++});
++
++// The hashed user id lets `capsule purge --subject` erase this user's capsules.
++export const capture = next(capsule, {
++  subjectIds: ({ headers }) => {
++    const request = new Request('http://localhost', { headers: { authorization: String(headers.authorization) } });
++    const user = parseSecureToken(getBearerToken(request)!, secret()) as { userId?: string } | null;
++    return user?.userId ? [user.userId] : [];
++  },
++});
+diff --git a/src/instrumentation.ts b/src/instrumentation.ts
+new file mode 100644
+index 0000000..8fbc594
+--- /dev/null
++++ b/src/instrumentation.ts
+@@ -0,0 +1,8 @@
++import type { Instrumentation } from 'next';
++
++export const onRequestError: Instrumentation.onRequestError = async (error, request) => {
++  if (process.env.NEXT_RUNTIME === 'nodejs') {
++    const { capture } = await import('./capsule');
++    await capture(error, request);
++  }
++};

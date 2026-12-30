@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Repro Capsule</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/client.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <g transform="rotate(39 18 18)" fill="none" stroke="currentColor" stroke-width="3">
+          <rect x="8" y="2" width="20" height="32" rx="10"/>
+          <path d="M8 16h20M8 21h20"/>
+        </g>
+      </svg>
+      Repro Capsule
+    </div>
+    <div class="connection"><span id="demo" hidden>Simulated timings</span><span id="status" role="status">Connecting</span></div>
+  </header>
+  <div class="workspace">
+    <aside aria-label="Capsule list">
+      <h2>Capsules <span id="count"></span></h2>
+      <nav id="list" aria-label="Capsules"></nav>
+    </aside>
+    <main>
+      <div id="issue"></div>
+      <nav id="tabs" aria-label="Capsule details"></nav>
+      <section id="view"><p class="empty">Loading capsules…</p></section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,59 @@
+import { randomUUID } from "node:crypto";
+import type { RequestRecord } from "@capsule/contract";
+import type { CaptureContext } from "../types.ts";
+
+export interface HttpOptions<T> {
+  /** Use a trusted tenant/user identity. Without one requests are isolated. */
+  sessionKey?: (request: T) => string;
+  subjectIds?: (request: T) => readonly string[];
+}
+
+export function identity<T>(request: T, options: HttpOptions<T>) {
+  try {
+    const sessionKey = options.sessionKey?.(request) || randomUUID();
+    return { sessionKey, subjectIds: options.subjectIds?.(request) };
+  } catch {
+    return { sessionKey: randomUUID() };
+  }
+}
+
+export function httpRecord(method: string, url: string, headers: Headers, body: unknown): RequestRecord {
+  const { pathname, searchParams } = new URL(url, "http://capsule.invalid");
+  return {
+    method: method as RequestRecord["method"], path: pathname, at: new Date().toISOString(),
+    headers: Object.fromEntries(headers), query: Object.fromEntries(searchParams), body,
+  };
+}
+
+export async function fetchRecord(request: Request) {
+  const record = httpRecord(request.method, request.url, request.headers, null);
+  if (!request.headers.get("content-type")?.includes("application/json")) return record;
+  // Read only a bounded clone. The application still owns the original body.
+  try {
+    const reader = request.clone().body?.getReader();
+    if (!reader) return record;
+    const decoder = new TextDecoder();
+    let json = "";
+    let bytes = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > 65536) {
+        void reader.cancel().catch(() => {});
+        return record;
+      }
+      json += decoder.decode(value, { stream: true });
+    }
+    record.body = JSON.parse(json + decoder.decode());
+  } catch { /* Missing, malformed or already consumed bodies are omitted. */ }
+  return record;
+}
+
+export function exceptionContext(source: "otel" | "posthog" | "sentry" | "lambda", id?: string): CaptureContext {
+  return {
+    sessionKey: id || randomUUID(),
+    trigger: httpRecord("POST", "/__exception/" + source, new Headers(), null),
+    trace: { source, id },
+  };
+}

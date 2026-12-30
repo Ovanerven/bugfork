@@ -1,0 +1,125 @@
+// Shared contract between @capsule/sdk (producer), the capsule service, the MCP server and the console.
+// Changing this file changes every package: keep it stable.
+
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export interface RequestRecord {
+  method: HttpMethod;
+  path: string;
+  query: Record<string, string>;
+  /** Allowlisted, redacted headers only. Never authorization/cookie. */
+  headers: Record<string, string>;
+  body: unknown;
+  /** Response status as observed in production (trail entries only). */
+  status?: number;
+  /** ISO timestamp. */
+  at: string;
+}
+
+export interface CapsuleError {
+  name: string;
+  message: string;
+  stack: string;
+  /** sha1 hex of `${name}|${firstInAppFrame}` where firstInAppFrame = "relative/file.ts:functionName". */
+  fingerprint: string;
+}
+
+export interface RedactionReport {
+  policy: "default-v1" | string;
+  /** Dotted field paths, e.g. "state.tables.tenants[].currency". */
+  kept: string[];
+  pseudonymised: string[];
+  dropped: string[];
+}
+
+export interface BundleV1 {
+  version: 1;
+  /** "cap_" + ulid */
+  id: string;
+  createdAt: string;
+  app: { name: string; commit: string; runtime: string };
+  error: CapsuleError;
+  trigger: RequestRecord;
+  /** Earlier requests of the same session/tenant, oldest first, max 20, redacted. */
+  trail: RequestRecord[];
+  state: {
+    /** Rows per table, only those linked to the failing tenant/user. */
+    tables: Record<string, Record<string, unknown>[]>;
+    flags: Record<string, unknown>;
+    /** Non-secret config only. */
+    config: Record<string, unknown>;
+  };
+  redaction: RedactionReport;
+  /**
+   * The runtime conditions around the app (optional, v1-compatible). Bugs often live here, not in the code:
+   * e.g. the same Postgres major on Debian 12 vs 13 accepts vs rejects legacy timezone names.
+   * The builder uses `services[].image` to recreate each dependency exactly.
+   */
+  environment?: {
+    services: {
+      name: string;               // "postgres"
+      image?: string;             // exact image the builder should use, e.g. "postgres:17.12-trixie"
+      version?: string;           // e.g. output of `select version()`
+      facts?: Record<string, string>; // e.g. { tzdata: "2025b", os: "debian 13", timezoneAliases: "absent" }
+    }[];
+    app?: { image?: string; node?: string; os?: string };
+  };
+  trace: { source: "sentry" | "posthog" | "otel" | "cloudflare" | "lambda" | "none"; id?: string };
+  /** Hashed subject ids (HMAC) for GDPR erasure lookup. */
+  subjects: string[];
+  /** base64 HMAC-SHA256 over the canonical JSON of the bundle without this field. */
+  signature: string;
+}
+
+/** Replay contract every capsule-ready app implements when CAPSULE_MODE=replay. */
+export const REPLAY = {
+  /** POST, header `x-capsule-token`, body: BundleV1["state"]. Resets DB to exactly these rows. */
+  seedPath: "/__capsule/seed",
+  /** GET, returns { ok: true, commit } once the app is ready. */
+  healthPath: "/__capsule/health",
+  tokenHeader: "x-capsule-token",
+  /** Response header the app sets on 5xx in replay mode with the error fingerprint. */
+  fingerprintHeader: "x-capsule-fingerprint",
+} as const;
+
+export type CapsuleStatus =
+  | "received"
+  | "building"
+  | "booting"
+  | "seeding"
+  | "replaying"
+  | "reproduced"
+  | "not-reproduced"
+  | "captured"
+  | "failed"
+  | "expired";
+
+/** One step of the reproduce pipeline, with real wall-clock timings for the console/video. */
+export interface TimelineStep {
+  step: "ingest" | "image" | "boot" | "seed" | "replay" | "verify" | "capture" | "fork" | "reset";
+  startedAt: string;
+  ms: number;
+  ok: boolean;
+  detail?: string;
+}
+
+export interface CapsuleRecord {
+  id: string;
+  status: CapsuleStatus;
+  bundle: BundleV1;
+  /** Virtax point id once captured. */
+  pointId?: string;
+  /** Fingerprint observed on replay. */
+  reproducedFingerprint?: string;
+  timeline: TimelineStep[];
+  forks: { machineId: string; createdAt: string; by: string; purpose: "human" | "agent" }[];
+  expiresAt: string;
+}
+
+export interface AuditEntry {
+  at: string;
+  actor: string;
+  action: "ingest" | "reproduce" | "fork" | "open" | "exec" | "write" | "reset" | "purge" | "expire";
+  capsuleId?: string;
+  detail?: string;
+}

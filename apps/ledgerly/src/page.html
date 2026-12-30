@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledgerly · Billing</title>
+<style>
+  :root { --ink:#17202a; --muted:#66727f; --line:#e3e7ec; --bg:#f5f6f8; --card:#fff; --accent:#1d5c4a; --danger:#a52a22; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px 32px; background:var(--card); border-bottom:1px solid var(--line); }
+  .brand { font-weight:700; font-size:20px; letter-spacing:-.01em; }
+  select { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }
+  main { max-width:600px; margin:48px auto; padding:0 20px; }
+  h1 { margin:0; font-size:28px; letter-spacing:-.02em; }
+  .sub { margin:4px 0 24px; color:var(--muted); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px 28px; transition:opacity .2s; }
+  .card.stale { opacity:.45; }
+  .row { display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  .row.total { border:0; padding:18px 0 0; font-size:24px; font-weight:700; }
+  button { margin-top:20px; font:inherit; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; padding:12px 20px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  :focus-visible { outline:3px solid #6aa893; outline-offset:2px; }
+  #toasts { position:fixed; right:24px; bottom:24px; display:grid; gap:10px; width:min(420px, calc(100vw - 48px)); }
+  .toast { background:var(--card); border:1px solid var(--danger); border-radius:10px; padding:14px 18px; box-shadow:0 10px 30px rgba(23,32,42,.14); }
+  .toast strong { display:block; color:var(--danger); }
+  .toast code { font-size:13px; overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Ledgerly</div>
+  <label>Signed in as
+    <select id="tenant">
+      <option value="ten_kobe">Kobe Coffee</option>
+      <option value="ten_alpine">Alpine Studio</option>
+      <option value="ten_harbor">Harbor Logistics</option>
+      <option value="ten_lumen">Lumen Labs</option>
+      <option value="ten_juniper">Juniper Health Foods</option>
+      <option value="ten_tulip">Tulip &amp; Co</option>
+    </select>
+  </label>
+</header>
+<main>
+  <h1>Next invoice</h1>
+  <p class="sub" id="period">Loading…</p>
+  <section class="card" id="invoice" aria-live="polite"></section>
+  <button id="change" disabled>Change plan</button>
+</main>
+<div id="toasts" role="alert"></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const select = $("tenant");
+  select.value = new URLSearchParams(location.search).get("tenant") || "ten_kobe";
+  let plan = "pro";
+
+  async function api(path, body) {
+    const res = await fetch(path, {
+      method: body ? "POST" : "GET",
+      headers: { "x-tenant-id": select.value, ...(body && { "content-type": "application/json" }) },
+      body: body && JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { status: res.status, capsuleId: data.capsuleId });
+    return data;
+  }
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function toast(title, error) {
+    const box = element("div", "", "toast");
+    box.append(element("strong", title), element("div", `${error.status || ""} ${error.message}`));
+    if (error.capsuleId) box.append(element("code", `capsule ${error.capsuleId} created`));
+    $("toasts").replaceChildren(box);
+  }
+
+  function row(label, amount, currency, className = "") {
+    const format = new Intl.NumberFormat("en-US", { style: "currency", currency });
+    const value = amount / 10 ** format.resolvedOptions().maximumFractionDigits;
+    const node = element("div", "", `row ${className}`);
+    node.append(element("span", label), element("span", format.format(value)));
+    return node;
+  }
+
+  function setButton(current) {
+    plan = current;
+    $("change").textContent = plan === "starter" ? "Upgrade to Pro" : "Downgrade to Starter";
+    $("change").disabled = false;
+  }
+
+  async function refresh() {
+    try {
+      const invoice = await api("/api/invoice/preview");
+      $("period").textContent = `Billing period ${invoice.periodStart} to ${invoice.periodEnd}`;
+      $("invoice").classList.remove("stale");
+      $("invoice").replaceChildren(
+        ...invoice.lines.map((line) => row(line.label, line.amount, invoice.currency)),
+        row("Total due", invoice.total, invoice.currency, "total"),
+      );
+      $("toasts").replaceChildren();
+      setButton(invoice.plan);
+    } catch (error) {
+      $("invoice").classList.add("stale");
+      if (!$("invoice").children.length) $("period").textContent = "No preview for this account right now.";
+      if (!$("invoice").children.length) $("invoice").textContent = "The invoice preview is unavailable.";
+      toast("Invoice preview failed", error);
+    }
+  }
+
+  $("change").addEventListener("click", async () => {
+    $("change").disabled = true;
+    try {
+      const next = plan === "starter" ? "pro" : "starter";
+      const { subscription } = await api("/api/subscription/plan", { plan: next });
+      setButton(subscription.plan_id);
+      await refresh();
+    } catch (error) {
+      $("change").disabled = false;
+      toast("Plan change failed", error);
+    }
+  });
+
+  select.addEventListener("change", () => {
+    history.replaceState(null, "", `?tenant=${select.value}`);
+    $("invoice").replaceChildren();
+    $("toasts").replaceChildren();
+    $("change").disabled = true;
+    refresh();
+  });
+
+  refresh();
+</script>
+</body>
+</html>

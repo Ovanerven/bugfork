@@ -1,0 +1,25 @@
+{
+  "name": "@capsule/service",
+  "version": "0.1.0",
+  "description": "Repro Capsule service and CLI: turn a redacted bundle into a forkable Virtax point",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "capsule": "./bin/capsule.js" },
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "start": "node bin/capsule.js serve"
+  },
+  "dependencies": {
+    "@capsule/contract": "0.1.0",
+    "@capsule/sdk": "0.1.0",
+    "tsx": "^4.20.0",
+    "virtax": "^0.1.27"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.12"
+  }
+}

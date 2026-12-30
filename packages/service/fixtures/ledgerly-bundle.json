@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "id": "cap_01JGKOBE0000000000000000AA",
+  "createdAt": "2026-12-30T09:15:00.000Z",
+  "app": {
+    "name": "ledgerly",
+    "commit": "a1b2c3d",
+    "runtime": "node22"
+  },
+  "error": {
+    "name": "InvoiceTotalNegativeError",
+    "message": "Invoice total is negative",
+    "stack": "InvoiceTotalNegativeError\n    at src/billing.ts:assertNonNegative",
+    "fingerprint": "88750f2dd1df334b902c25cdf7f36a6b63749661"
+  },
+  "trigger": {
+    "method": "GET",
+    "path": "/api/invoice/preview",
+    "query": {},
+    "headers": {
+      "x-tenant-id": "ten_kobe",
+      "accept": "application/json"
+    },
+    "body": null,
+    "at": "2026-12-30T09:15:00.000Z"
+  },
+  "trail": [
+    {
+      "method": "GET",
+      "path": "/api/invoice/preview",
+      "query": {},
+      "headers": {
+        "x-tenant-id": "ten_kobe",
+        "accept": "application/json"
+      },
+      "body": null,
+      "at": "2026-12-30T09:14:50.000Z",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/subscription/plan",
+      "query": {},
+      "headers": {
+        "x-tenant-id": "ten_kobe",
+        "accept": "application/json"
+      },
+      "body": {
+        "plan": "starter"
+      },
+      "at": "2026-12-30T09:14:57.000Z",
+      "status": 200
+    }
+  ],
+  "state": {
+    "tables": {
+      "tenants": [
+        {
+          "id": "ten_kobe",
+          "name": "Kobe Coffee",
+          "currency": "JPY"
+        }
+      ],
+      "subscriptions": [
+        {
+          "id": "sub_kobe",
+          "tenant_id": "ten_kobe",
+          "plan": "pro",
+          "period_start": "2026-12-15"
+        }
+      ],
+      "coupons": [
+        {
+          "id": "cpn_15",
+          "tenant_id": "ten_kobe",
+          "percent_off": 15
+        }
+      ]
+    },
+    "flags": {},
+    "config": {}
+  },
+  "redaction": {
+    "policy": "default-v1",
+    "kept": [
+      "state.tables.tenants[].currency"
+    ],
+    "pseudonymised": [
+      "state.tables.tenants[].name"
+    ],
+    "dropped": [
+      "trigger.headers.authorization"
+    ]
+  },
+  "trace": {
+    "source": "none"
+  },
+  "subjects": [
+    "7061fe468c6794e3943126437f8308c892fd2dfb816be004930ddf5974af3aea"
+  ],
+  "signature": "pD+cANWEhhBCxwgrPZufQ5GLrFr4mPLjjc86wj8ICkE="
+}

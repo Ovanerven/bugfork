@@ -1,0 +1,11 @@
+**/node_modules
+**/.git
+**/.data
+**/.env
+**/*.log
+# Keep the answer and the bug walkthrough out of the machine an agent debugs in.
+apps/ledgerly/fix.patch
+apps/ledgerly/test
+apps/ledgerly/README.md
+apps/ledgerly/scripts/verify-fix.sh
+apps/ledgerly/scripts/trigger-bug.sh

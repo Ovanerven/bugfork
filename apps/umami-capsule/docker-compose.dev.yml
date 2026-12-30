@@ -1,0 +1,32 @@
+name: capsule-umami-dev
+services:
+  db:
+    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_PASSWORD: local-demo
+    volumes:
+      - ./upstream/prisma/migrations:/migrations:ro
+      - ./runtime/migrate.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "umami"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+  app:
+    image: capsule-umami:3.4.1
+    pull_policy: never
+    # The same build as the replay machine, without its PostgreSQL: the database is the service above.
+    entrypoint: ["capsule-app"]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["127.0.0.1:3472:3000"]
+    environment:
+      CAPSULE_MODE: capture
+      DATABASE_URL: postgresql://postgres:local-demo@db:5432/umami
+      CAPSULE_ENDPOINT: ${CAPSULE_ENDPOINT:-}
+      CAPSULE_INGEST_SECRET: ${CAPSULE_INGEST_SECRET:-dev-secret}
+      CAPSULE_HMAC_KEY: ${CAPSULE_HMAC_KEY:-demo-only}
+    volumes:
+      - ./.local/dev:/captures

@@ -1,0 +1,14 @@
+# Local development: one container, same image as the microVM.
+services:
+  ledgerly:
+    build:
+      context: ../..
+      dockerfile: apps/ledgerly/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      # Write captured bundles to disk. Set CAPSULE_ENDPOINT, CAPSULE_INGEST_SECRET
+      # and CAPSULE_HMAC_KEY to send them to a capsule service instead.
+      CAPSULE_DIR: /data/capsules
+    volumes:
+      - ./.data/capsules:/data/capsules

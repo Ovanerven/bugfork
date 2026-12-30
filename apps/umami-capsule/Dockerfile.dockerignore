@@ -1,0 +1,11 @@
+**
+!apps/umami-capsule/upstream/**
+apps/umami-capsule/upstream/.git
+apps/umami-capsule/upstream/**/node_modules
+apps/umami-capsule/upstream/.next
+apps/umami-capsule/upstream/**/.env*
+!apps/umami-capsule/runtime/**
+!packages/sdk/src/**
+!packages/sdk/package.json
+!packages/contract/src/**
+!packages/contract/package.json

@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "id": "cap_01MB4G0HY7XHNTXK1NVG8S70ZE",
+  "createdAt": "2026-12-30T22:09:28.519Z",
+  "app": {
+    "name": "umami",
+    "runtime": "node22",
+    "commit": "559e3c607c23d2c72d9bd4f6481bda428255323c"
+  },
+  "error": {
+    "name": "PrismaClientKnownRequestError",
+    "message": "[redacted]",
+    "stack": "PrismaClientKnownRequestError\n    at .next/server/chunks/[root-of-the-server]__15ss66bjpyg1h._.js:p\n    at .next/server/chunks/0ztg_next_dist_esm_build_templates_app-route_030en1e-mfcii.js:z",
+    "fingerprint": "c14432716c367d479d0972fc79c23348d9eac8b8"
+  },
+  "trigger": {
+    "method": "GET",
+    "path": "/api/websites/c3e8a2f4-9d1b-4a67-b0c5-7f2e9a4d6b1e/pageviews",
+    "query": {
+      "startAt": "1798063768406",
+      "endAt": "1798668568406",
+      "unit": "day",
+      "timezone": "America/Buenos_Aires"
+    },
+    "headers": {},
+    "body": null,
+    "at": "2026-12-30T22:09:28.499Z"
+  },
+  "trail": [],
+  "state": {
+    "tables": {
+      "user": [
+        {
+          "id": "5f0c9a1e-7b3d-4c8a-9e2f-1a6b4d8c2e9f",
+          "role": "user",
+          "timezone": "America/Buenos_Aires"
+        }
+      ],
+      "website": [
+        {
+          "id": "c3e8a2f4-9d1b-4a67-b0c5-7f2e9a4d6b1e",
+          "userId": "5f0c9a1e-7b3d-4c8a-9e2f-1a6b4d8c2e9f",
+          "name": "Person 20b907ce0e46"
+        }
+      ],
+      "website_event": [
+        {
+          "websiteId": "c3e8a2f4-9d1b-4a67-b0c5-7f2e9a4d6b1e",
+          "count": 2000,
+          "seed": 4739,
+          "start": "2026-12-23T22:09:28.406Z"
+        }
+      ]
+    },
+    "flags": {},
+    "config": {}
+  },
+  "environment": {
+    "services": [
+      {
+        "name": "postgres",
+        "image": "postgres:17.12-trixie",
+        "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+        "facts": {
+          "legacyTimezoneAliases": "absent"
+        }
+      }
+    ]
+  },
+  "redaction": {
+    "policy": "default-v1",
+    "kept": [
+      "trigger.query.startAt",
+      "trigger.query.endAt",
+      "trigger.query.unit",
+      "trigger.query.timezone",
+      "trigger.body",
+      "state.tables.user[].id",
+      "state.tables.user[].role",
+      "state.tables.user[].timezone",
+      "state.tables.website[].id",
+      "state.tables.website[].userId",
+      "state.tables.website_event[].websiteId",
+      "state.tables.website_event[].count",
+      "state.tables.website_event[].seed",
+      "state.tables.website_event[].start",
+      "environment.services[].facts.legacyTimezoneAliases",
+      "environment.services[].image",
+      "environment.services[].version"
+    ],
+    "pseudonymised": [
+      "state.tables.website[].name"
+    ],
+    "dropped": [
+      "trigger.headers.accept",
+      "trigger.headers.authorization",
+      "trigger.headers.host",
+      "trigger.headers.user-agent",
+      "trigger.headers.x-forwarded-for",
+      "trigger.headers.x-forwarded-host",
+      "trigger.headers.x-forwarded-port",
+      "trigger.headers.x-forwarded-proto",
+      "error.message"
+    ]
+  },
+  "trace": {
+    "source": "none"
+  },
+  "subjects": [
+    "978bd564f1d635b21ee6189588911d013334cb26139f6345d5ecb39a29b28c72"
+  ],
+  "signature": "bRmHU6BVxmJKnZQOZ+M9U0TuUOcNk/D+4+v8q/dPSLg="
+}

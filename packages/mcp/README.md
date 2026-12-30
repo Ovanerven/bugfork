@@ -1,0 +1,74 @@
+# @capsule/mcp
+
+A stdio MCP server for investigating Repro Capsules in isolated forks. The agent runs locally. The service runs the commands inside the fork.
+
+## From a checkout
+
+Install and build from the monorepo root with Node 22 or newer.
+
+```sh
+npm install
+npm run build -w @capsule/mcp
+npm test -w @capsule/mcp
+node packages/mcp/dist/cli.js --fake
+```
+
+The last command waits for MCP input on stdin. For an interactive demo, register it with a client from the monorepo root.
+
+```sh
+claude mcp add capsule -- node "$PWD/packages/mcp/dist/cli.js" --fake
+# or
+codex mcp add capsule -- node "$PWD/packages/mcp/dist/cli.js" --fake
+```
+
+## Connect to a service
+
+Set `CAPSULE_API` to the service base URL without `/api`, for example `http://127.0.0.1:8787`. Supply `CAPSULE_TOKEN` through the host environment. Use HTTPS or a trusted tunnel for a remote host. Optional `CAPSULE_ACTOR` labels new agent forks and defaults to `mcp`. Keep credentials out of prompts and repository files.
+
+**Claude Code** inherits these variables from its launching shell. For a local build, use the registration command above without `--fake`. Once the package is published or locally installed, use the package bin directly.
+
+```sh
+claude mcp add capsule -- npx @capsule/mcp
+```
+
+**Codex** can forward the environment explicitly. In `~/.codex/config.toml`, use the following configuration for a local build.
+
+```toml
+[mcp_servers.capsule]
+command = "node"
+args = ["/absolute/path/to/capsule/packages/mcp/dist/cli.js"]
+env_vars = ["CAPSULE_API", "CAPSULE_TOKEN", "CAPSULE_ACTOR"]
+```
+
+For the published package, set `command = "npx"` and `args = ["-y", "@capsule/mcp"]` instead.
+
+## Investigation loop
+
+All tools except `capsule_list` take a capsule `id`. The current machine is private to this server process and capsule. Repeating `capsule_fork` reuses it. Calls for the same capsule run in order, including across a reset.
+
+| Tool | Purpose |
+| --- | --- |
+| `capsule_list` | Find capsule ids by app, error and status. |
+| `capsule_show` | Read the error, trail summary, state row counts, redaction report and timeline. |
+| `capsule_fork` | Create or reuse an agent fork of a captured point. |
+| `capsule_replay` | Resend only the trigger to the running app, to see the failure. It does not load edits. |
+| `capsule_exec` | Run an `argv` array with optional `timeoutSec` (1–600). Output clips at 8,000 characters per stream. |
+| `capsule_read` | Read the complete file at `path`. |
+| `capsule_write` | Replace `path` with the full `content`, then verify. |
+| `capsule_verify` | The real pass/fail check. Restart the app on the current code, seed again, replay the trail and the trigger. `passed` means the trigger answered below 500 without the original error. |
+| `capsule_apply` | Apply a unified diff (`patch`) to /app with `git apply`. |
+| `capsule_reset` | New fork at the original failing moment. Changes are carried over by default; `keep_changes: false` discards them. Subsequent calls use the new machine id automatically. |
+| `capsule_diff` | Retrieve the /app patch against the captured commit. Save it before closing. |
+| `capsule_close` | Destroy the current fork and forget the mapping. |
+
+Use `capsule_close` before ending the session. A new process starts with no mappings. The service manages TTL cleanup.
+
+The loop: fork, replay (see the failure), inspect the live state with `capsule_exec`, edit, verify. If it fails, edit again or reset (clean, or carrying the changes). When it passes, take the diff.
+
+Verify changes the fork's database and memory. Reset brings the failing moment back.
+
+## Synthetic walkthrough
+
+Ask the client to list capsules, show the Ledgerly error, fork it and replay the 500. Read `/app/src/billing.js`. In the demo, insert `priceCache.delete(tenant.id);` after `tenant.plan = plan;` and change `const factor = 100;` to `const factor = 10 ** exponents[tenant.currency];`. Write the file, verify (passed), save the diff and close.
+
+The fake recognizes this specific edit. Like a real process, its replay runs the old code until verify. It simulates `pwd`, `ls`, `cat` and an offline `curl` and never runs supplied code. Its fixture, timings and signature placeholder are illustrative. Separate fake processes have separate state. Use the same HTTP service for the console and MCP server to watch real activity.

@@ -1,0 +1,32 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Local captures, third-party checkouts and host state
+.capsule-data/
+capsule-data/
+.local/
+upstream/
+.virtax-state/
+cluster.toml
+
+# Local credentials
+.env
+.env.*
+*.env
+*.env.*
+.virtax-api-key
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.mcp.json
+.secrets
+.secrets.*
+secrets/
+credentials.json
+*.secret
+*.token

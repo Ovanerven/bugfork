@@ -1,0 +1,593 @@
+import { randomBytes } from "node:crypto";
+import { posix } from "node:path";
+import type { BundleV1, CapsuleRecord, CapsuleStatus, TimelineStep } from "@capsule/contract";
+import { REPLAY } from "@capsule/contract";
+import { verify } from "@capsule/sdk";
+import { invalidBundle, scrub } from "./bundle.ts";
+import type { Config } from "./config.ts";
+import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
+import { Gone, Store, type Stored } from "./store.ts";
+import type { AppImage, ExecResult, Shell, Vm } from "./vm.ts";
+
+export class ServiceError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+export type Purpose = "agent" | "human";
+export interface VerifyStep {
+  step: "restart" | "health" | "seed" | "trail" | "trigger";
+  ms: number;
+  status?: number;
+  detail?: string;
+}
+export interface Verification {
+  /** The trigger answered below 500 and without the original fingerprint. */
+  passed: boolean;
+  reproduced: boolean;
+  fingerprint?: string;
+  status: number;
+  ms: number;
+  steps: VerifyStep[];
+}
+export type StepName = TimelineStep["step"];
+export interface Progress {
+  start?(step: StepName): void;
+  done?(step: TimelineStep): void;
+}
+
+const OUTPUT_LIMIT = 1_000_000;
+const APP_DIR = "/app";
+const brief = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 500);
+const elapsed = (since: number) => Math.round(performance.now() - since);
+
+export class CapsuleService {
+  readonly store: Store;
+  #vm: Promise<Vm> | undefined;
+  #jobs = new Map<string, Promise<unknown>>();
+  #locks = new Map<string, Promise<unknown>>();
+  #cleanups = new Set<Promise<unknown>>();
+
+  constructor(readonly config: Config, private readonly connectVm: () => Promise<Vm>) {
+    this.store = new Store(config.dataDir);
+  }
+
+  vm(): Promise<Vm> {
+    this.#vm ??= this.connectVm().catch((error) => {
+      this.#vm = undefined;
+      throw error;
+    });
+    return this.#vm;
+  }
+
+  /** Waits for background pipelines and removals, then closes the cluster connection. */
+  async close(): Promise<void> {
+    await this.drain();
+    if (this.#vm) await (await this.#vm).close();
+  }
+
+  async drain(): Promise<void> {
+    while (this.#jobs.size || this.#cleanups.size) await Promise.allSettled([...this.#jobs.values(), ...this.#cleanups]);
+  }
+
+  /** One at a time per capsule: forks, resets, removals, expiry and purge. */
+  private exclusive<T>(id: string, run: () => Promise<T>): Promise<T> {
+    const next = (this.#locks.get(id) ?? Promise.resolve()).then(run, run);
+    const settled = next.catch(() => {}).then(() => {
+      if (this.#locks.get(id) === settled) this.#locks.delete(id);
+    });
+    this.#locks.set(id, settled);
+    return next;
+  }
+
+  // ---- ingest ----
+
+  ingest(input: unknown, signature: string | undefined): { record: CapsuleRecord; created: boolean } {
+    const started = performance.now();
+    const startedAt = new Date().toISOString();
+    const secret = this.config.ingestSecret;
+    if (!secret) throw new ServiceError(503, "CAPSULE_INGEST_SECRET is not set");
+    if (!signature || !input || typeof input !== "object" || !verify({ ...(input as BundleV1), signature }, secret)) {
+      throw new ServiceError(401, "bad signature");
+    }
+    const wrong = invalidBundle(input);
+    if (wrong) throw new ServiceError(400, `invalid bundle: ${wrong}`);
+    const bundle: BundleV1 = { ...(input as BundleV1), signature };
+    const record: CapsuleRecord = {
+      id: bundle.id,
+      status: "received",
+      bundle,
+      timeline: [{ step: "ingest", startedAt, ms: elapsed(started), ok: true }],
+      forks: [],
+      expiresAt: new Date(Date.now() + this.config.ttlDays * 86_400_000).toISOString(),
+    };
+    if (!this.store.create({ record, internal: { doomed: [] } })) {
+      return { record: this.require(bundle.id).record, created: false };
+    }
+    this.store.audit({ actor: bundle.app.name, action: "ingest", capsuleId: bundle.id });
+    return { record, created: true };
+  }
+
+  // ---- reproduce ----
+
+  /** Runs the pipeline in the background; its outcome is on the record. */
+  startReproduce(id: string): void {
+    void this.reproduce(id).catch((error) => console.error(`capsule ${id}: ${brief(error)}`));
+  }
+
+  reproduce(id: string, progress: Progress = {}): Promise<CapsuleRecord> {
+    if (this.#jobs.has(id)) return Promise.reject(new ServiceError(409, "already being reproduced"));
+    const job = this.pipeline(id, progress).finally(() => this.#jobs.delete(id));
+    this.#jobs.set(id, job);
+    return job;
+  }
+
+  private imageReference(bundle: BundleV1): string {
+    const image = this.config.appImage;
+    if (!image) throw new Error("CAPSULE_APP_IMAGE is not set");
+    const tagged = image.includes("@") || image.slice(image.lastIndexOf("/") + 1).includes(":");
+    return tagged ? image : `${image}:${bundle.app.commit}`;
+  }
+
+  private async step<T>(
+    id: string,
+    name: StepName,
+    status: CapsuleStatus | undefined,
+    progress: Progress,
+    run: (note: (detail: string) => void) => Promise<T>,
+  ): Promise<T> {
+    if (status) this.store.update(id, (s) => void (s.record.status = status));
+    progress.start?.(name);
+    const startedAt = new Date().toISOString();
+    const since = performance.now();
+    let detail: string | undefined;
+    const record = (ok: boolean) => {
+      const step: TimelineStep = { step: name, startedAt, ms: elapsed(since), ok, ...(detail ? { detail } : {}) };
+      this.store.update(id, (s) => void s.record.timeline.push(step));
+      progress.done?.(step);
+    };
+    try {
+      const result = await run((d) => (detail = d));
+      record(true);
+      return result;
+    } catch (error) {
+      if (!(error instanceof Gone)) {
+        detail = brief(error);
+        record(false);
+      }
+      throw error;
+    }
+  }
+
+  private async pipeline(id: string, progress: Progress): Promise<CapsuleRecord> {
+    const { bundle } = this.require(id).record;
+    const port = this.config.appPort;
+    this.store.audit({ actor: "service", action: "reproduce", capsuleId: id });
+    let vm: Vm | undefined;
+    let machineId: string | undefined;
+    let pointId: string | undefined;
+    let unused: AppImage | undefined;
+    try {
+      const image = await this.step(id, "image", "building", progress, async (note) => {
+        const reference = this.imageReference(bundle);
+        note(reference);
+        vm = await this.vm();
+        return (unused = await vm.image(reference, this.config.registryCredential));
+      });
+      // Known only to this machine and this run; never the ingest secret or the API token.
+      const token = randomBytes(24).toString("hex");
+      await this.step(id, "boot", "booting", progress, async (note) => {
+        machineId = await vm!.create({
+          name: `${id}-source`,
+          image,
+          cpus: this.config.cpus,
+          memoryGiB: this.config.memoryGiB,
+          env: { CAPSULE_MODE: "replay", CAPSULE_TOKEN: token, CAPSULE_CLOCK: bundle.createdAt },
+          labels: { capsule: id, role: "source" },
+        });
+        unused = undefined; // The machine boots from it, and removing the machine removes it.
+        this.store.update(id, (s) => void (s.internal.sourceMachineId = machineId!));
+        await vm!.waitRunning(machineId);
+        this.store.update(id, (s) => void (s.internal.replayToken = token));
+        note(`${machineId}, egress off`);
+      });
+      const source = machineId!;
+      await this.step(id, "seed", "seeding", progress, async (note) => {
+        const health = await waitHealthy(vm!, source, port, this.config.healthTimeoutSec);
+        await seed(vm!, source, port, token, bundle.state);
+        const rows = Object.values(bundle.state.tables).reduce((n, t) => n + t.length, 0);
+        const mismatch = health.commit && health.commit !== bundle.app.commit ? `; app says commit ${health.commit}, bundle says ${bundle.app.commit}` : "";
+        note(`${rows} rows in ${Object.keys(bundle.state.tables).length} tables${mismatch}`);
+      });
+      const answer = await this.step(id, "replay", "replaying", progress, async (note) => {
+        const seen: string[] = [];
+        const got = await this.replayAll(vm!, source, bundle, (_step, _ms, _status, detail) => seen.push(detail));
+        note(seen.join(" | "));
+        return got;
+      });
+      const observed = answer.headers[REPLAY.fingerprintHeader];
+      const reproduced = observed === bundle.error.fingerprint;
+      await this.step(id, "verify", undefined, progress, async (note) => {
+        note(reproduced ? `same fingerprint ${observed}` : `expected ${bundle.error.fingerprint}, got ${observed ?? "none"} (HTTP ${answer.status})`);
+        this.store.update(id, (s) => {
+          s.record.status = reproduced ? "reproduced" : "not-reproduced";
+          if (observed) s.record.reproducedFingerprint = observed;
+        });
+      });
+      if (!reproduced) {
+        await this.discardSource(id, source, "remove");
+      } else {
+        await this.step(id, "capture", undefined, progress, async (note) => {
+          pointId = await vm!.capture(source, id);
+          this.store.update(id, (s) => {
+            s.record.pointId = pointId!;
+            s.record.status = "captured";
+          });
+          note(pointId);
+        });
+        await this.discardSource(id, source, this.config.sourceAfterCapture);
+      }
+      return this.require(id).record;
+    } catch (error) {
+      if (unused) await vm!.discardImage(unused).catch((e) => console.error(`capsule ${id}: image disk left: ${brief(e)}`));
+      if (error instanceof Gone) {
+        // Purged or expired while we worked: nothing made for it may stay.
+        if (machineId) await vm!.remove(machineId);
+        if (pointId) await vm!.removePoint(pointId);
+        throw new ServiceError(410, error.message);
+      }
+      this.store.update(id, (s) => void (s.record.status = "failed"));
+      if (machineId) await this.discardSource(id, machineId, "remove");
+      throw error;
+    }
+  }
+
+  /** The trail in order, then the trigger. Answers the trigger's response. */
+  private async replayAll(
+    vm: Vm,
+    machineId: string,
+    bundle: BundleV1,
+    each: (step: "trail" | "trigger", ms: number, status: number, detail: string) => void,
+  ) {
+    const one = async (step: "trail" | "trigger", request: BundleV1["trigger"]) => {
+      const since = performance.now();
+      const got = await replayRequest(vm, machineId, this.config.appPort, step, request);
+      const prod = step === "trail" && request.status && request.status !== got.status ? ` (prod ${request.status})` : "";
+      each(step, elapsed(since), got.status, `${request.method} ${request.path} ${got.status}${prod}`);
+      return got;
+    };
+    for (const request of bundle.trail) await one("trail", request);
+    return one("trigger", bundle.trigger);
+  }
+
+  private async discardSource(id: string, machineId: string, what: Config["sourceAfterCapture"]): Promise<void> {
+    if (what === "keep") return;
+    try {
+      const vm = await this.vm();
+      if (what === "stop") return await vm.stop(machineId);
+      await vm.remove(machineId);
+      this.store.update(id, (s) => void delete s.internal.sourceMachineId);
+    } catch (error) {
+      // The handle stays on the record: expiry and purge remove it later.
+      console.error(`capsule ${id}: could not ${what} ${machineId}: ${brief(error)}`);
+    }
+  }
+
+  // ---- read ----
+
+  require(id: string): Stored {
+    const stored = this.store.get(id);
+    if (!stored) throw new ServiceError(404, "no such capsule");
+    return stored;
+  }
+
+  list(): CapsuleRecord[] {
+    return this.store.list().map((s) => s.record);
+  }
+
+  show(id: string): CapsuleRecord {
+    return this.require(id).record;
+  }
+
+  // ---- forks ----
+
+  private forkable(id: string): Stored {
+    const stored = this.require(id);
+    const { record } = stored;
+    if (record.status === "expired" || Date.parse(record.expiresAt) <= Date.now()) throw new ServiceError(410, "capsule has expired");
+    if (!record.pointId) throw new ServiceError(409, `capsule has no point to fork (status ${record.status})`);
+    return stored;
+  }
+
+  /** Makes a fork and records it. Must run under the capsule's lock. */
+  private async spawnFork(id: string, purpose: Purpose, by: string, step: "fork" | "reset", since = performance.now()) {
+    const pointId = this.forkable(id).record.pointId!;
+    const startedAt = new Date().toISOString();
+    const vm = await this.vm();
+    const machineId = await vm.fork(pointId, `${id}-${purpose}-${randomBytes(3).toString("hex")}`);
+    const ms = elapsed(since);
+    try {
+      this.store.update(id, (s) => {
+        s.record.forks.push({ machineId, createdAt: startedAt, by, purpose });
+        s.record.timeline.push({ step, startedAt, ms, ok: true, detail: machineId });
+      });
+    } catch (error) {
+      await vm.remove(machineId);
+      throw error;
+    }
+    return { machineId, ms };
+  }
+
+  fork(id: string, purpose: Purpose, by: string): Promise<{ machineId: string; ms: number }> {
+    return this.exclusive(id, async () => {
+      const made = await this.spawnFork(id, purpose, by, "fork");
+      this.store.audit({ actor: by, action: "fork", capsuleId: id, detail: `${purpose} ${made.machineId} ${made.ms}ms` });
+      return made;
+    });
+  }
+
+  /** The capsule a fork belongs to. Only recorded forks can be acted on. */
+  owner(machineId: string) {
+    for (const { record } of this.store.list()) {
+      const fork = record.forks.find((f) => f.machineId === machineId);
+      if (fork && record.status !== "expired" && Date.parse(record.expiresAt) > Date.now()) return { record, fork };
+    }
+    throw new ServiceError(404, "no such fork");
+  }
+
+  async exec(machineId: string, argv: string[], timeoutSec?: number, actor?: string): Promise<ExecResult> {
+    const { record, fork } = this.owner(machineId);
+    this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} ${argv.join(" ").slice(0, 200)}` });
+    const ran = await (await this.vm()).exec(machineId, argv, { cwd: APP_DIR, timeoutSec: Math.min(timeoutSec ?? 60, 600) });
+    return { code: ran.code, stdout: ran.stdout.slice(0, OUTPUT_LIMIT), stderr: ran.stderr.slice(0, OUTPUT_LIMIT) };
+  }
+
+  async read(machineId: string, path: string, actor?: string): Promise<{ content: string }> {
+    const { record, fork } = this.owner(machineId);
+    const full = posix.resolve(APP_DIR, path);
+    this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} read ${full}` });
+    return { content: await (await this.vm()).readFile(machineId, full) };
+  }
+
+  async write(machineId: string, path: string, content: string, actor?: string): Promise<{ ok: true }> {
+    const { record, fork } = this.owner(machineId);
+    const full = posix.resolve(APP_DIR, path);
+    this.store.audit({ actor: actor ?? fork.by, action: "write", capsuleId: record.id, detail: `${machineId} ${full}` });
+    const vm = await this.vm();
+    try {
+      await vm.writeFile(machineId, full, content);
+    } catch (error) {
+      // A new file in a new directory.
+      if ((await vm.exec(machineId, ["mkdir", "-p", posix.dirname(full)])).code !== 0) throw error;
+      await vm.writeFile(machineId, full, content);
+    }
+    return { ok: true };
+  }
+
+  async replay(machineId: string, actor?: string): Promise<{ status: number; fingerprint?: string; reproduced: boolean; body: unknown }> {
+    const { record, fork } = this.owner(machineId);
+    const got = await replayRequest(await this.vm(), machineId, this.config.appPort, "trigger", record.bundle.trigger);
+    const fingerprint = got.headers[REPLAY.fingerprintHeader];
+    const reproduced = fingerprint === record.bundle.error.fingerprint;
+    this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} replay ${got.status} reproduced=${reproduced}` });
+    return { status: got.status, ...(fingerprint ? { fingerprint } : {}), reproduced, body: parseBody(got.body) };
+  }
+
+  /**
+   * The real check of a fix: restarts the app in the fork so that it runs the code on disk, seeds the captured state
+   * again and replays the whole trail and the trigger. It changes the fork's database and memory.
+   */
+  verify(machineId: string, actor?: string): Promise<Verification> {
+    this.owner(machineId);
+    // Locked by machine: two checks of one fork must not interleave, and other forks need not wait.
+    return this.exclusive(machineId, async () => {
+      const { record, fork } = this.owner(machineId);
+      const token = this.require(record.id).internal.replayToken;
+      if (!token) throw new ServiceError(409, "this capsule has no replay token: reproduce it again");
+      const vm = await this.vm();
+      const startedAt = new Date().toISOString();
+      const since = performance.now();
+      const steps: VerifyStep[] = [];
+      const timed = async <T>(step: VerifyStep["step"], run: () => Promise<T>): Promise<T> => {
+        const from = performance.now();
+        try {
+          const result = await run();
+          steps.push({ step, ms: elapsed(from) });
+          return result;
+        } catch (error) {
+          throw new ServiceError(502, `${step} failed: ${brief(error)}`);
+        }
+      };
+      let outcome = "did not finish";
+      let passed = false;
+      try {
+        await timed("restart", async () => {
+          const ran = await vm.exec(machineId, ["sh", "-c", this.config.restartCmd], { cwd: APP_DIR, timeoutSec: this.config.healthTimeoutSec });
+          if (ran.code !== 0) throw new Error(`exit ${ran.code}: ${(ran.stderr || ran.stdout).slice(-400)}`);
+        });
+        await timed("health", () => waitHealthy(vm, machineId, this.config.appPort, this.config.healthTimeoutSec));
+        await timed("seed", () => seed(vm, machineId, this.config.appPort, token, record.bundle.state));
+        const got = await this.replayAll(vm, machineId, record.bundle, (step, ms, status, detail) => steps.push({ step, ms, status, detail }));
+        const fingerprint = got.headers[REPLAY.fingerprintHeader];
+        const reproduced = fingerprint === record.bundle.error.fingerprint;
+        passed = got.status < 500 && !reproduced;
+        outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${reproduced ? ", same error" : ""}`;
+        return { passed, reproduced, ...(fingerprint ? { fingerprint } : {}), status: got.status, ms: elapsed(since), steps };
+      } catch (error) {
+        outcome = brief(error);
+        throw error;
+      } finally {
+        this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `verify ${machineId} ${outcome}` });
+        this.store.update(record.id, (s) =>
+          void s.record.timeline.push({ step: "verify", startedAt, ms: elapsed(since), ok: passed, detail: `fix check in ${machineId}: ${outcome}` }));
+      }
+    });
+  }
+
+  /** Applies a patch, such as a diff taken before a reset, to the fork's /app. */
+  async apply(machineId: string, patch: string, actor?: string): Promise<{ ok: true }> {
+    const { record, fork } = this.owner(machineId);
+    this.store.audit({ actor: actor ?? fork.by, action: "write", capsuleId: record.id, detail: `${machineId} apply patch (${patch.length} chars)` });
+    if (!patch.trim()) return { ok: true };
+    const vm = await this.vm();
+    const ran = await vm.exec(machineId, ["git", "-c", `safe.directory=${APP_DIR}`, "-C", APP_DIR, "apply", "--whitespace=nowarn", "-"], {
+      input: patch.endsWith("\n") ? patch : `${patch}\n`,
+    });
+    if (ran.code !== 0) throw new ServiceError(409, `the patch does not apply: ${ran.stderr.slice(0, 500)}`);
+    return { ok: true };
+  }
+
+  async diff(machineId: string, actor?: string): Promise<{ patch: string }> {
+    const { record, fork } = this.owner(machineId);
+    this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} diff` });
+    const git = `git -c safe.directory=${APP_DIR} -C ${APP_DIR}`;
+    // --intent-to-add makes new files part of the diff.
+    const ran = await (await this.vm()).exec(machineId, ["sh", "-c", `${git} add --intent-to-add . && ${git} diff --binary`]);
+    if (ran.code !== 0) throw new ServiceError(502, `git diff failed: ${ran.stderr.slice(0, 300)}`);
+    return { patch: ran.stdout };
+  }
+
+  /** A new fork from the same point; `ms` is the time until the new one runs. The old one is removed behind it. */
+  reset(machineId: string, actor?: string): Promise<{ machineId: string; ms: number }> {
+    const since = performance.now();
+    const { record } = this.owner(machineId);
+    return this.exclusive(record.id, async () => {
+      const { fork } = this.owner(machineId);
+      const made = await this.spawnFork(record.id, fork.purpose, fork.by, "reset", since);
+      this.doom(record.id, machineId);
+      this.background(this.removeDoomed(record.id, machineId));
+      this.store.audit({ actor: actor ?? fork.by, action: "reset", capsuleId: record.id, detail: `${machineId} -> ${made.machineId} ${made.ms}ms` });
+      return made;
+    });
+  }
+
+  private doom(id: string, machineId: string): void {
+    this.store.update(id, (s) => {
+      s.record.forks = s.record.forks.filter((f) => f.machineId !== machineId);
+      s.internal.doomed.push(machineId);
+    });
+  }
+
+  private background(work: Promise<unknown>): void {
+    const tracked = work.catch((error) => console.error(`cleanup: ${brief(error)}`)).finally(() => this.#cleanups.delete(tracked));
+    this.#cleanups.add(tracked);
+  }
+
+  private async removeDoomed(id: string, machineId: string): Promise<void> {
+    await (await this.vm()).remove(machineId);
+    try {
+      this.store.update(id, (s) => void (s.internal.doomed = s.internal.doomed.filter((m) => m !== machineId)), { expired: true });
+    } catch (error) {
+      if (!(error instanceof Gone)) throw error;
+    }
+  }
+
+  remove(machineId: string, actor?: string): Promise<{ ok: true }> {
+    const { record } = this.owner(machineId);
+    return this.exclusive(record.id, async () => {
+      const { fork } = this.owner(machineId);
+      this.doom(record.id, machineId);
+      this.store.audit({ actor: actor ?? fork.by, action: "purge", capsuleId: record.id, detail: `delete fork ${machineId}` });
+      await this.removeDoomed(record.id, machineId);
+      return { ok: true as const };
+    });
+  }
+
+  async shell(machineId: string, size: { columns: number; rows: number }, actor: string): Promise<Shell> {
+    const { record } = this.owner(machineId);
+    this.store.audit({ actor, action: "open", capsuleId: record.id, detail: `shell ${machineId}` });
+    return (await this.vm()).shell(machineId, size);
+  }
+
+  // ---- data lifecycle ----
+
+  /** Removes every machine and the point of a capsule. Answers what could not be removed; handles that went are forgotten. */
+  private async destroy(id: string): Promise<string[]> {
+    await this.#jobs.get(id)?.catch(() => {});
+    const stored = this.store.get(id);
+    if (!stored) return [];
+    const { record, internal } = stored;
+    const machines = [...record.forks.map((f) => f.machineId), ...internal.doomed, ...(internal.sourceMachineId ? [internal.sourceMachineId] : [])];
+    if (!machines.length && !record.pointId) return [];
+    const failures: string[] = [];
+    const removed = new Set<string>();
+    let pointRemoved = false;
+    try {
+      const vm = await this.vm();
+      for (const machine of machines) {
+        await vm.remove(machine).then(() => removed.add(machine), (error) => failures.push(`${machine}: ${brief(error)}`));
+      }
+      if (record.pointId) {
+        await vm.removePoint(record.pointId).then(() => (pointRemoved = true), (error) => failures.push(`${record.pointId}: ${brief(error)}`));
+      }
+    } catch (error) {
+      failures.push(brief(error));
+    }
+    this.store.update(id, (s) => {
+      s.record.forks = s.record.forks.filter((f) => !removed.has(f.machineId));
+      s.internal.doomed = s.internal.doomed.filter((m) => !removed.has(m));
+      if (s.internal.sourceMachineId && removed.has(s.internal.sourceMachineId)) delete s.internal.sourceMachineId;
+      if (pointRemoved) delete s.record.pointId;
+    }, { expired: true });
+    return failures;
+  }
+
+  /** Expires every capsule past its TTL. What cannot be removed from the cluster is tried again on the next sweep. */
+  async sweep(now = Date.now()): Promise<{ expired: string[]; failed: { id: string; error: string }[] }> {
+    const expired: string[] = [];
+    const failed: { id: string; error: string }[] = [];
+    for (const { record, internal } of this.store.list()) {
+      const due = Date.parse(record.expiresAt) <= now;
+      const leftovers = record.pointId || record.forks.length || internal.sourceMachineId || internal.doomed.length;
+      if (!due || (record.status === "expired" && !leftovers)) continue;
+      await this.exclusive(record.id, async () => {
+        // The data goes first, whatever the cluster answers.
+        this.store.update(record.id, (s) => {
+          scrub(s.record);
+          delete s.internal.replayToken;
+        }, { expired: true });
+        const failures = await this.destroy(record.id);
+        this.store.audit({ actor: "sweeper", action: "expire", capsuleId: record.id, ...(failures.length ? { detail: `left: ${failures.join("; ")}` } : {}) });
+        if (failures.length) failed.push({ id: record.id, error: failures.join("; ") });
+        else expired.push(record.id);
+      });
+    }
+    return { expired, failed };
+  }
+
+  /** Erases one capsule: its machines, its point and its file. */
+  private erase(id: string, actor: string): Promise<string[]> {
+    return this.exclusive(id, async () => {
+      // Expired at once, so nothing new is made from it while it is being removed.
+      this.store.update(id, (s) => {
+        s.record.expiresAt = new Date().toISOString();
+        scrub(s.record, true);
+        delete s.internal.replayToken;
+      }, { expired: true });
+      const failures = await this.destroy(id);
+      if (!failures.length) this.store.delete(id);
+      this.store.audit({ actor, action: "purge", capsuleId: id, ...(failures.length ? { detail: `left: ${failures.join("; ")}` } : {}) });
+      return failures;
+    });
+  }
+
+  /** GDPR erasure: every capsule whose bundle names this hashed subject. */
+  async purge(subject: string, actor = "cli"): Promise<{ purged: string[]; failed: { id: string; error: string }[] }> {
+    const purged: string[] = [];
+    const failed: { id: string; error: string }[] = [];
+    for (const { record } of this.store.list()) {
+      if (!record.bundle.subjects.includes(subject)) continue;
+      const failures = await this.erase(record.id, actor);
+      if (failures.length) failed.push({ id: record.id, error: failures.join("; ") });
+      else purged.push(record.id);
+    }
+    return { purged, failed };
+  }
+
+  /** Removes a stored capsule entirely, so that the same bundle can be reproduced again. */
+  async discard(id: string, actor = "cli"): Promise<void> {
+    const failures = await this.erase(id, actor);
+    if (failures.length) throw new Error(`could not remove the old capsule: ${failures.join("; ")}`);
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@capsule/mcp",
+  "version": "0.1.0",
+  "description": "Repro Capsule tools for MCP clients",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "capsule-mcp": "./bin/capsule-mcp.js" },
+  "exports": { ".": "./dist/server.js", "./backend": "./dist/backend.js" },
+  "files": ["dist", "bin"],
+  "scripts": {
+    "build": "tsc",
+    "prepack": "npm run build",
+    "start": "node dist/cli.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "diff": "^8.0.2",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@capsule/contract": "file:../contract",
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
