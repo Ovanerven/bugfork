@@ -1,0 +1,20 @@
+{
+  "issue": "https://github.com/node-fetch/node-fetch/issues/1735",
+  "title": "The second call to the same server fails with \"socket hang up\"",
+  "cause": "node-fetch asks to close the connection, and Node 19 and later use it again",
+  "kind": "Node version",
+  "status": 500,
+  "prod": {
+    "image": "bugfork-node-fetch:prod",
+    "recorded": "bugfork-node-fetch:prod",
+    "node": "node:20.11.1-alpine"
+  },
+  "dev": {
+    "image": "bugfork-node-fetch:dev",
+    "recorded": "bugfork-node-fetch:dev",
+    "node": "node:18.12.0-alpine"
+  },
+  "track": [
+    "node-fetch"
+  ]
+}

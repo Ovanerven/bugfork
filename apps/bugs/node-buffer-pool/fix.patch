@@ -1,0 +1,13 @@
+diff --git a/server.js b/server.js
+index db5f104..431f6fb 100644
+--- a/server.js
++++ b/server.js
+@@ -4,7 +4,7 @@ import { serve } from "/opt/capsule/service.mjs";
+ serve({ name: "sensors", keep: ["body.sensor", "body.count", "body.samples"] }, {
+   "POST /readings": async ({ body }) => {
+     const bytes = Buffer.from(body.samples, "base64");
+-    const values = new Float32Array(bytes.buffer, bytes.byteOffset);
++    const values = new Float32Array(bytes.buffer, bytes.byteOffset, body.count);
+     let sum = 0;
+     for (let i = 0; i < body.count; i++) sum += values[i];
+     return { sensor: body.sensor, average: sum / body.count };

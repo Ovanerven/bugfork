@@ -1,0 +1,23 @@
+{
+  "issue": "https://github.com/nextauthjs/next-auth/issues/4363",
+  "title": "The sign-in page fails with \"Invalid URL\"",
+  "cause": "`VERCEL_URL` is set, but empty, and next-auth uses the empty text as an address",
+  "kind": "One setting",
+  "status": 500,
+  "prod": {
+    "image": "bugfork-next-auth-empty-url:prod",
+    "recorded": "bugfork-next-auth-empty-url:prod",
+    "node": "node:20.11.1-alpine",
+    "env": {
+      "VERCEL_URL": ""
+    }
+  },
+  "dev": {
+    "image": "bugfork-next-auth-empty-url:dev",
+    "recorded": "bugfork-next-auth-empty-url:dev",
+    "node": "node:20.11.1-alpine"
+  },
+  "track": [
+    "next-auth"
+  ]
+}

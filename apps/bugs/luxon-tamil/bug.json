@@ -1,0 +1,20 @@
+{
+  "issue": "https://github.com/moment/luxon/issues/1675",
+  "title": "Users who write in Tamil cannot make an appointment",
+  "cause": "Node 22 has newer language data, which changed the Tamil words for AM and PM",
+  "kind": "Language data",
+  "status": 500,
+  "prod": {
+    "image": "bugfork-luxon-tamil:prod",
+    "recorded": "bugfork-luxon-tamil:prod",
+    "node": "node:22.12.0-alpine"
+  },
+  "dev": {
+    "image": "bugfork-luxon-tamil:dev",
+    "recorded": "bugfork-luxon-tamil:dev",
+    "node": "node:20.11.1-alpine"
+  },
+  "track": [
+    "luxon"
+  ]
+}

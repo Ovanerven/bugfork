@@ -1,0 +1,18 @@
+diff --git a/server.js b/server.js
+index f71fd65..f7fc02c 100644
+--- a/server.js
++++ b/server.js
+@@ -1,12 +1,10 @@
+ // Imports a list of addresses, one per line.
+-import { createInterface } from "node:readline";
+-import { Readable } from "node:stream";
+ import { serve } from "/opt/capsule/service.mjs";
+ 
+ serve({ name: "importer", keep: ["body.lines"] }, {
+   "POST /import": async ({ body }) => {
+     let rows = 0;
+-    for await (const line of createInterface({ input: Readable.from([body.lines]) })) if (line) rows++;
++    for (const line of body.lines.split(/\r?\n/)) if (line) rows++;
+     return { rows };
+   },
+ });

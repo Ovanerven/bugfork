@@ -1,0 +1,17 @@
+diff --git a/server.js b/server.js
+index 4c00786..2813918 100644
+--- a/server.js
++++ b/server.js
+@@ -4,7 +4,11 @@ import { serve } from "/opt/capsule/service.mjs";
+ 
+ Settings.throwOnInvalid = true;
+ 
++// The words for AM and PM depend on the language data of the Node version, so we do not ask Node for them.
++const words = { "முற்பகல்": "AM", "பிற்பகல்": "PM" };
++const inEnglish = (when) => when.replace(/\S+$/, (word) => words[word] ?? word);
++
+ serve({ name: "appointments", keep: ["body.when", "body.locale"] }, {
+   "POST /appointments": async ({ body }) =>
+-    ({ at: DateTime.fromFormat(body.when, "dd-MM-yyyy hh:mm a", { locale: body.locale, zone: "Asia/Kolkata" }).toISO() }),
++    ({ at: DateTime.fromFormat(inEnglish(body.when), "dd-MM-yyyy hh:mm a", { locale: "en", zone: "Asia/Kolkata" }).toISO() }),
+ });

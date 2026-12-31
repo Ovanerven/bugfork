@@ -1,0 +1,21 @@
+diff --git a/packages/next-auth/lib/parse-url.js b/packages/next-auth/lib/parse-url.js
+index 1549002..f05d695 100644
+--- a/packages/next-auth/lib/parse-url.js
++++ b/packages/next-auth/lib/parse-url.js
+@@ -6,15 +6,13 @@ Object.defineProperty(exports, "__esModule", {
+ exports.default = parseUrl;
+ 
+ function parseUrl(url) {
+-  var _url2;
+-
+   const defaultUrl = new URL("http://localhost:3000/api/auth");
+ 
+   if (url && !url.startsWith("http")) {
+     url = `https://${url}`;
+   }
+ 
+-  const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);
++  const _url = new URL(url || defaultUrl);
+ 
+   const path = (_url.pathname === "/" ? defaultUrl.pathname : _url.pathname).replace(/\/$/, "");
+   const base = `${_url.origin}${path}`;

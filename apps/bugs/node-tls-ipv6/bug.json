@@ -1,0 +1,17 @@
+{
+  "issue": "https://github.com/nodejs/node/issues/64144",
+  "title": "A Node security update breaks calls to an IPv6 server",
+  "cause": "`tls.checkServerIdentity()` no longer matches an IPv6 address in a certificate",
+  "kind": "Node version",
+  "status": 500,
+  "prod": {
+    "image": "bugfork-node-tls-ipv6:prod",
+    "recorded": "bugfork-node-tls-ipv6:prod",
+    "node": "node:24.17.0-alpine"
+  },
+  "dev": {
+    "image": "bugfork-node-tls-ipv6:dev",
+    "recorded": "bugfork-node-tls-ipv6:dev",
+    "node": "node:24.16.0-alpine"
+  }
+}

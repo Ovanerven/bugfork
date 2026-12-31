@@ -1,0 +1,23 @@
+{
+  "issue": "https://github.com/aws-powertools/powertools-lambda-typescript/issues/2851",
+  "title": "Every order fails, because the logger does",
+  "cause": "The AWS base image sets `TZ=:/etc/localtime`, which JavaScript does not accept as a time zone",
+  "kind": "One setting",
+  "status": 500,
+  "prod": {
+    "image": "bugfork-powertools-tz:prod",
+    "recorded": "bugfork-powertools-tz:prod",
+    "node": "node:20.11.1-alpine",
+    "env": {
+      "TZ": ":/etc/localtime"
+    }
+  },
+  "dev": {
+    "image": "bugfork-powertools-tz:dev",
+    "recorded": "bugfork-powertools-tz:dev",
+    "node": "node:20.11.1-alpine"
+  },
+  "track": [
+    "@aws-lambda-powertools/logger"
+  ]
+}

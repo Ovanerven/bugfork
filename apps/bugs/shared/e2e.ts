@@ -4,6 +4,7 @@
 // 3. development container: the same bundle does not fail
 // 4. fix.patch, or else upstream.patch, + capsule-restart in the replay container: seed, trail and trigger pass.
 //    With both, upstream.patch is tried first and has to fail: the README of that bug says why.
+// With "history" in bug.json, step 3 leaves out the earlier requests instead of changing the environment.
 // With "needsVm" in bug.json the failure cannot happen in a local container. Then this only checks, with the
 // bundle made by hand in local-bundle.json, that its request passes in all three containers and after the patch.
 import assert from "node:assert/strict";
@@ -16,7 +17,7 @@ import type { Vm } from "../../../packages/service/src/vm.ts";
 const name = process.argv[2]!;
 const dir = new URL(`../${name}/`, import.meta.url);
 /** Images and extra `docker run` arguments of the two environments. */
-const bug = JSON.parse(readFileSync(new URL("bug.json", dir), "utf8")) as { status: number; needsVm?: boolean; prod: Env; dev: Env };
+const bug = JSON.parse(readFileSync(new URL("bug.json", dir), "utf8")) as { status: number; needsVm?: boolean; history?: boolean; prod: Env; dev: Env };
 interface Env { image: string; docker?: string[] }
 
 const docker = (args: string[], input?: string) => {
@@ -99,11 +100,15 @@ try {
     assert.equal(failed.status, bug.status);
     assert.equal(failed.headers["x-capsule-fingerprint"], bundle.error.fingerprint);
 
+    // With "history" the environment is the same, and what is missing is the earlier requests.
+    if (bug.history) assert.ok(bundle.trail.length, "the bundle has no earlier requests");
     await boot("dev", bug.dev, isolated(bundle.createdAt));
-    assert.ok((await replay("dev", bundle)).status < 400, "the development environment also fails");
+    assert.ok((await replay("dev", bug.history ? { ...bundle, trail: [] } : bundle)).status < 400, bug.history ? "it also fails without the earlier requests" : "the development environment also fails");
 
-    const upstream = await patched("upstream.patch", bundle);
-    assert.equal(upstream < 400, !own, `upstream.patch ended in HTTP ${upstream}`);
+    if (existsSync(new URL("upstream.patch", dir))) {
+      const upstream = await patched("upstream.patch", bundle);
+      assert.equal(upstream < 400, !own, `upstream.patch ended in HTTP ${upstream}`);
+    }
     if (own) assert.ok(await patched("fix.patch", bundle) < 400, "fix.patch does not pass");
     console.log("PASS");
   }

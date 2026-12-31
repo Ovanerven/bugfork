@@ -1,0 +1,12 @@
+diff --git a/packages/@hono/node-server/dist/index.mjs b/packages/@hono/node-server/dist/index.mjs
+index 4f5954d..3850e64 100644
+--- a/packages/@hono/node-server/dist/index.mjs
++++ b/packages/@hono/node-server/dist/index.mjs
+@@ -533,6 +533,7 @@ Object.defineProperty(requestPrototype, "signal", { get() {
+ 	"cache",
+ 	"credentials",
+ 	"destination",
++	"duplex",
+ 	"integrity",
+ 	"mode",
+ 	"redirect",

@@ -1,0 +1,21 @@
+{
+  "issue": "https://github.com/honojs/node-server/issues/400",
+  "title": "A badge works once, then fails for everyone",
+  "cause": "The server writes `Content-Length` into the headers object that the app uses again",
+  "kind": "Earlier request",
+  "history": true,
+  "status": 500,
+  "prod": {
+    "image": "bugfork-hono-headers:prod",
+    "recorded": "bugfork-hono-headers:prod",
+    "node": "node:24.16.0-alpine"
+  },
+  "dev": {
+    "image": "bugfork-hono-headers:prod",
+    "recorded": "bugfork-hono-headers:prod",
+    "node": "node:24.16.0-alpine"
+  },
+  "track": [
+    "@hono/node-server"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "issue": "https://github.com/nodejs/node/issues/65601",
+  "title": "Sensor uploads fail after a Node update",
+  "cause": "Node 26.8 made the shared buffer pool 65,599 bytes, which is not a multiple of 4",
+  "kind": "Node version",
+  "status": 500,
+  "prod": {
+    "image": "bugfork-node-buffer-pool:prod",
+    "recorded": "bugfork-node-buffer-pool:prod",
+    "node": "node:26.8.1-alpine"
+  },
+  "dev": {
+    "image": "bugfork-node-buffer-pool:dev",
+    "recorded": "bugfork-node-buffer-pool:dev",
+    "node": "node:26.7.0-alpine"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "issue": "https://github.com/honojs/node-server/issues/408",
+  "title": "Every sign-out fails after a Node update",
+  "cause": "Node 26.11 reads `duplex` on the request object of @hono/node-server and refuses it",
+  "kind": "Node version",
+  "status": 500,
+  "prod": {
+    "image": "bugfork-hono-duplex:prod",
+    "recorded": "bugfork-hono-duplex:prod",
+    "node": "node:26.11.1-alpine"
+  },
+  "dev": {
+    "image": "bugfork-hono-duplex:dev",
+    "recorded": "bugfork-hono-duplex:dev",
+    "node": "node:26.10.0-alpine"
+  },
+  "track": [
+    "@hono/node-server"
+  ]
+}

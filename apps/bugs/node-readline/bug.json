@@ -1,0 +1,17 @@
+{
+  "issue": "https://github.com/nodejs/node/issues/60507",
+  "title": "Files with more than 1,025 lines cannot be imported",
+  "cause": "Since Node 24.2, `readline` closes while the loop still has lines to read",
+  "kind": "Node version",
+  "status": 500,
+  "prod": {
+    "image": "bugfork-node-readline:prod",
+    "recorded": "bugfork-node-readline:prod",
+    "node": "node:24.10.0-alpine"
+  },
+  "dev": {
+    "image": "bugfork-node-readline:dev",
+    "recorded": "bugfork-node-readline:dev",
+    "node": "node:24.1.0-alpine"
+  }
+}

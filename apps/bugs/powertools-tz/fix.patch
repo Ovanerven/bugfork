@@ -1,0 +1,13 @@
+diff --git a/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js b/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js
+index 805898f..22b6769 100644
+--- a/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js
++++ b/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js
+@@ -46,7 +46,7 @@ class LogFormatter {
+          * format the timestamp with the appropriate timezone offset.
+          **/
+         const configuredTimezone = this.envVarsService?.getTimezone();
+-        if (configuredTimezone && !configuredTimezone.includes(defaultTimezone))
++        if (configuredTimezone && !configuredTimezone.startsWith(":") && !configuredTimezone.includes(defaultTimezone))
+             return this.#generateISOTimestampWithOffset(now, configuredTimezone);
+         return now.toISOString();
+     }

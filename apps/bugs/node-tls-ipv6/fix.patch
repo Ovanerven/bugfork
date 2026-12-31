@@ -1,0 +1,27 @@
+diff --git a/server.js b/server.js
+index 561e285..1ca2254 100644
+--- a/server.js
++++ b/server.js
+@@ -1,4 +1,5 @@
+ // Asks a stock server for a level. That server has an IPv6 address in its certificate.
++import { X509Certificate } from "node:crypto";
+ import { readFileSync } from "node:fs";
+ import https from "node:https";
+ import net from "node:net";
+@@ -11,7 +12,15 @@ await new Promise((ready) => stock.listen(0, "127.0.0.1", ready));
+ 
+ // The connection goes through a local tunnel, so the host in the URL is the IPv6 address.
+ const tunnel = new https.Agent();
+-tunnel.createConnection = () => tls.connect({ host: "::1", ca: cert, socket: net.connect(stock.address().port, "127.0.0.1") });
++tunnel.createConnection = () => tls.connect({
++  host: "::1", ca: cert, socket: net.connect(stock.address().port, "127.0.0.1"), checkServerIdentity: checkAddress,
++});
++
++/** Node compares an address with the certificate as a host name since 24.17. X509Certificate still does it right. */
++function checkAddress(host, peer) {
++  if (net.isIPv6(host) && new X509Certificate(peer.raw).checkIP(host)) return;
++  return tls.checkServerIdentity(host, peer);
++}
+ 
+ serve({ name: "shop" }, {
+   "GET /stock": () => new Promise((resolve, reject) => {
