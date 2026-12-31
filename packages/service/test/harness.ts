@@ -10,7 +10,7 @@ import { buggyApp, fakeCluster, type FakeApp } from "../src/fake.ts";
 import type { GuestRequest } from "../src/guest.ts";
 import { createApp } from "../src/http.ts";
 import { BugforkService } from "../src/service.ts";
-import type { Vm } from "../src/vm.ts";
+import { KEPT_LABEL, type Vm } from "../src/vm.ts";
 
 export const SECRET = "dev-secret";
 export const TOKEN = "api-token";
@@ -87,7 +87,9 @@ export async function harness(options: Options = {}) {
     control: cluster.control,
     machines: () => [...state.machines.keys()] as string[],
     points: () => [...state.points.keys()] as string[],
-    disks: () => state.disks.size as number,
+    /** Without the one disk that is kept of each configured image. */
+    disks: () => [...state.disks.values()].filter((d: any) => !d.labels?.[KEPT_LABEL]).length,
+    kept: () => [...state.disks.values()].filter((d: any) => d.labels?.[KEPT_LABEL]).length,
     networks: () => [...state.networks.values()] as { id: string; name: string; labels: Record<string, string> }[],
     async close() {
       server.close();

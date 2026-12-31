@@ -79,6 +79,7 @@ export class BugforkService {
       config,
       this.store,
       () => this.vm(),
+      (vm, reference, commit) => this.importImage(vm, reference, commit),
       (vm, machineId, bundle) => this.replayAll(vm, machineId, bundle, () => {}),
       (id, machineId) => this.removeDoomed(id, machineId),
     );
@@ -304,7 +305,9 @@ export class BugforkService {
       recoveries.push(job);
     }
     await Promise.all(recoveries);
-    await (await this.vm()).removeStrayNetworks();
+    const vm = await this.vm();
+    await vm.removeStrayNetworks();
+    await vm.removeStrayImages();
   }
 
   private async recover(id: string): Promise<void> {
@@ -323,19 +326,32 @@ export class BugforkService {
     else if (internal.seededPointId) await this.#controls.dropPoint(id, internal.seededPointId);
   }
 
+  /** The image's disk for one machine. Behind it, one more disk of the image is kept, so that the next import is short. */
+  private async importImage(vm: Vm, reference: string, commit: string): Promise<AppImage> {
+    const image = await vm.image(reference, this.config.registryCredential);
+    this.background(this.keep(vm, reference, commit));
+    return image;
+  }
+
+  /** One disk per configured image, of the commit seen last. */
+  private keep(vm: Vm, reference: string, commit: string): Promise<void> {
+    const configured = reference.endsWith(`:${commit}`) ? reference.slice(0, -commit.length - 1) : reference;
+    return vm.keepImage(configured, reference, this.config.registryCredential);
+  }
+
   /**
-   * Imports the operator's images for these commits and drops the disks again: the worker keeps the layers, so the
-   * first capsule after a host (re)start does not pay the full import (measured: 72 s cold, 44 ms warm for the
-   * 3.7 GB Umami image). One at a time, because the images are gigabytes.
+   * Imports the operator's images for these commits and keeps a disk of each, so that the first capsule after a host
+   * (re)start does not pay the full import (72 s for the 3.7 GB Umami image). One at a time, because the images are
+   * gigabytes.
    */
   async prewarm(commits: string[]): Promise<void> {
-    const { appImage, replayImages, registryCredential } = this.config;
-    const operator = [...replayImages.values(), ...(appImage ? [appImage] : [])];
-    for (const reference of new Set(operator.flatMap((image) => commits.map((commit) => tagged(image, commit))))) {
+    const { appImage, devImage, replayImages } = this.config;
+    const operator = [...replayImages.values(), ...(appImage ? [appImage] : []), ...(devImage ? [devImage] : [])];
+    const wanted = new Map(operator.flatMap((image) => commits.map((commit) => [tagged(image, commit), commit] as const)));
+    for (const [reference, commit] of wanted) {
       const started = Date.now();
       try {
-        const vm = await this.vm();
-        await vm.discardImage(await vm.image(reference, registryCredential));
+        await this.keep(await this.vm(), reference, commit);
         console.log(`prewarmed ${reference} in ${Date.now() - started} ms`);
       } catch (error) {
         console.error(`prewarm ${reference}: ${brief(error)}`);
@@ -392,7 +408,7 @@ export class BugforkService {
         const why = match.services.join(", ") || (app && this.config.replayImages.has(app) ? app : "BUGFORK_APP_IMAGE");
         note(`${match.image} for ${why}`);
         vm = await this.vm();
-        const image = (unused = await vm.image(match.image, this.config.registryCredential));
+        const image = (unused = await this.importImage(vm, match.image, bundle.app.commit));
         const arch = bundle.environment?.machine?.arch;
         if (arch) {
           // The cluster boots the image's architecture: it cannot be chosen here, only compared.

@@ -24,8 +24,39 @@ function luhn(digits: string) {
   return sum % 10 === 0;
 }
 
+// IBAN length per country, from the SWIFT registry.
+const ibanLength: Record<string, number> = Object.fromEntries((
+  "AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BI27 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DJ27 DK18 DO28 EE20 EG29 ES24 " +
+  "FI18 FK18 FO18 FR27 GB22 GE22 GI23 GL18 GR27 GT28 HN28 HR21 HU28 IE22 IL23 IQ23 IS26 IT27 JO30 KW30 KZ20 LB28 LC32 LI21 " +
+  "LT20 LU20 LV21 LY25 MC27 MD24 ME22 MK19 MN20 MR27 MT31 MU30 NI28 NL18 NO15 OM23 PK24 PL28 PS29 PT25 QA29 RO24 RS22 " +
+  "RU33 SA24 SC31 SD18 SE24 SI19 SK24 SM27 SO23 ST25 SV28 TL23 TN24 TR26 UA29 VA22 VG24 XK20 YE30"
+).split(" ").map(entry => [entry.slice(0, 2), Number(entry.slice(2))]));
+
+function validIban(text: string) {
+  const compact = text.replaceAll(" ", "").toUpperCase();
+  const length = ibanLength[compact.slice(0, 2)];
+  if (!length || compact.length < length) return false;
+  let rest = 0;
+  for (const char of compact.slice(4, length) + compact.slice(0, 4)) {
+    const n = parseInt(char, 36);
+    rest = (rest * (n > 9 ? 100 : 10) + n) % 97;
+  }
+  return rest === 1;
+}
+
+/** Anything shaped like an IBAN counts, mistyped ones too. Only next to a base64 "+", "/" or "=" must it be a valid one, because random base64 often has that shape. */
+function hasIban(value: string) {
+  for (const { index } of value.matchAll(/\b[A-Z]{2}\d{2}/gi)) {
+    const shape = /^[A-Z]{2}\d{2}(?: ?[A-Z\d]){11,30}\b/i.exec(value.slice(index, index + 80))?.[0];
+    if (!shape) continue;
+    const inBase64 = /[+/]/.test(value[index - 1] ?? "") || /[+/=]/.test(value[index + shape.length] ?? "");
+    if (!inBase64 || validIban(shape)) return true;
+  }
+  return false;
+}
+
 export function sensitive(value: string) {
-  if (secretValue.test(value) || /\b[A-Z]{2}\d{2}(?: ?[A-Z\d]){11,30}\b/i.test(value)) return true;
+  if (secretValue.test(value) || hasIban(value)) return true;
   return (value.match(/(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/g) ?? [])
     .map(candidate => candidate.replace(/\D/g, ""))
     // A 13-digit run starting with 1 is a millisecond epoch timestamp (2001-2286), not a card: no 13-digit card IIN starts with 1.

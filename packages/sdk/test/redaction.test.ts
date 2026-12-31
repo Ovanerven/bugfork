@@ -35,6 +35,18 @@ it("drops Luhn PANs, IBANs, CVV/CVC and substitutes test cards", async () => {
   });
 });
 
+it("keeps base64 that only looks like an IBAN, and still drops real and mistyped ones", async () => {
+  const kept = {
+    left: "hQEMA1+DE12abcdefghijklmnop", right: "GB99abcdefghijklmnopq/9sK", padded: "xx/FR12abcdefghijklmn==",
+  };
+  const dropped = {
+    slashes: "ref/DE89370400440532013000/x", plus: "GB82WEST12345698765432+", spaced: "+GB82 WEST 1234 5698 7654 32 thanks",
+    second: "+AB12 DE89370400440532013000", mistyped: "DE89370400440532013001", assigned: "iban=DE89370400440532013001",
+  };
+  const input = { ...kept, ...dropped };
+  expect(await redact(input, { keep: Object.keys(input).map(k => "tenants." + k) })).toEqual(kept);
+});
+
 it("pseudonymises direct identifiers consistently by value, even across fields", async () => {
   const input = { name: "Synthetic Owner", email: "demo@example.com", billing_email: "demo@example.com",
     phone: "+15550123456", address: "9 Demo Road", ip: "192.0.2.1", contact: "demo@example.com" };

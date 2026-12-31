@@ -8,7 +8,7 @@ import { replayRequest, seed, waitHealthy, type GuestResponse } from "./guest.ts
 import { Limiter } from "./limiter.ts";
 import { tagged, type Match } from "./match.ts";
 import { Gone, type Store } from "./store.ts";
-import type { Vm } from "./vm.ts";
+import type { AppImage, Vm } from "./vm.ts";
 
 type Control = NonNullable<CapsuleRecord["needs"]>["controls"][number];
 
@@ -35,6 +35,7 @@ export class Controls {
     private readonly config: Config,
     private readonly store: Store,
     private readonly connect: () => Promise<Vm>,
+    private readonly importImage: (vm: Vm, reference: string, commit: string) => Promise<AppImage>,
     /** The trail in order, then the trigger. */
     private readonly walk: (vm: Vm, machineId: string, bundle: BundleV1) => Promise<GuestResponse>,
     private readonly removeMachine: (id: string, machineId: string) => Promise<void>,
@@ -110,9 +111,9 @@ export class Controls {
     size: Pick<Match, "image" | "cpus" | "memoryMiB">,
     keep: (machineId: string) => void,
   ): Promise<GuestResponse> {
-    const { appPort, healthTimeoutSec, registryCredential } = this.config;
+    const { appPort, healthTimeoutSec } = this.config;
     const vm = await this.connect();
-    const image = await vm.image(size.image, registryCredential);
+    const image = await this.importImage(vm, size.image, bundle.app.commit);
     const token = randomBytes(24).toString("hex");
     let machineId: string;
     try {

@@ -17,7 +17,7 @@ Only a signed, redacted bundle leaves the app. The service takes the point insid
 
 ## Payment data and secrets
 
-- The SDK drops card numbers, CVV, IBAN, authorization headers, cookies and recognized secret fields before it signs the bundle.
+- The SDK drops card numbers, CVV, IBAN, authorization headers, cookies and recognized secret fields before it signs the bundle. A mistyped IBAN is dropped too, except when it touches a base64 character (`+`, `/`, or `=` after it).
 - Card values become a brand plus test last-four digits.
 - Secret and payment filters take priority over `policy.keep`.
 - Do not copy production secrets into state providers, image layers, URLs, logs or commands. Pattern matching cannot find every sensitive value.

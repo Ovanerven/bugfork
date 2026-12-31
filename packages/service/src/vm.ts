@@ -1,11 +1,16 @@
 // Every Virtax call the service makes is in this file. Timings and behaviour are tuned here.
+import { createHash } from "node:crypto";
 import { connect, MiB, type Client, type Device, type DiskId, type NetworkId, type OciImage, type OciPoint, type Process } from "virtax";
 
 /** On a machine's network, naming the machine, so that removing the machine finds it again, also on a retry. */
 const MACHINE_LABEL = "bugfork-machine";
 /** Its value until the machine exists. A process that dies in between leaves a network that says so. */
 const NO_MACHINE = "none-yet";
-/** Longer than any create or fork may take. */
+/** On a disk imported for a machine. One that no machine took is a stray. */
+const IMPORT_LABEL = "bugfork-import";
+/** On the disk that keeps an image imported; see {@link Vm.keepImage}. */
+export const KEPT_LABEL = "bugfork-kept";
+/** Longer than any import, create or fork may take. */
 const STRAY_MS = 30 * 60_000;
 
 export interface ExecResult {
@@ -30,6 +35,8 @@ export interface Vm {
   image(reference: string, credential?: string): Promise<AppImage>;
   /** The architecture a machine from this image has ("x86-64" or "arm64"), when the cluster knows it. */
   architecture(image: AppImage): Promise<string | undefined>;
+  /** Keeps one unused disk of this image, in place of the one kept for the same key: without any, the cluster may import it from the start again. */
+  keepImage(key: string, reference: string, credential?: string): Promise<void>;
   /** Removes the disk of an image no machine was made from. */
   discardImage(image: AppImage): Promise<void>;
   /** Makes a machine with egress off, alone on a new network. Answers once the cluster took it; see {@link Vm.waitRunning}. */
@@ -47,6 +54,8 @@ export interface Vm {
   removePoint(pointId: string): Promise<void>;
   /** Removes networks that a dead process made and never gave to a machine. */
   removeStrayNetworks(now?: number): Promise<void>;
+  /** Removes imported disks that no machine took, left by a process that died or an import that was given up. */
+  removeStrayImages(now?: number): Promise<void>;
   shell(machineId: string, size: { columns: number; rows: number }): Promise<Shell>;
   close(): Promise<void>;
 }
@@ -97,8 +106,23 @@ class VirtaxVm implements Vm {
   image(reference: string, credential?: string): Promise<AppImage> {
     return this.client.image.oci(reference, {
       signal: AbortSignal.timeout(WAIT_MS),
+      labels: { [IMPORT_LABEL]: "true" },
       ...(credential ? { credentials: credential as never } : {}),
     });
+  }
+
+  async keepImage(key: string, reference: string, credential?: string): Promise<void> {
+    const labels = { [KEPT_LABEL]: createHash("sha256").update(key).digest("hex").slice(0, 32) };
+    const { disk } = await this.client.image.oci(reference, {
+      signal: AbortSignal.timeout(WAIT_MS),
+      labels,
+      ...(credential ? { credentials: credential as never } : {}),
+    });
+    const { made } = await this.client.disk.get(disk);
+    // Not newer ones: another process may be keeping a newer one at this moment.
+    for (const old of await this.client.disk.list({ labels })) {
+      if (old.id !== disk && old.made <= made) await unlessMissing(() => this.client.disk.remove(old.id));
+    }
   }
 
   async architecture(image: AppImage): Promise<string | undefined> {
@@ -209,6 +233,18 @@ class VirtaxVm implements Vm {
 
   async removePoint(id: string): Promise<void> {
     await unlessMissing(() => this.client.point.remove(id as never));
+  }
+
+  async removeStrayImages(now = Date.now()): Promise<void> {
+    for (const disk of await this.client.disk.list({ labels: { [IMPORT_LABEL]: "true" }, unused: true, frozen: false })) {
+      if (now - disk.made.getTime() < STRAY_MS) continue;
+      try {
+        await unlessMissing(() => this.client.disk.remove(disk.id));
+      } catch (error) {
+        // In use after all.
+        if (failureClass(error) !== "conflict") throw error;
+      }
+    }
   }
 
   async removeStrayNetworks(now = Date.now()): Promise<void> {

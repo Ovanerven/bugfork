@@ -178,6 +178,22 @@ describe("a network whose process died before its machine was made", () => {
   });
 });
 
+describe("an imported disk that no machine took", () => {
+  it("is removed once it is old enough, and nothing else is", async () => {
+    const record = await capturedCapsule();
+    await h.service.drain();
+    const vm = await h.service.vm();
+    await vm.image("registry.invalid/app:1"); // As if the process died here.
+    const [disks, kept] = [h.disks(), h.kept()];
+    expect(kept).toBe(1);
+    await h.service.resume();
+    expect(h.disks()).toBe(disks);
+    await vm.removeStrayImages(Date.now() + 31 * 60_000);
+    expect([h.disks(), h.kept()]).toEqual([disks - 1, kept]);
+    await h.service.fork(record.id, "agent", "claude"); // The point still has its disk.
+  });
+});
+
 describe("a network that cannot be removed", () => {
   it("is kept as a failure by purge and removed by the next one", async () => {
     const record = await capturedCapsule();

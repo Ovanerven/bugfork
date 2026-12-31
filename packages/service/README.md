@@ -43,7 +43,7 @@ The replay VM is chosen from `environment` in the bundle. The record's `matched`
 - The architecture is the replay image's. When it differs from the recorded one, a note says so.
 - One service process serves one app: the app port, restart command and image map are per process.
 
-`BUGFORK_PREWARM_COMMITS` (comma-separated) makes `serve` import every configured image for those commits at startup.
+`BUGFORK_PREWARM_COMMITS` (comma-separated) makes `serve` import every configured image, the developer's too, for those commits at startup. The service keeps one unused disk of each configured image, of the commit it saw last, so that the cluster does not have to import it from the start again. An imported disk that no machine took is removed after 30 minutes.
 
 ## What the failure needs
 

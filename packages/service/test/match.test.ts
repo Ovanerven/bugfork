@@ -130,7 +130,7 @@ describe("pipeline", () => {
       b.environment!.services[0]!.image = BOOKWORM;
     }, umami));
 
-    expect(imports()).toEqual([`${IMAGES[TRIXIE]}:${commit}`, IMAGES[BOOKWORM]]);
+    expect([...new Set(imports())]).toEqual([`${IMAGES[TRIXIE]}:${commit}`, IMAGES[BOOKWORM]]);
     const [first, second] = h.creates();
     expect(first.start.oci.disk).not.toBe(second.start.oci.disk);
     expect(Number(first.start.oci.size.cpus)).toBe(2);
@@ -174,10 +174,10 @@ describe("pipeline", () => {
       b.environment!.services[0]!.image = evil;
     }, umami));
     await h.service.drain();
-    expect(imports()).toEqual([`${IMAGES[TRIXIE]}:${umami().app.commit}`]);
+    expect([...new Set(imports())]).toEqual([`${IMAGES[TRIXIE]}:${umami().app.commit}`]);
   });
 
-  it("prewarms each distinct operator reference once and leaves no disk", async () => {
+  it("prewarms each distinct operator reference once and keeps one disk per configured image", async () => {
     h = await harness({
       env: {
         BUGFORK_APP_IMAGE: "10.0.0.2:5000/umami-trixie",
@@ -186,7 +186,7 @@ describe("pipeline", () => {
     });
     await h.service.prewarm(["c1", "c2"]);
     expect(imports()).toEqual([`${IMAGES[TRIXIE]}:c1`, `${IMAGES[TRIXIE]}:c2`, IMAGES[BOOKWORM]]);
-    expect(h.disks()).toBe(0);
+    expect([h.disks(), h.kept()]).toEqual([0, 2]);
   });
 
   it("notes another architecture, and nothing when it is the recorded one", async () => {
