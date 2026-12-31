@@ -63,6 +63,8 @@ export interface BundleV1 {
       facts?: Record<string, string>; // e.g. { tzdata: "2025b", os: "debian 13", timezoneAliases: "absent" }
     }[];
     app?: { image?: string; node?: string; os?: string };
+    /** Limits the app really has in production (cgroup before host). */
+    machine?: { cpus?: number; memoryMiB?: number; arch?: "x64" | "arm64" };
   };
   trace: { source: "sentry" | "posthog" | "otel" | "cloudflare" | "lambda" | "none"; id?: string };
   /** Hashed subject ids (HMAC) for GDPR erasure lookup. */
@@ -96,7 +98,7 @@ export type CapsuleStatus =
 
 /** One step of the reproduce pipeline, with real wall-clock timings for the console/video. */
 export interface TimelineStep {
-  step: "ingest" | "image" | "boot" | "seed" | "replay" | "verify" | "capture" | "fork" | "reset";
+  step: "ingest" | "image" | "boot" | "seed" | "replay" | "verify" | "capture" | "control" | "fork" | "reset";
   startedAt: string;
   ms: number;
   ok: boolean;
@@ -112,6 +114,15 @@ export interface CapsuleRecord {
   /** Fingerprint observed on replay. */
   reproducedFingerprint?: string;
   timeline: TimelineStep[];
+  /** Failures with the same app, commit, fingerprint and environment that this capsule stands for. */
+  occurrences?: { count: number; firstAt: string; lastAt: string };
+  /** The environment the replay VM really got, which can differ from the recorded one: see `notes`. */
+  matched?: { image: string; services: string[]; cpus: number; memoryMiB: number; notes?: string[] };
+  /** What the failure depends on, from control runs after it was reproduced. */
+  needs?: {
+    verdict: "environment" | "history" | "not-isolated";
+    controls: { name: "dev-environment" | "no-history"; reproduced: boolean; status: number; ms: number; detail?: string }[];
+  };
   forks: { machineId: string; createdAt: string; by: string; purpose: "human" | "agent" }[];
   expiresAt: string;
 }
