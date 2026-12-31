@@ -1,0 +1,169 @@
+{
+  "bug": "hono-duplex",
+  "at": "2026-12-31T19:08:12.142Z",
+  "error": {
+    "name": "TypeError",
+    "message": "Illegal invocation",
+    "stack": "TypeError\n    at server.js:<anonymous>\n    at ../opt/capsule/hook.mjs:Object.withRequest\n    at ../opt/capsule/hook.mjs:middleware",
+    "fingerprint": "5ffbf3543824b65ceacaae816b7b13e2332bef1a"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-hono-duplex:prod",
+      "node": "26.11.1",
+      "os": "Alpine Linux v3.24"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-hono-duplex-prod:82c5dcf14fb1",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 14988,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-hono-duplex-dev:d28e6e118029, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:07:32.227Z",
+      "ms": 1,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:07:32.231Z",
+      "ms": 7537,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-hono-duplex-prod:82c5dcf14fb1 for bugfork-hono-duplex:prod"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:07:39.770Z",
+      "ms": 3144,
+      "ok": true,
+      "detail": "mch_7657c60750127f26300b, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:07:42.914Z",
+      "ms": 1346,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:07:44.261Z",
+      "ms": 273,
+      "ok": true,
+      "detail": "POST /account/sign-out 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:07:44.534Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint 5ffbf3543824b65ceacaae816b7b13e2332bef1a"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:07:44.534Z",
+      "ms": 3433,
+      "ok": true,
+      "detail": "pnt_9f0cdde97391a514a362"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:07:48.187Z",
+      "ms": 14988,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-hono-duplex-dev:d28e6e118029, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:08:10.178Z",
+      "ms": 1764,
+      "ok": true,
+      "detail": "fix check in mch_a9784dec7c0e3f0142cc: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 242,
+    "min": 208,
+    "max": 983,
+    "values": [
+      983,
+      229,
+      226,
+      305,
+      269,
+      208,
+      242
+    ]
+  },
+  "reset": {
+    "median": 238,
+    "min": 202,
+    "max": 645,
+    "values": [
+      202,
+      249,
+      645,
+      250,
+      232,
+      238,
+      229
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 1753,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 1026
+        },
+        {
+          "step": "health",
+          "ms": 211
+        },
+        {
+          "step": "seed",
+          "ms": 194
+        },
+        {
+          "step": "trigger",
+          "ms": 226,
+          "status": 200,
+          "detail": "POST /account/sign-out 200"
+        }
+      ]
+    }
+  }
+}

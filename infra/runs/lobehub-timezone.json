@@ -1,0 +1,169 @@
+{
+  "bug": "lobehub-timezone",
+  "at": "2026-12-31T19:10:19.901Z",
+  "error": {
+    "name": "RangeError",
+    "message": "Invalid time zone specified: America/Coyhaique",
+    "stack": "RangeError\n    at packages/lobehub/geo.js:parseDefaultThemeFromCountry\n    at server.js:GET /\n    at ../opt/capsule/service.mjs:<anonymous>\n    at ../opt/capsule/hook.mjs:Object.withRequest\n    at ../opt/capsule/service.mjs:Server.<anonymous>",
+    "fingerprint": "a9ce09b3f35027287600d2f8373147d66c9e9415"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-lobehub-timezone:prod",
+      "node": "22.14.0",
+      "os": "Alpine Linux v3.21"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-lobehub-timezone-prod:24a9925afdf2",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 9148,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-lobehub-timezone-dev:73606a402e04, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:09:53.743Z",
+      "ms": 1,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:09:53.748Z",
+      "ms": 6288,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-lobehub-timezone-prod:24a9925afdf2 for bugfork-lobehub-timezone:prod"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:10:00.037Z",
+      "ms": 1769,
+      "ok": true,
+      "detail": "mch_8f3f4e3caec592d1e52d, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:10:01.806Z",
+      "ms": 968,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:10:02.775Z",
+      "ms": 210,
+      "ok": true,
+      "detail": "GET / 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:10:02.985Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint a9ce09b3f35027287600d2f8373147d66c9e9415"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:10:02.985Z",
+      "ms": 348,
+      "ok": true,
+      "detail": "pnt_8bca39eab20406570bb1"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:10:03.580Z",
+      "ms": 9148,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-lobehub-timezone-dev:73606a402e04, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:10:18.485Z",
+      "ms": 1204,
+      "ok": true,
+      "detail": "fix check in mch_e35c7597d03034f9ac22: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 241,
+    "min": 196,
+    "max": 531,
+    "values": [
+      196,
+      244,
+      265,
+      531,
+      238,
+      196,
+      241
+    ]
+  },
+  "reset": {
+    "median": 207,
+    "min": 190,
+    "max": 235,
+    "values": [
+      192,
+      207,
+      235,
+      210,
+      190,
+      226,
+      200
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 1195,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 794
+        },
+        {
+          "step": "health",
+          "ms": 107
+        },
+        {
+          "step": "seed",
+          "ms": 108
+        },
+        {
+          "step": "trigger",
+          "ms": 150,
+          "status": 200,
+          "detail": "GET / 200"
+        }
+      ]
+    }
+  }
+}

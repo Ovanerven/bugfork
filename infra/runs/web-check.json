@@ -1,0 +1,184 @@
+{
+  "bug": "web-check",
+  "at": "2026-12-31T19:28:21.625Z",
+  "error": {
+    "name": "TypeError",
+    "message": "Failed to parse URL from https://127.0.0.1:32808:443/check",
+    "stack": "TypeError\n    at dist/server/entry.mjs:NodeApp.createRequest\n    at dist/server/entry.mjs:<anonymous>\n    at dist/server/entry.mjs:<anonymous>\n    at server.js:<anonymous>",
+    "fingerprint": "a22681f1985ba7758d063a64f0861e174b0aa9a5"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-web-check:prod",
+      "node": "v22.24.0",
+      "os": "debian 12"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 1,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-web-check-prod:01e57747bff3",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The recorded app image bugfork-web-check:prod is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+      "No recorded image chose the replay image: BUGFORK_APP_IMAGE is the operator's choice, not a match.",
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "not-isolated",
+    "controls": [
+      {
+        "name": "no-history",
+        "reproduced": true,
+        "status": 500,
+        "ms": 1209,
+        "detail": "HTTP 500, reproduced without the earlier requests"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:28:00.926Z",
+      "ms": 1,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:28:00.928Z",
+      "ms": 32,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-web-check-prod:01e57747bff3 for BUGFORK_APP_IMAGE"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:28:00.961Z",
+      "ms": 2165,
+      "ok": true,
+      "detail": "mch_186ff6b1f0a2c1fa22a3, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:28:03.126Z",
+      "ms": 4615,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:28:07.742Z",
+      "ms": 778,
+      "ok": true,
+      "detail": "point pnt_5a454ed271418edb3743 of the seeded machine, for the run without the earlier requests"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:28:08.520Z",
+      "ms": 1056,
+      "ok": true,
+      "detail": "GET /robots.txt 200 | GET /check 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:28:09.577Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint a22681f1985ba7758d063a64f0861e174b0aa9a5"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:28:09.577Z",
+      "ms": 391,
+      "ok": true,
+      "detail": "pnt_190ec7ef484384fe98bb"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:28:10.287Z",
+      "ms": 1209,
+      "ok": true,
+      "detail": "no-history: HTTP 500, reproduced without the earlier requests"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:28:16.916Z",
+      "ms": 4419,
+      "ok": true,
+      "detail": "fix check in mch_10200da2bbea6742338e: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 220,
+    "min": 209,
+    "max": 268,
+    "values": [
+      268,
+      210,
+      211,
+      239,
+      239,
+      209,
+      220
+    ]
+  },
+  "reset": {
+    "median": 207,
+    "min": 192,
+    "max": 243,
+    "values": [
+      243,
+      209,
+      192,
+      204,
+      240,
+      207,
+      194
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 4390,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 2208
+        },
+        {
+          "step": "health",
+          "ms": 177
+        },
+        {
+          "step": "seed",
+          "ms": 155
+        },
+        {
+          "step": "trail",
+          "ms": 139,
+          "status": 200,
+          "detail": "GET /robots.txt 200"
+        },
+        {
+          "step": "trigger",
+          "ms": 881,
+          "status": 200,
+          "detail": "GET /check 200"
+        }
+      ]
+    }
+  }
+}

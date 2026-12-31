@@ -250,3 +250,10 @@ set -a; . ~/bugfork.env; set +a
 npx tsx infra/live-check.ts <bundle.json>
 BUGFORK_REGISTRY=<HOST_IP>:5000 npx tsx infra/live-bug.ts payload
 ```
+
+## Keep room on the disk
+
+Virtax keeps 20 GiB of the disk free. Below that, writes in every machine wait: commands in a fork hang and come back empty. Image builds fill the disk first.
+
+- `df -h /` must show more than 20 GiB free. `docker builder prune` helps.
+- `vx --json node list` shows `poolFree`. Each imported image keeps a disk in that pool. `vx disk list` shows them, and `vx disk remove <id>` removes one that nothing uses. Bugfork imports it again when it needs it.

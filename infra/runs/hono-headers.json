@@ -1,0 +1,182 @@
+{
+  "bug": "hono-headers",
+  "at": "2026-12-31T19:08:36.874Z",
+  "error": {
+    "name": "TypeError",
+    "message": "v is not iterable",
+    "stack": "TypeError\n    at server.js:<anonymous>\n    at ../opt/capsule/hook.mjs:Object.withRequest\n    at ../opt/capsule/hook.mjs:middleware",
+    "fingerprint": "d2be3cb53cbe799452e37a4d80e48143570b45a9"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-hono-headers:prod",
+      "node": "24.16.0",
+      "os": "Alpine Linux v3.24"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 1,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-hono-headers-prod:d37b32158aff",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "history",
+    "controls": [
+      {
+        "name": "no-history",
+        "reproduced": false,
+        "status": 200,
+        "ms": 859,
+        "detail": "HTTP 200, not reproduced without the earlier requests"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:08:17.261Z",
+      "ms": 1,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:08:17.266Z",
+      "ms": 6644,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-hono-headers-prod:d37b32158aff for bugfork-hono-headers:prod"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:08:23.911Z",
+      "ms": 1814,
+      "ok": true,
+      "detail": "mch_a9c89251722bc29e0c84, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:08:25.725Z",
+      "ms": 1189,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:08:26.914Z",
+      "ms": 351,
+      "ok": true,
+      "detail": "point pnt_cacfce1662785e6f0cc0 of the seeded machine, for the run without the earlier requests"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:08:27.265Z",
+      "ms": 968,
+      "ok": true,
+      "detail": "GET /badge.svg 200 | GET /badge.svg 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:08:28.234Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint d2be3cb53cbe799452e37a4d80e48143570b45a9"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:08:28.235Z",
+      "ms": 198,
+      "ok": true,
+      "detail": "pnt_aeb6e9b7b7c100c14be2"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:08:28.657Z",
+      "ms": 859,
+      "ok": true,
+      "detail": "no-history: HTTP 200, not reproduced without the earlier requests"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:08:35.004Z",
+      "ms": 1649,
+      "ok": true,
+      "detail": "fix check in mch_8ef6dad4fec938552199: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 193,
+    "min": 160,
+    "max": 211,
+    "values": [
+      193,
+      179,
+      177,
+      160,
+      203,
+      204,
+      211
+    ]
+  },
+  "reset": {
+    "median": 250,
+    "min": 199,
+    "max": 311,
+    "values": [
+      199,
+      301,
+      297,
+      218,
+      250,
+      311,
+      210
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 1637,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 920
+        },
+        {
+          "step": "health",
+          "ms": 243
+        },
+        {
+          "step": "seed",
+          "ms": 181
+        },
+        {
+          "step": "trail",
+          "ms": 125,
+          "status": 200,
+          "detail": "GET /badge.svg 200"
+        },
+        {
+          "step": "trigger",
+          "ms": 108,
+          "status": 200,
+          "detail": "GET /badge.svg 200"
+        }
+      ]
+    }
+  }
+}

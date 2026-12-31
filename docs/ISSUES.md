@@ -33,7 +33,7 @@ So "cannot reproduce" is common, and the part Bugfork covers today is small. Pub
 
 We also searched for JavaScript and TypeScript issues that a pull request later fixed, because only those have a known cause. This search is not random. From 858 such issues, 160 are server bugs with a known hidden cause. In 80 of the 160, the first error message gave no clue or pointed at the wrong thing.
 
-The list is in [node-server-bugs.csv](../infra/issues/node-server-bugs.csv). We have rebuilt five real bugs so far: see [BUGS.md](BUGS.md).
+The list is in [node-server-bugs.csv](../infra/issues/node-server-bugs.csv). We have rebuilt 20 real bugs so far: see [BUGS.md](BUGS.md).
 
 ## Limits
 

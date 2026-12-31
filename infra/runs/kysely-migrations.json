@@ -1,0 +1,181 @@
+{
+  "bug": "kysely-migrations",
+  "at": "2026-12-31T19:09:47.189Z",
+  "error": {
+    "name": "Error",
+    "message": "corrupted migrations: expected previously executed migration 2024-01-01.2-update-table to be at index 0 but 2024-01-01-create-table was found in its place. New migrations must always have a name that comes alphabetically after the last executed migration.",
+    "stack": "Error\n    at packages/kysely/dist/esm/migration/migrator.js:#ensureMigrationsNotCorrupted\n    at packages/kysely/dist/esm/migration/migrator.js:#getState\n    at packages/kysely/dist/esm/migration/migrator.js:run\n    at packages/kysely/dist/esm/kysely.js:<anonymous>\n    at packages/kysely/dist/esm/driver/default-connection-provider.js:DefaultConnectionProvider.provideConnection\n    at packages/kysely/dist/esm/migration/migrator.js:#migrate\n    at migrate.js:migrate\n    at ../opt/capsule/service.mjs:<anonymous>\n    at ../opt/capsule/service.mjs:Server.<anonymous>",
+    "fingerprint": "9f7973a4c0935cd6c72b6351a89901d851758a86"
+  },
+  "environment": {
+    "services": [
+      {
+        "name": "postgres",
+        "image": "postgres:17.12-bookworm",
+        "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+        "facts": {
+          "collation": "en_US.utf8",
+          "encoding": "UTF8"
+        }
+      }
+    ],
+    "app": {
+      "image": "bugfork-kysely-migrations:prod",
+      "node": "22.24.0"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-kysely-migrations-prod:ebb750800b81",
+    "services": [
+      "postgres:17.12-bookworm"
+    ],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The recorded app image bugfork-kysely-migrations:prod is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 27159,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-kysely-migrations-dev:a3245e0572d3, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:08:41.779Z",
+      "ms": 0,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:08:41.782Z",
+      "ms": 21473,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-kysely-migrations-prod:ebb750800b81 for postgres:17.12-bookworm"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:09:03.256Z",
+      "ms": 1908,
+      "ok": true,
+      "detail": "mch_12789947c36c9ba9c02b, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:09:05.165Z",
+      "ms": 2288,
+      "ok": true,
+      "detail": "2 rows in 1 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:09:07.455Z",
+      "ms": 119,
+      "ok": true,
+      "detail": "POST /deploy 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:09:07.574Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint 9f7973a4c0935cd6c72b6351a89901d851758a86"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:09:07.575Z",
+      "ms": 2947,
+      "ok": true,
+      "detail": "pnt_c8e3aec6e6653046d820"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:09:10.980Z",
+      "ms": 27159,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-kysely-migrations-dev:a3245e0572d3, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:09:45.076Z",
+      "ms": 1885,
+      "ok": true,
+      "detail": "fix check in mch_f7d344cd6ce0cc292074: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 248,
+    "min": 199,
+    "max": 1138,
+    "values": [
+      1138,
+      274,
+      338,
+      203,
+      248,
+      199,
+      233
+    ]
+  },
+  "reset": {
+    "median": 255,
+    "min": 171,
+    "max": 293,
+    "values": [
+      255,
+      293,
+      238,
+      171,
+      228,
+      285,
+      266
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 1870,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 929
+        },
+        {
+          "step": "health",
+          "ms": 80
+        },
+        {
+          "step": "seed",
+          "ms": 314
+        },
+        {
+          "step": "trigger",
+          "ms": 156,
+          "status": 200,
+          "detail": "POST /deploy 200"
+        }
+      ]
+    }
+  }
+}

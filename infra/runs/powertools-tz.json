@@ -1,0 +1,169 @@
+{
+  "bug": "powertools-tz",
+  "at": "2026-12-31T19:15:08.933Z",
+  "error": {
+    "name": "RangeError",
+    "message": "Invalid time zone specified: :/etc/localtime",
+    "stack": "RangeError\n    at server.js:POST /orders\n    at ../opt/capsule/service.mjs:<anonymous>",
+    "fingerprint": "b47d76587e24ce56f246bf0002e3ffea006bf57b"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-powertools-tz:prod",
+      "node": "20.11.1",
+      "os": "Alpine Linux v3.19"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-powertools-tz-prod:a802992ba02e",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 12102,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-powertools-tz-dev:83e5333ab100, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:14:36.493Z",
+      "ms": 0,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:14:36.496Z",
+      "ms": 7176,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-powertools-tz-prod:a802992ba02e for bugfork-powertools-tz:prod"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:14:43.673Z",
+      "ms": 1805,
+      "ok": true,
+      "detail": "mch_2b798f8d00b5dc739f1a, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:14:45.479Z",
+      "ms": 1570,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:14:47.049Z",
+      "ms": 261,
+      "ok": true,
+      "detail": "POST /orders 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:14:47.311Z",
+      "ms": 1,
+      "ok": true,
+      "detail": "same fingerprint b47d76587e24ce56f246bf0002e3ffea006bf57b"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:14:47.311Z",
+      "ms": 496,
+      "ok": true,
+      "detail": "pnt_a092baf792e85ef51615"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:14:48.037Z",
+      "ms": 12102,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-powertools-tz-dev:83e5333ab100, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:15:06.775Z",
+      "ms": 1919,
+      "ok": true,
+      "detail": "fix check in mch_f6644103a7b9b96a4fdf: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 277,
+    "min": 190,
+    "max": 372,
+    "values": [
+      303,
+      280,
+      241,
+      190,
+      264,
+      372,
+      277
+    ]
+  },
+  "reset": {
+    "median": 257,
+    "min": 205,
+    "max": 331,
+    "values": [
+      285,
+      331,
+      205,
+      218,
+      304,
+      246,
+      257
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 1908,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 710
+        },
+        {
+          "step": "health",
+          "ms": 575
+        },
+        {
+          "step": "seed",
+          "ms": 319
+        },
+        {
+          "step": "trigger",
+          "ms": 158,
+          "status": 200,
+          "detail": "POST /orders 200"
+        }
+      ]
+    }
+  }
+}

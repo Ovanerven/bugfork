@@ -1,0 +1,169 @@
+{
+  "bug": "node-tls-ipv6",
+  "at": "2026-12-31T19:14:32.873Z",
+  "error": {
+    "name": "Error",
+    "message": "stock server: Hostname/IP does not match certificate's altnames: Host: ::1. is not cert's CN: stock",
+    "stack": "Error\n    at server.js:ClientRequest.<anonymous>",
+    "fingerprint": "e8b00f4c443da7193cd053d5d5b33e6ce1c7b01d"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-node-tls-ipv6:prod",
+      "node": "24.17.0",
+      "os": "Alpine Linux v3.24"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-node-tls-ipv6-prod:f60d360e4b54",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 10993,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-node-tls-ipv6-dev:0a9ab129740f, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:14:02.349Z",
+      "ms": 1,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:14:02.355Z",
+      "ms": 7968,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-node-tls-ipv6-prod:f60d360e4b54 for bugfork-node-tls-ipv6:prod"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:14:10.325Z",
+      "ms": 1886,
+      "ok": true,
+      "detail": "mch_5b9cc2872b143dfd0c57, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:14:12.212Z",
+      "ms": 1216,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:14:13.428Z",
+      "ms": 148,
+      "ok": true,
+      "detail": "GET /stock 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:14:13.576Z",
+      "ms": 1,
+      "ok": true,
+      "detail": "same fingerprint e8b00f4c443da7193cd053d5d5b33e6ce1c7b01d"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:14:13.577Z",
+      "ms": 878,
+      "ok": true,
+      "detail": "pnt_0d4fbffba910f7a6f656"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:14:14.683Z",
+      "ms": 10993,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-node-tls-ipv6-dev:0a9ab129740f, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:14:31.164Z",
+      "ms": 1488,
+      "ok": true,
+      "detail": "fix check in mch_4d42f5a4ec6708445f1f: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 200,
+    "min": 186,
+    "max": 252,
+    "values": [
+      252,
+      233,
+      186,
+      193,
+      197,
+      200,
+      225
+    ]
+  },
+  "reset": {
+    "median": 212,
+    "min": 182,
+    "max": 244,
+    "values": [
+      223,
+      244,
+      218,
+      182,
+      210,
+      199,
+      212
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 1479,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 1000
+        },
+        {
+          "step": "health",
+          "ms": 190
+        },
+        {
+          "step": "seed",
+          "ms": 126
+        },
+        {
+          "step": "trigger",
+          "ms": 128,
+          "status": 200,
+          "detail": "GET /stock 200"
+        }
+      ]
+    }
+  }
+}

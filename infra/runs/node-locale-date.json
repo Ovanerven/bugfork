@@ -1,0 +1,169 @@
+{
+  "bug": "node-locale-date",
+  "at": "2026-12-31T19:13:21.662Z",
+  "error": {
+    "name": "RangeError",
+    "message": "Invalid time value",
+    "stack": "RangeError\n    at packages/dayjs/plugin/utc.js:u.toISOString\n    at server.js:GET /report\n    at ../opt/capsule/service.mjs:<anonymous>\n    at ../opt/capsule/hook.mjs:Object.withRequest\n    at ../opt/capsule/service.mjs:Server.<anonymous>",
+    "fingerprint": "0f246cc4d91c3f8e49d584419ba4286be3925066"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-node-locale-date:prod",
+      "node": "19.1.0",
+      "os": "Alpine Linux v3.16"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-node-locale-date-prod:4bfa749ad12c",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 16037,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-node-locale-date-dev:697a573cfa13, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:12:43.711Z",
+      "ms": 1,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:12:43.715Z",
+      "ms": 7997,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-node-locale-date-prod:4bfa749ad12c for bugfork-node-locale-date:prod"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:12:51.712Z",
+      "ms": 1808,
+      "ok": true,
+      "detail": "mch_d7aa6de22cf218a1f3d4, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:12:53.521Z",
+      "ms": 1854,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:12:55.375Z",
+      "ms": 225,
+      "ok": true,
+      "detail": "GET /report 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:12:55.601Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint 0f246cc4d91c3f8e49d584419ba4286be3925066"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:12:55.601Z",
+      "ms": 392,
+      "ok": true,
+      "detail": "pnt_25d7f88c8ecb532af725"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:12:56.246Z",
+      "ms": 16037,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-node-locale-date-dev:697a573cfa13, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:13:18.403Z",
+      "ms": 3025,
+      "ok": true,
+      "detail": "fix check in mch_a27561b46563336775dd: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 229,
+    "min": 201,
+    "max": 280,
+    "values": [
+      246,
+      256,
+      216,
+      280,
+      229,
+      222,
+      201
+    ]
+  },
+  "reset": {
+    "median": 218,
+    "min": 186,
+    "max": 240,
+    "values": [
+      218,
+      235,
+      240,
+      186,
+      207,
+      202,
+      230
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 3013,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 764
+        },
+        {
+          "step": "health",
+          "ms": 657
+        },
+        {
+          "step": "seed",
+          "ms": 468
+        },
+        {
+          "step": "trigger",
+          "ms": 349,
+          "status": 200,
+          "detail": "GET /report 200"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "bug": "node-readline",
+  "at": "2026-12-31T19:13:57.603Z",
+  "error": {
+    "name": "Error",
+    "message": "readline was closed",
+    "stack": "Error\n    at server.js:POST /import\n    at ../opt/capsule/service.mjs:<anonymous>\n    at ../opt/capsule/service.mjs:Server.<anonymous>",
+    "fingerprint": "976b2490c71c614a181d648cbec215f92c5c430d"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-node-readline:prod",
+      "node": "24.10.0",
+      "os": "Alpine Linux v3.22"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-node-readline-prod:70333a0309c3",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 9532,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-node-readline-dev:9608fb598d1e, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:13:27.267Z",
+      "ms": 0,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:13:27.270Z",
+      "ms": 9307,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-node-readline-prod:70333a0309c3 for bugfork-node-readline:prod"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:13:36.577Z",
+      "ms": 1862,
+      "ok": true,
+      "detail": "mch_89b22b8eb957a3b7acc2, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:13:38.440Z",
+      "ms": 1400,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:13:39.841Z",
+      "ms": 145,
+      "ok": true,
+      "detail": "POST /import 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:13:39.986Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint 976b2490c71c614a181d648cbec215f92c5c430d"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:13:39.987Z",
+      "ms": 740,
+      "ok": true,
+      "detail": "pnt_33f0c02ed113c386b8ae"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:13:40.959Z",
+      "ms": 9532,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-node-readline-dev:9608fb598d1e, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:13:55.927Z",
+      "ms": 1454,
+      "ok": true,
+      "detail": "fix check in mch_775ca7a106ed4d767d1b: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 217,
+    "min": 199,
+    "max": 236,
+    "values": [
+      231,
+      217,
+      217,
+      236,
+      199,
+      203,
+      212
+    ]
+  },
+  "reset": {
+    "median": 208,
+    "min": 201,
+    "max": 255,
+    "values": [
+      235,
+      255,
+      205,
+      205,
+      201,
+      208,
+      221
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 1440,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 870
+        },
+        {
+          "step": "health",
+          "ms": 241
+        },
+        {
+          "step": "seed",
+          "ms": 97
+        },
+        {
+          "step": "trigger",
+          "ms": 188,
+          "status": 200,
+          "detail": "POST /import 200"
+        }
+      ]
+    }
+  }
+}

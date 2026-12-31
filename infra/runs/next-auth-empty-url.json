@@ -1,0 +1,201 @@
+{
+  "bug": "next-auth-empty-url",
+  "at": "2026-12-31T19:11:25.165Z",
+  "error": {
+    "name": "TypeError",
+    "message": "Invalid URL",
+    "stack": "TypeError\n    at packages/next-auth/lib/parse-url.js:parseUrl\n    at packages/next-auth/react/index.js:Object.<anonymous>\n    at server.js:GET /sign-in",
+    "fingerprint": "85f9bddde2f3ecd050fb0bd0783c05b2412d7ea8"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-next-auth-empty-url:prod",
+      "node": "20.11.1",
+      "os": "Alpine Linux v3.19"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-next-auth-empty-url-prod:00adee8294f0",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 10953,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-next-auth-empty-url-dev:d5052b5c03a1, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:10:52.535Z",
+      "ms": 0,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:10:52.537Z",
+      "ms": 7548,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-next-auth-empty-url-prod:00adee8294f0 for bugfork-next-auth-empty-url:prod"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:11:00.086Z",
+      "ms": 1755,
+      "ok": true,
+      "detail": "mch_87f0666d1dde74d8f881, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:11:01.841Z",
+      "ms": 1247,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:11:03.089Z",
+      "ms": 498,
+      "ok": true,
+      "detail": "GET /sign-in 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:11:03.587Z",
+      "ms": 1,
+      "ok": true,
+      "detail": "same fingerprint 85f9bddde2f3ecd050fb0bd0783c05b2412d7ea8"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:11:03.588Z",
+      "ms": 368,
+      "ok": true,
+      "detail": "pnt_11e74894b8c117710927"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:11:04.225Z",
+      "ms": 10953,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-next-auth-empty-url-dev:d5052b5c03a1, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:11:20.775Z",
+      "ms": 2068,
+      "ok": false,
+      "detail": "fix check in mch_c0133bce1923a064ef15: failed, HTTP 500, same error"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:11:23.103Z",
+      "ms": 1798,
+      "ok": true,
+      "detail": "fix check in mch_0269a9b81541a258a276: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 198,
+    "min": 182,
+    "max": 229,
+    "values": [
+      198,
+      207,
+      207,
+      182,
+      182,
+      229,
+      192
+    ]
+  },
+  "reset": {
+    "median": 200,
+    "min": 177,
+    "max": 222,
+    "values": [
+      218,
+      222,
+      187,
+      199,
+      200,
+      204,
+      177
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "upstream.patch": {
+      "passed": false,
+      "status": 500,
+      "ms": 2068,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 538
+        },
+        {
+          "step": "health",
+          "ms": 585
+        },
+        {
+          "step": "seed",
+          "ms": 540
+        },
+        {
+          "step": "trigger",
+          "ms": 291,
+          "status": 500,
+          "detail": "GET /sign-in 500"
+        }
+      ]
+    },
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 1787,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 553
+        },
+        {
+          "step": "health",
+          "ms": 632
+        },
+        {
+          "step": "seed",
+          "ms": 178
+        },
+        {
+          "step": "trigger",
+          "ms": 318,
+          "status": 200,
+          "detail": "GET /sign-in 200"
+        }
+      ]
+    }
+  }
+}

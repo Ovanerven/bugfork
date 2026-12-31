@@ -1,0 +1,169 @@
+{
+  "bug": "luxon-tamil",
+  "at": "2026-12-31T19:10:48.626Z",
+  "error": {
+    "name": "Error",
+    "message": "Invalid DateTime: unparsable: the input \"03-04-2025 04:00 பிற்பகல்\" can't be parsed as format dd-MM-yyyy hh:mm a",
+    "stack": "Error\n    at packages/luxon/src/datetime.js:DateTime.invalid\n    at packages/luxon/src/datetime.js:parseDataToDateTime\n    at packages/luxon/src/datetime.js:DateTime.fromFormat\n    at server.js:POST /appointments\n    at ../opt/capsule/service.mjs:<anonymous>\n    at ../opt/capsule/hook.mjs:Object.withRequest\n    at ../opt/capsule/service.mjs:Server.<anonymous>",
+    "fingerprint": "8923604160320bc801611c4ed7eb48da04c60004"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-luxon-tamil:prod",
+      "node": "22.12.0",
+      "os": "Alpine Linux v3.21"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-luxon-tamil-prod:f58373073add",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 9280,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-luxon-tamil-dev:c88707e4fcfb, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:10:24.012Z",
+      "ms": 0,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:10:24.014Z",
+      "ms": 4916,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-luxon-tamil-prod:f58373073add for bugfork-luxon-tamil:prod"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:10:28.932Z",
+      "ms": 1794,
+      "ok": true,
+      "detail": "mch_0f45ec5cdb26bd4be7eb, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:10:30.726Z",
+      "ms": 890,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:10:31.616Z",
+      "ms": 306,
+      "ok": true,
+      "detail": "POST /appointments 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:10:31.923Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint 8923604160320bc801611c4ed7eb48da04c60004"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:10:31.923Z",
+      "ms": 455,
+      "ok": true,
+      "detail": "pnt_e05e8cfd2ee3080ecd58"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:10:32.611Z",
+      "ms": 9280,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-luxon-tamil-dev:c88707e4fcfb, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:10:47.130Z",
+      "ms": 1271,
+      "ok": true,
+      "detail": "fix check in mch_b8bccc440c4e0cda6987: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 197,
+    "min": 176,
+    "max": 231,
+    "values": [
+      198,
+      176,
+      213,
+      196,
+      196,
+      231,
+      197
+    ]
+  },
+  "reset": {
+    "median": 194,
+    "min": 185,
+    "max": 214,
+    "values": [
+      199,
+      193,
+      194,
+      185,
+      214,
+      208,
+      190
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 1260,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 786
+        },
+        {
+          "step": "health",
+          "ms": 109
+        },
+        {
+          "step": "seed",
+          "ms": 160
+        },
+        {
+          "step": "trigger",
+          "ms": 119,
+          "status": 200,
+          "detail": "POST /appointments 200"
+        }
+      ]
+    }
+  }
+}

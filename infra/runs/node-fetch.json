@@ -1,0 +1,169 @@
+{
+  "bug": "node-fetch",
+  "at": "2026-12-31T19:12:36.090Z",
+  "error": {
+    "name": "FetchError",
+    "message": "request to http://127.0.0.1:32951/2 failed, reason: socket hang up",
+    "stack": "FetchError\n    at packages/node-fetch/src/index.js:ClientRequest.<anonymous>",
+    "fingerprint": "378e609f3be23b2faa4cf04c303bf03137257471"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-node-fetch:prod",
+      "node": "20.11.1",
+      "os": "Alpine Linux v3.19"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-node-fetch-prod:ab662ebcf978",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 14891,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-node-fetch-dev:f049ccad5a32, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:12:00.858Z",
+      "ms": 0,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:12:00.860Z",
+      "ms": 4913,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-node-fetch-prod:ab662ebcf978 for bugfork-node-fetch:prod"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:12:05.774Z",
+      "ms": 1840,
+      "ok": true,
+      "detail": "mch_b299df7b8198230b1230, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:12:07.615Z",
+      "ms": 1216,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:12:08.831Z",
+      "ms": 174,
+      "ok": true,
+      "detail": "GET /collect 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:12:09.005Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint 378e609f3be23b2faa4cf04c303bf03137257471"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:12:09.006Z",
+      "ms": 1528,
+      "ok": true,
+      "detail": "pnt_33524d2c6c3871db993c"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T19:12:10.759Z",
+      "ms": 14891,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-node-fetch-dev:f049ccad5a32, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:12:33.960Z",
+      "ms": 1913,
+      "ok": true,
+      "detail": "fix check in mch_bffb9815480dbfb7e341: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 309,
+    "min": 244,
+    "max": 1004,
+    "values": [
+      1004,
+      309,
+      314,
+      244,
+      307,
+      278,
+      420
+    ]
+  },
+  "reset": {
+    "median": 324,
+    "min": 230,
+    "max": 456,
+    "values": [
+      253,
+      230,
+      456,
+      400,
+      371,
+      324,
+      314
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 1902,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 655
+        },
+        {
+          "step": "health",
+          "ms": 604
+        },
+        {
+          "step": "seed",
+          "ms": 302
+        },
+        {
+          "step": "trigger",
+          "ms": 161,
+          "status": 200,
+          "detail": "GET /collect 200"
+        }
+      ]
+    }
+  }
+}

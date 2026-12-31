@@ -1,0 +1,152 @@
+{
+  "bug": "immich-empty-album",
+  "at": "2026-12-31T19:27:49.571Z",
+  "error": {
+    "name": "TypeError",
+    "message": "Cannot read properties of undefined (reading 'startDate')",
+    "stack": "TypeError\n    at ../usr/src/app/dist/services/album.service.js:<anonymous>",
+    "fingerprint": "394d44ec19d2bfcd20e2e48d418e8eebc53e8022"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "bugfork-immich-empty-album:prod",
+      "node": "v22.13.1",
+      "os": "debian 12"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-immich-empty-album-prod:94fdddd7410f",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The recorded app image bugfork-immich-empty-album:prod is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+      "No recorded image chose the replay image: BUGFORK_APP_IMAGE is the operator's choice, not a match.",
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T19:25:32.630Z",
+      "ms": 0,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T19:25:32.633Z",
+      "ms": 109017,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-immich-empty-album-prod:94fdddd7410f for BUGFORK_APP_IMAGE"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T19:27:21.696Z",
+      "ms": 2905,
+      "ok": true,
+      "detail": "mch_625fa672c95784957615, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T19:27:24.602Z",
+      "ms": 9371,
+      "ok": true,
+      "detail": "4 rows in 4 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T19:27:33.974Z",
+      "ms": 201,
+      "ok": true,
+      "detail": "GET /api/albums 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:27:34.176Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint 394d44ec19d2bfcd20e2e48d418e8eebc53e8022"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T19:27:34.176Z",
+      "ms": 1014,
+      "ok": true,
+      "detail": "pnt_0cfc2c498ebddd842bb0"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T19:27:42.834Z",
+      "ms": 6446,
+      "ok": true,
+      "detail": "fix check in mch_a75cfc9621c7061d1ee5: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 311,
+    "min": 302,
+    "max": 1175,
+    "values": [
+      1175,
+      311,
+      355,
+      311,
+      323,
+      302,
+      302
+    ]
+  },
+  "reset": {
+    "median": 236,
+    "min": 226,
+    "max": 281,
+    "values": [
+      236,
+      226,
+      246,
+      226,
+      281,
+      235,
+      240
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 6428,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 5184
+        },
+        {
+          "step": "health",
+          "ms": 81
+        },
+        {
+          "step": "seed",
+          "ms": 361
+        },
+        {
+          "step": "trigger",
+          "ms": 89,
+          "status": 200,
+          "detail": "GET /api/albums 200"
+        }
+      ]
+    }
+  }
+}
