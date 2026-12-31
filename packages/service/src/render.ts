@@ -30,7 +30,7 @@ export function renderStep(step: TimelineStep): string {
 }
 
 export const NEEDS = {
-  environment: "fails in production's environment, works in the developer's",
+  environment: "fails in production's environment, not in the developer's",
   history: "needs the earlier requests",
   "not-isolated": "not isolated by these checks",
 };

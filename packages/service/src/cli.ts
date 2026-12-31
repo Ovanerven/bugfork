@@ -121,7 +121,10 @@ async function main(argv: string[]): Promise<number> {
     }
     const commits = (process.env.BUGFORK_PREWARM_COMMITS ?? "").split(",").map((c) => c.trim()).filter(Boolean);
     if (!values.fake) void service.prewarm(commits);
-    const sweep = () => void service.sweep().catch((error) => console.error(`sweep: ${error.message}`));
+    const sweep = () => {
+      void service.sweep().catch((error) => console.error(`sweep: ${error.message}`));
+      void service.resume().catch((error) => console.error(`resume: ${error.message}`));
+    };
     sweep();
     const timer = setInterval(sweep, config.sweepSec * 1000);
     await new Promise<void>((done) => {
@@ -142,8 +145,12 @@ async function main(argv: string[]): Promise<number> {
       case "reproduce": {
         const bundle = JSON.parse(readFileSync(needs("bundle.json"), "utf8"));
         if (values.replace && service.store.get(bundle.id)) await service.discard(bundle.id);
-        const { record, created } = service.ingest(bundle, bundle.signature);
-        if (!created) throw new Error(`${record.id} is stored already (status ${record.status}); use --replace to run it again`);
+        const { record, created } = service.ingest(bundle, bundle.signature, { alone: values.replace });
+        if (!created) {
+          throw new Error(record.id === bundle.id
+            ? `${record.id} is stored already (status ${record.status}); use --replace to run it again`
+            : `${record.id} took this failure (status ${record.status}, ${record.occurrences?.count} so far); use --replace to run it anyway`);
+        }
         console.log(`\n${bold(record.id)}  ${record.bundle.app.name} @ ${record.bundle.app.commit}  ${record.bundle.error.name}\n`);
         const started = performance.now();
         const done = await service.reproduce(record.id, {
@@ -191,6 +198,7 @@ async function main(argv: string[]): Promise<number> {
         if (!values.subject) throw new Error("usage: bugfork purge --subject <hashedId>");
         const result = await service.purge(values.subject, userInfo().username);
         console.log(`purged ${result.purged.length} capsule(s)${result.purged.map((id) => `\n  ${id}`).join("")}`);
+        if (result.unlinked) console.log(`removed from the repeats of ${result.unlinked.length} capsule(s)${result.unlinked.map((id) => `\n  ${id}`).join("")}`);
         for (const f of result.failed) console.error(red(`could not remove all of ${f.id} (data erased; run purge again): ${f.error}`));
         return result.failed.length ? 1 : 0;
       }

@@ -45,7 +45,7 @@ export function createApp(service: BugforkService): Server {
     () => service.list()],
     ["GET", /^\/api\/capsules\/([^/]+)$/, ([id], _r, _u, actor) => {
       const record = service.show(id!);
-      seen(actor, "show", id);
+      seen(actor, "show", record.id);
       return record;
     }],
     ["POST", /^\/api\/capsules\/([^/]+)\/forks$/, async ([id], request) => {

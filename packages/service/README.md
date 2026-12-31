@@ -69,6 +69,20 @@ A control that could not finish (no boot, no seed, a timeout) is a failed `contr
 
 A bundle with a trail costs one extra capture before the capsule can be forked: the seeded machine, which `no-history` starts from. It is removed after the controls, as are their machines.
 
+## Bursts: one bug, one machine
+
+A failure with the same app name, commit, error fingerprint and matched environment (image, CPUs, memory) as an existing capsule is a **repeat**. It raises that capsule's `occurrences` and boots nothing. `POST /api/ingest` answers 202 for a new capsule, and 200 with the capsule's id for a repeat or a retry.
+
+A capsule takes repeats while it is being reproduced, and once captured until it expires. A failed or not-reproduced one takes them for 10 minutes after its last step; after that the next occurrence is tried again in a new capsule. Repeats do not extend `expiresAt`.
+
+A repeat's bundle is never written to disk. Only its id and hashed subjects are kept (the newest 1000), so that `show`, `GET /api/capsules/:id` and `fork` also find the capsule by that id. `purge --subject` erases every capsule whose own bundle names the subject. A capsule that knows the subject only from a repeat stays, loses that entry, and is listed as `unlinked`. Counts stay. Expiry and purge delete all entries.
+
+`BUGFORK_MAX_REBUILDS` (default `2`) is how many reproductions one process runs at once. The rest wait in arrival order with status `received`.
+
+`serve` picks up after a process that died, at start and on every sweep: a capsule that was only received is started again, an interrupted one becomes `failed` and its machine is removed, a captured one keeps its point and gets its control runs again if they had not ended. A machine whose id was not yet saved when the process died is not found by this.
+
+`reproduce` of a repeat says which capsule took it and exits 1; `--replace` runs it anyway.
+
 ## HTTP API
 
 `POST /api/ingest` is authenticated by `x-capsule-signature`. Everything else needs `Authorization: Bearer $BUGFORK_TOKEN`. `x-capsule-actor` optionally names the caller in the audit log. Errors are `{error}`.

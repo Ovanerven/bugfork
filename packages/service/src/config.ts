@@ -32,6 +32,8 @@ export interface Config {
   /** Run inside a fork by verify: restarts the app so that it loads the code on disk. */
   restartCmd: string;
   sweepSec: number;
+  /** Pipelines that may run at once in one process: a burst of different errors must not boot a machine each. */
+  maxRebuilds: number;
   /** Id of a registry credential saved in the cluster, for a private app image. */
   registryCredential?: string;
   /** Told about each captured capsule. */
@@ -81,6 +83,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const webhook = webhookFrom(env);
   const devMemoryMiB = env.BUGFORK_DEV_MEMORY_MIB ? number(env, "BUGFORK_DEV_MEMORY_MIB", 0) : undefined;
   if (devMemoryMiB !== undefined && !Number.isInteger(devMemoryMiB)) throw new Error("BUGFORK_DEV_MEMORY_MIB must be a whole number");
+  const maxRebuilds = number(env, "BUGFORK_MAX_REBUILDS", 2);
+  if (!Number.isInteger(maxRebuilds)) throw new Error("BUGFORK_MAX_REBUILDS must be a whole number");
   return {
     ...(webhook ? { webhook } : {}),
     dataDir: resolve(env.BUGFORK_DATA_DIR || ".bugfork-data"),
@@ -106,5 +110,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     healthTimeoutSec: number(env, "BUGFORK_HEALTH_TIMEOUT_SEC", 60),
     restartCmd: env.BUGFORK_RESTART_CMD || "ledgerly-restart",
     sweepSec: number(env, "BUGFORK_SWEEP_SEC", 60),
+    maxRebuilds,
   };
 }

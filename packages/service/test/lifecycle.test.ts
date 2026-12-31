@@ -9,6 +9,7 @@ afterEach(async () => h.close());
 const other = () => signed((b) => {
   b.id = "cap_01JGOTHER000000000000000AA";
   b.subjects = ["someone-else"];
+  b.app.commit = "e4f5a6b"; // Another commit is another bug: the same one would only be counted.
 });
 const file = (id: string) => join(h.dir, "capsules", `${id}.json`);
 const DAY = 86_400_000;

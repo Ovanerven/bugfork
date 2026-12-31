@@ -17,6 +17,12 @@ export interface Stored {
     verified?: Record<string, { sha256: string; at: string; status: number; expectStatus?: number }>;
     /** Machines that still have to be removed. */
     doomed: string[];
+    /** What a later failure must equal to count as a repeat of this one. */
+    group?: string;
+    /** Bundles that were only counted. Their ids still find the capsule, their subjects can be erased; nothing else is kept. */
+    repeats?: { id: string; subjects: string[] }[];
+    /** The process that has background work for this capsule. */
+    owner?: { pid: number };
   };
 }
 
@@ -51,8 +57,12 @@ export class Store {
     renameSync(temporary, path);
   }
 
-  private locked<T>(id: string, run: () => T): T {
-    const lock = `${this.path(id)}.lock`;
+  /** For finding a repeat's capsule and then writing it, which two processes must not do at once. */
+  grouping<T>(run: () => T): T {
+    return this.locked(join(this.capsules, "grouping.lock"), run);
+  }
+
+  private locked<T>(lock: string, run: () => T): T {
     const deadline = Date.now() + 10_000;
     for (;;) {
       try {
@@ -64,7 +74,7 @@ export class Store {
         try {
           if (Date.now() - statSync(lock).mtimeMs > 5_000) rmSync(lock, { recursive: true, force: true });
         } catch { /* released meanwhile */ }
-        if (Date.now() > deadline) throw new Error(`capsule ${id} stays locked`);
+        if (Date.now() > deadline) throw new Error(`${lock} stays locked`);
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
       }
     }
@@ -84,6 +94,11 @@ export class Store {
     }
   }
 
+  /** By the capsule's id, or by the id of a repeat it took. */
+  find(id: string): Stored | undefined {
+    return this.get(id) ?? this.list().find((s) => s.internal.repeats?.some((repeat) => repeat.id === id));
+  }
+
   list(): Stored[] {
     return readdirSync(this.capsules)
       .filter((name) => name.endsWith(".json"))
@@ -94,7 +109,7 @@ export class Store {
 
   /** False when a capsule with this id is stored already. */
   create(stored: Stored): boolean {
-    return this.locked(stored.record.id, () => {
+    return this.locked(`${this.path(stored.record.id)}.lock`, () => {
       if (this.get(stored.record.id)) return false;
       this.write(stored);
       return true;
@@ -103,7 +118,7 @@ export class Store {
 
   /** Fails with {@link Gone} when the capsule was deleted, and when it expired unless `expired` is allowed. */
   update(id: string, change: (stored: Stored) => void, options: { expired?: boolean } = {}): Stored {
-    return this.locked(id, () => {
+    return this.locked(`${this.path(id)}.lock`, () => {
       const stored = this.get(id);
       if (!stored || (stored.record.status === "expired" && !options.expired)) throw new Gone(id);
       change(stored);
@@ -113,7 +128,7 @@ export class Store {
   }
 
   delete(id: string): void {
-    this.locked(id, () => rmSync(this.path(id), { force: true }));
+    this.locked(`${this.path(id)}.lock`, () => rmSync(this.path(id), { force: true }));
   }
 
   audit(entry: Omit<AuditEntry, "at">): void {

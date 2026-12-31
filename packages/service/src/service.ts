@@ -7,6 +7,7 @@ import { invalidBundle, scrub } from "./bundle.ts";
 import type { Config } from "./config.ts";
 import { Controls } from "./controls.ts";
 import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
+import { Limiter } from "./limiter.ts";
 import { matchEnvironment, tagged } from "./match.ts";
 import { notify } from "./notify.ts";
 import type { VerifiedDiff } from "./pull-request.ts";
@@ -45,9 +46,18 @@ export interface Progress {
 
 const OUTPUT_LIMIT = 1_000_000;
 const APP_DIR = "/app";
+/** How long a capsule that failed still takes repeats: a broken one must not cost a machine per error, nor swallow a bug for good. */
+const FAILED_TAKES_REPEATS_MS = 10 * 60_000;
+/** After a reboot a pid can belong to another program, so an owner that did nothing for this long is taken for dead. */
+const OWNER_SILENT_MS = 30 * 60_000;
+const REPEATS_KEPT = 1000;
+/** The pipeline step that was under way in each in-progress status. */
+const UNDER_WAY: Partial<Record<CapsuleStatus, StepName>> = { building: "image", booting: "boot", seeding: "seed", replaying: "replay", reproduced: "capture" };
 const brief = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 500);
 const elapsed = (since: number) => Math.round(performance.now() - since);
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+const due = (record: CapsuleRecord) => record.status === "expired" || Date.parse(record.expiresAt) <= Date.now();
+const quietFor = ({ timeline }: CapsuleRecord) => Date.now() - Date.parse(timeline.at(-1)!.startedAt) - timeline.at(-1)!.ms;
 
 export class BugforkService {
   readonly store: Store;
@@ -55,7 +65,13 @@ export class BugforkService {
   #jobs = new Map<string, Promise<unknown>>();
   #locks = new Map<string, Promise<unknown>>();
   #cleanups = new Set<Promise<unknown>>();
+  #rebuilds: Limiter;
+  /** In #jobs, and still waiting for a turn. */
+  #queued = new Set<string>();
+
   #controls: Controls;
+  /** Capsules whose control runs are under way or wait for their turn. */
+  #controlled = new Set<string>();
 
   constructor(readonly config: Config, private readonly connectVm: () => Promise<Vm>) {
     this.store = new Store(config.dataDir);
@@ -66,6 +82,7 @@ export class BugforkService {
       (vm, machineId, bundle) => this.replayAll(vm, machineId, bundle, () => {}),
       (id, machineId) => this.removeDoomed(id, machineId),
     );
+    this.#rebuilds = new Limiter(config.maxRebuilds);
   }
 
   vm(): Promise<Vm> {
@@ -98,7 +115,7 @@ export class BugforkService {
 
   // ---- ingest ----
 
-  ingest(input: unknown, signature: string | undefined): { record: CapsuleRecord; created: boolean } {
+  ingest(input: unknown, signature: string | undefined, options: { alone?: boolean } = {}): { record: CapsuleRecord; created: boolean } {
     const started = performance.now();
     const startedAt = new Date().toISOString();
     const secret = this.config.ingestSecret;
@@ -114,14 +131,66 @@ export class BugforkService {
       status: "received",
       bundle,
       timeline: [{ step: "ingest", startedAt, ms: elapsed(started), ok: true }],
+      occurrences: { count: 1, firstAt: bundle.createdAt, lastAt: bundle.createdAt },
       forks: [],
       expiresAt: new Date(Date.now() + this.config.ttlDays * 86_400_000).toISOString(),
     };
-    if (!this.store.create({ record, internal: { doomed: [] } })) {
-      return { record: this.require(bundle.id).record, created: false };
+    const group = this.group(bundle);
+    const taken = this.store.grouping(() => {
+      if (!options.alone) {
+        // A retry of a delivery, also of one that was counted as a repeat.
+        const known = this.store.find(bundle.id);
+        if (known) return { record: known.record, created: false };
+        const joined = group && this.join(group, bundle);
+        if (joined) return { record: joined, created: false };
+      }
+      // Owned from the start: another process must not see it before its pipeline is queued and take it for abandoned.
+      if (!this.store.create({ record, internal: { doomed: [], owner: { pid: process.pid }, ...(group ? { group } : {}) } })) {
+        return { record: this.require(bundle.id).record, created: false };
+      }
+      return { record, created: true };
+    });
+    if (taken.created) this.store.audit({ actor: bundle.app.name, action: "ingest", capsuleId: bundle.id });
+    return taken;
+  }
+
+  /** Failures with the same key share one capsule. None when no environment can be matched: the pipeline then says why. */
+  private group(bundle: BundleV1): string | undefined {
+    try {
+      const { image, cpus, memoryMiB } = matchEnvironment(bundle, this.config);
+      return JSON.stringify([bundle.app.name, bundle.app.commit, bundle.error.fingerprint, image, cpus, memoryMiB]);
+    } catch {
+      return undefined;
     }
-    this.store.audit({ actor: bundle.app.name, action: "ingest", capsuleId: bundle.id });
-    return { record, created: true };
+  }
+
+  private joinable(stored: Stored): boolean {
+    const { record } = stored;
+    if (due(record)) return false;
+    if (record.status === "captured") return !!record.pointId;
+    if (record.status === "failed" || record.status === "not-reproduced") return quietFor(record) < FAILED_TAKES_REPEATS_MS;
+    return this.alive(stored);
+  }
+
+  /** Counts the bundle on the newest capsule that can take it and keeps only its id and subjects. */
+  private join(group: string, bundle: BundleV1): CapsuleRecord | undefined {
+    for (const stored of this.store.list()) {
+      if (!this.joinable(stored) || (stored.internal.group ?? this.group(stored.record.bundle)) !== group) continue;
+      try {
+        const { record } = this.store.update(stored.record.id, ({ record, internal }) => {
+          const before = record.occurrences ?? { count: 1, firstAt: record.bundle.createdAt, lastAt: record.bundle.createdAt };
+          const at = (pick: typeof Math.min, other: string) =>
+            Date.parse(other) === pick(Date.parse(other), Date.parse(bundle.createdAt)) ? other : bundle.createdAt;
+          record.occurrences = { count: before.count + 1, firstAt: at(Math.min, before.firstAt), lastAt: at(Math.max, before.lastAt) };
+          internal.repeats = [...(internal.repeats ?? []), { id: bundle.id, subjects: bundle.subjects }].slice(-REPEATS_KEPT);
+        });
+        this.store.audit({ actor: bundle.app.name, action: "ingest", capsuleId: record.id, detail: `repeat, ${record.occurrences!.count} so far` });
+        return record;
+      } catch (error) {
+        if (!(error instanceof Gone)) throw error; // Purged or expired meanwhile: it takes nothing.
+      }
+    }
+    return undefined;
   }
 
   // ---- reproduce ----
@@ -131,18 +200,26 @@ export class BugforkService {
     void this.reproduce(id).catch((error) => console.error(`capsule ${id}: ${brief(error)}`));
   }
 
-  reproduce(id: string, progress: Progress = {}): Promise<CapsuleRecord> {
-    if (this.#jobs.has(id)) return Promise.reject(new ServiceError(409, "already being reproduced"));
-    const job = this.pipeline(id, progress)
+  async reproduce(id: string, progress: Progress = {}): Promise<CapsuleRecord> {
+    const capsuleId = this.require(id).record.id;
+    if (this.#jobs.has(capsuleId)) throw new ServiceError(409, "already being reproduced");
+    this.store.update(capsuleId, (s) => void (s.internal.owner = { pid: process.pid }), { expired: true });
+    this.#queued.add(capsuleId);
+    const job = this.#rebuilds
+      .run(() => {
+        this.#queued.delete(capsuleId);
+        return this.pipeline(capsuleId, progress);
+      })
       .then((record) => {
-        if (record.status === "captured") {
-          // Not awaited, so the capsule is ready now. Registered before the job ends, so drain() sees no gap.
-          this.background(this.#controls.run(id, record.pointId!).then(() => this.tell(id)));
-        }
+        // Not awaited, so the capsule is ready now. Registered before the job ends, so drain() sees no gap.
+        if (record.status === "captured") this.control(capsuleId, record.pointId!);
         return record;
       })
-      .finally(() => this.#jobs.delete(id));
-    this.#jobs.set(id, job);
+      .finally(() => {
+        this.#jobs.delete(capsuleId);
+        this.disown(capsuleId);
+      });
+    this.#jobs.set(capsuleId, job);
     return job;
   }
 
@@ -150,6 +227,99 @@ export class BugforkService {
   private async tell(id: string): Promise<void> {
     const record = this.store.get(id)?.record;
     if (this.config.webhook && record?.status === "captured") await notify(this.config.webhook, record);
+  }
+
+  /** Control runs in the background. The capsule stays owned until they end. */
+  private control(id: string, pointId: string): void {
+    this.#controlled.add(id);
+    this.background(this.#controls.run(id, pointId).finally(() => {
+      this.#controlled.delete(id);
+      this.disown(id);
+    }).then(() => this.tell(id)));
+  }
+
+  // ---- after a process died ----
+
+  /** Whether someone still works on this capsule. */
+  private alive({ record, internal }: Stored): boolean {
+    const pid = internal.owner?.pid;
+    if (!pid) return false;
+    if (pid === process.pid) return this.busy(record.id);
+    try {
+      process.kill(pid, 0); // Signals nothing: only asks whether the process exists.
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EPERM") return false;
+    }
+    return quietFor(record) < OWNER_SILENT_MS;
+  }
+
+  private busy(id: string): boolean {
+    return this.#jobs.has(id) || this.#controlled.has(id);
+  }
+
+  /** Called when a job or the control runs end; the last of them gives the capsule up. */
+  private disown(id: string): void {
+    if (this.busy(id)) return;
+    try {
+      this.store.update(id, (s) => void delete s.internal.owner, { expired: true });
+    } catch (error) {
+      if (!(error instanceof Gone)) throw error;
+    }
+  }
+
+  /** Takes over from a dead owner. Under the capsule's lock, so that of two processes only one does. */
+  private claim(id: string, dead: number): boolean {
+    let mine = false;
+    try {
+      this.store.update(id, ({ internal }) => {
+        if (internal.owner?.pid !== dead) return;
+        internal.owner = { pid: process.pid };
+        mine = true;
+      });
+    } catch (error) {
+      if (!(error instanceof Gone)) throw error;
+    }
+    return mine;
+  }
+
+  /** Picks up what a process that died left behind. Expired capsules are the sweep's. */
+  async resume(): Promise<void> {
+    const recoveries: Promise<unknown>[] = [];
+    for (const stored of this.store.list()) {
+      const { record, internal } = stored;
+      const { id } = record;
+      if (!internal.owner || due(record) || this.alive(stored) || !this.claim(id, internal.owner.pid)) continue;
+      if (record.status === "received") {
+        this.startReproduce(id);
+        continue;
+      }
+      // A job like a pipeline: purge, expiry and drain wait for it.
+      const job = this.recover(id)
+        .catch((error) => console.error(`capsule ${id}: recovery: ${brief(error)}`))
+        .finally(() => {
+          this.#jobs.delete(id);
+          this.disown(id);
+        });
+      this.#jobs.set(id, job);
+      recoveries.push(job);
+    }
+    await Promise.all(recoveries);
+  }
+
+  private async recover(id: string): Promise<void> {
+    const { record, internal } = this.store.update(id, ({ record }) => {
+      const step = UNDER_WAY[record.status];
+      if (!step) return;
+      record.status = "failed";
+      record.timeline.push({ step, startedAt: new Date().toISOString(), ms: 0, ok: false, detail: "the process running this step died" });
+    });
+    // A captured capsule keeps its point; its source machine is dealt with as the pipeline would have.
+    const source = internal.sourceMachineId;
+    if (source) await this.discardSource(id, source, record.status === "captured" ? this.config.sourceAfterCapture : "remove");
+    for (const machineId of internal.doomed) await this.removeDoomed(id, machineId);
+    // Its control runs died with the process: they start again from the seeded point, which they remove at the end.
+    if (record.status === "captured" && !record.needs) this.control(id, record.pointId!);
+    else if (internal.seededPointId) await this.#controls.dropPoint(id, internal.seededPointId);
   }
 
   /**
@@ -203,7 +373,10 @@ export class BugforkService {
   }
 
   private async pipeline(id: string, progress: Progress): Promise<CapsuleRecord> {
-    const { bundle } = this.require(id).record;
+    const { record } = this.require(id);
+    // Purged or expired while it waited for its turn: nothing is made for it.
+    if (due(record)) throw new ServiceError(410, "capsule has expired");
+    const { bundle } = record;
     const port = this.config.appPort;
     this.store.audit({ actor: "service", action: "reproduce", capsuleId: id });
     let vm: Vm | undefined;
@@ -349,8 +522,9 @@ export class BugforkService {
 
   // ---- read ----
 
+  /** Also by a repeat's id. Whatever follows must use the record's own id, not this one. */
   require(id: string): Stored {
-    const stored = this.store.get(id);
+    const stored = this.store.find(id);
     if (!stored) throw new ServiceError(404, "no such capsule");
     return stored;
   }
@@ -392,7 +566,8 @@ export class BugforkService {
     return { machineId, ms };
   }
 
-  fork(id: string, purpose: Purpose, by: string): Promise<{ machineId: string; ms: number }> {
+  async fork(given: string, purpose: Purpose, by: string): Promise<{ machineId: string; ms: number }> {
+    const { id } = this.require(given).record;
     return this.exclusive(id, async () => {
       const made = await this.spawnFork(id, purpose, by, "fork");
       this.store.audit({ actor: by, action: "fork", capsuleId: id, detail: `${purpose} ${made.machineId} ${made.ms}ms` });
@@ -627,7 +802,8 @@ export class BugforkService {
 
   /** Removes every machine and the point of a capsule. Answers what could not be removed; handles that went are forgotten. */
   private async destroy(id: string): Promise<string[]> {
-    await this.#jobs.get(id)?.catch(() => {});
+    // A queued pipeline has made nothing and will find the capsule gone: no need to wait for its turn.
+    if (!this.#queued.has(id)) await this.#jobs.get(id)?.catch(() => {});
     const controls = this.#controls.running(id);
     if (controls) {
       // Their machines go first, so that they fail at the next command and do not run to their end.
@@ -678,6 +854,8 @@ export class BugforkService {
           scrub(s.record);
           delete s.internal.replayToken;
           delete s.internal.verified;
+          delete s.internal.repeats;
+          delete s.internal.group;
         }, { expired: true });
         const failures = await this.destroy(record.id);
         this.store.audit({ actor: "sweeper", action: "expire", capsuleId: record.id, ...(failures.length ? { detail: `left: ${failures.join("; ")}` } : {}) });
@@ -697,6 +875,8 @@ export class BugforkService {
         scrub(s.record, true);
         delete s.internal.replayToken;
         delete s.internal.verified;
+        delete s.internal.repeats;
+        delete s.internal.group;
       }, { expired: true });
       const failures = await this.destroy(id);
       if (!failures.length) this.store.delete(id);
@@ -705,8 +885,11 @@ export class BugforkService {
     });
   }
 
-  /** GDPR erasure: every capsule whose bundle names this hashed subject. */
-  async purge(subject: string, actor = "cli"): Promise<{ purged: string[]; failed: { id: string; error: string }[] }> {
+  /**
+   * GDPR erasure: every capsule whose bundle names this hashed subject. A capsule that only counted this subject's
+   * failure as a repeat stays: it holds nothing of theirs but that entry.
+   */
+  async purge(subject: string, actor = "cli"): Promise<{ purged: string[]; failed: { id: string; error: string }[]; unlinked?: string[] }> {
     const purged: string[] = [];
     const failed: { id: string; error: string }[] = [];
     for (const { record } of this.store.list()) {
@@ -715,7 +898,26 @@ export class BugforkService {
       if (failures.length) failed.push({ id: record.id, error: failures.join("; ") });
       else purged.push(record.id);
     }
-    return { purged, failed };
+    const unlinked = this.unlink(subject, actor);
+    return { purged, failed, ...(unlinked.length ? { unlinked } : {}) };
+  }
+
+  /** Forgets the repeats that name this subject. Their counts stay: a number names nobody. */
+  private unlink(subject: string, actor: string): string[] {
+    const names = (repeat: { subjects: string[] }) => repeat.subjects.includes(subject);
+    // No repeat may arrive between reading the capsules and rewriting them.
+    return this.store.grouping(() =>
+      this.store.list().flatMap(({ record: { id }, internal }) => {
+        if (!internal.repeats?.some(names)) return [];
+        try {
+          this.store.update(id, (s) => void (s.internal.repeats = s.internal.repeats?.filter((r) => !names(r))), { expired: true });
+        } catch (error) {
+          if (error instanceof Gone) return [];
+          throw error;
+        }
+        this.store.audit({ actor, action: "purge", capsuleId: id, detail: "repeats unlinked" });
+        return [id];
+      }));
   }
 
   /** Removes a stored capsule entirely, so that the same bundle can be reproduced again. */

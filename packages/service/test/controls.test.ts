@@ -279,7 +279,11 @@ describe("controls and the capsule", () => {
     const second = signed((b) => {
       b.id = "cap_01JGOTHER000000000000000AA";
       b.subjects = ["someone-else"];
+      b.app.commit = "e4f5a6b"; // Another bug: the same one would only be counted.
     });
+    // Its control runs are under way, so nobody may take the first one over.
+    expect(h.service.store.get(record.id)!.internal.owner).toEqual({ pid: process.pid });
+    await h.service.resume();
     await h.ingest(second);
     while (h.service.show(second.id).status !== "captured") await new Promise((later) => setTimeout(later, 10));
     expect(controlSteps(second.id)).toHaveLength(1); // Its seeded point only: its controls wait.
