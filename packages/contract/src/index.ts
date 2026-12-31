@@ -122,6 +122,14 @@ export interface CapsuleRecord {
   needs?: {
     verdict: "environment" | "history" | "not-isolated";
     controls: { name: "dev-environment" | "no-history"; reproduced: boolean; status: number; ms: number; detail?: string }[];
+    /** Only when the failure needs the earlier requests: the trigger, tried on a fork after each of them. */
+    cause?: {
+      /** 1-based position in `bundle.trail` of the first request after which the trigger fails. Absent when that is unclear. */
+      request?: number;
+      /** One plain sentence with the answer, or why there is none. */
+      detail: string;
+      tried: { after: number; reproduced: boolean; status: number }[];
+    };
   };
   forks: { machineId: string; createdAt: string; by: string; purpose: "human" | "agent" }[];
   expiresAt: string;
