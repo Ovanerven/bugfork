@@ -1,7 +1,8 @@
 // Every Virtax call the service makes is in this file. Timings and behaviour are tuned here.
 import { connect, GiB, type Client, type Device, type DiskId, type NetworkId, type OciImage, type OciPoint, type Process } from "virtax";
 
-export const NETWORK_NAME = "capsule";
+/** On a machine's network, naming the machine, so that removing the machine finds it again, also on a retry. */
+const MACHINE_LABEL = "bugfork-machine";
 
 export interface ExecResult {
   code: number;
@@ -25,17 +26,17 @@ export interface Vm {
   image(reference: string, credential?: string): Promise<AppImage>;
   /** Removes the disk of an image no machine was made from. */
   discardImage(image: AppImage): Promise<void>;
-  /** Makes a machine with egress off. Answers once the cluster took it; see {@link Vm.waitRunning}. */
+  /** Makes a machine with egress off, alone on a new network. Answers once the cluster took it; see {@link Vm.waitRunning}. */
   create(options: BootOptions): Promise<string>;
   waitRunning(machineId: string): Promise<void>;
   exec(machineId: string, argv: string[], options?: { timeoutSec?: number; input?: string; cwd?: string }): Promise<ExecResult>;
   readFile(machineId: string, path: string): Promise<string>;
   writeFile(machineId: string, path: string, content: string): Promise<void>;
   capture(machineId: string, name: string): Promise<string>;
-  /** A running machine that carries on from the point, with its own copies of the disks and egress off. */
+  /** A running machine that carries on from the point, with its own copies of the disks and network, and egress off. */
   fork(pointId: string, name: string): Promise<string>;
   stop(machineId: string): Promise<void>;
-  /** Stops the machine and removes it with its disks. A machine that is gone already is fine. */
+  /** Stops the machine and removes it with its disks and network. What is gone already is fine. */
   remove(machineId: string): Promise<void>;
   removePoint(pointId: string): Promise<void>;
   shell(machineId: string, size: { columns: number; rows: number }): Promise<Shell>;
@@ -66,19 +67,23 @@ export async function virtaxVm(options: { endpoint?: string; apiKey?: string } =
 }
 
 class VirtaxVm implements Vm {
-  #network: Promise<NetworkId> | undefined;
-
   constructor(private readonly client: Client) {}
 
-  private network(): Promise<NetworkId> {
-    this.#network ??= (async () => {
-      const found = (await this.client.network.list()).find((n) => n.name === NETWORK_NAME);
-      return (found ?? (await this.client.network.create({ name: NETWORK_NAME }))).id;
-    })().catch((error) => {
-      this.#network = undefined;
+  // Machines on one network reach each other whatever their egress rules say, so each machine gets its own. `make`
+  // adds to `undo` what it makes; after a failure that is all removed, newest first, and the network last.
+  private async alone(name: string, make: (network: NetworkId, undo: (() => Promise<unknown>)[]) => Promise<string>): Promise<string> {
+    const network = (await this.client.network.create({ name: `bugfork-${name}`.slice(0, 128) })).id;
+    const undo: (() => Promise<unknown>)[] = [() => this.client.network.remove(network)];
+    try {
+      return await make(network, undo);
+    } catch (error) {
+      for (const step of undo.reverse()) await unlessMissing(step).catch((left) => console.error(`cleanup of ${name}: ${left}`));
       throw error;
-    });
-    return this.#network;
+    }
+  }
+
+  private async label(network: NetworkId, machineId: string): Promise<void> {
+    await this.client.network.update(network, { labels: { [MACHINE_LABEL]: machineId } });
   }
 
   image(reference: string, credential?: string): Promise<AppImage> {
@@ -92,18 +97,21 @@ class VirtaxVm implements Vm {
     await unlessMissing(() => this.client.disk.remove(image.disk));
   }
 
-  async create(o: BootOptions): Promise<string> {
-    const network = await this.network();
-    const machine = await this.client.machine.create({
-      name: o.name,
-      labels: o.labels,
-      cpus: o.cpus,
-      memory: GiB(o.memoryGiB),
-      from: o.image,
-      env: o.env,
-      devices: [this.client.machine.device.net({ name: "main", network, egress: false })],
+  create(o: BootOptions): Promise<string> {
+    return this.alone(o.name, async (network, undo) => {
+      const machine = await this.client.machine.create({
+        name: o.name,
+        labels: o.labels,
+        cpus: o.cpus,
+        memory: GiB(o.memoryGiB),
+        from: o.image,
+        env: o.env,
+        devices: [this.client.machine.device.net({ name: "main", network, egress: false })],
+      });
+      undo.push(() => this.removeMachine(machine.id));
+      await this.label(network, machine.id);
+      return machine.id;
     });
-    return machine.id;
   }
 
   async waitRunning(id: string): Promise<void> {
@@ -135,20 +143,17 @@ class VirtaxVm implements Vm {
   }
 
   // As examples/fork.ts forkAll, but from a point that was taken earlier (so its shape, as in rollback.ts).
-  async fork(pointId: string, name: string): Promise<string> {
+  fork(pointId: string, name: string): Promise<string> {
     const { client } = this;
     const { device } = client.machine;
-    const network = await this.network();
-    const point = (await client.point.get(pointId as never)) as OciPoint;
-    const copies: DiskId[] = [];
-    const copy = async (of: DiskId | undefined, as: string) => {
-      if (of === undefined) throw new Error(`point ${pointId} has no disk for ${as}`);
-      const disk = await client.disk.copy(of, { name: `${name} ${as}` }, waiting());
-      copies.push(disk.id);
-      return disk;
-    };
-    let machineId: string | undefined;
-    try {
+    return this.alone(name, async (network, undo) => {
+      const point = (await client.point.get(pointId as never)) as OciPoint;
+      const copy = async (of: DiskId | undefined, as: string) => {
+        if (of === undefined) throw new Error(`point ${pointId} has no disk for ${as}`);
+        const disk = await client.disk.copy(of, { name: `${name} ${as}` }, waiting());
+        undo.push(() => client.disk.remove(disk.id));
+        return disk;
+      };
       const boot = await copy(point.disks["boot"], "boot");
       const devices: Device[] = [];
       for (const existing of point.shape.devices) {
@@ -161,14 +166,11 @@ class VirtaxVm implements Vm {
         }
       }
       const machine = await client.machine.create({ name, from: await client.image.point(point, { disk: boot }), devices });
-      machineId = machine.id;
-      await this.waitRunning(machineId);
-      return machineId;
-    } catch (error) {
-      if (machineId) await this.remove(machineId).catch(() => {});
-      else for (const disk of copies) await client.disk.remove(disk).catch(() => {});
-      throw error;
-    }
+      undo.push(() => this.removeMachine(machine.id));
+      // Side by side: the label adds no time to a reset.
+      await Promise.all([this.waitRunning(machine.id), this.label(network, machine.id)]);
+      return machine.id;
+    });
   }
 
   async stop(id: string): Promise<void> {
@@ -176,6 +178,14 @@ class VirtaxVm implements Vm {
   }
 
   async remove(id: string): Promise<void> {
+    await this.removeMachine(id);
+    // By label only: a network Bugfork did not make for this machine is never touched.
+    for (const network of await this.client.network.list({ labels: { [MACHINE_LABEL]: id } })) {
+      await unlessMissing(() => this.client.network.remove(network.id));
+    }
+  }
+
+  private async removeMachine(id: string): Promise<void> {
     try {
       await this.stop(id);
     } catch (error) {

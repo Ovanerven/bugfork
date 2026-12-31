@@ -86,6 +86,7 @@ export async function harness(options: Options = {}) {
     machines: () => [...state.machines.keys()] as string[],
     points: () => [...state.points.keys()] as string[],
     disks: () => state.disks.size as number,
+    networks: () => [...state.networks.values()] as { id: string; name: string; labels: Record<string, string> }[],
     async close() {
       server.close();
       server.closeAllConnections();
