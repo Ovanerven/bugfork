@@ -1,31 +1,56 @@
 import type { Context, ErrorHandler, MiddlewareHandler } from "hono";
-import type { BundleV1 } from "@bugfork/contract";
-import type { Bugfork } from "../types.ts";
-import { fetchRecord, identity, type HttpOptions } from "./http.ts";
+import type { Bugfork, Capture, RequestScope } from "../types.ts";
+import { fetchRecord, identity, settle, type HttpOptions } from "./http.ts";
 
 export interface HonoOptions extends HttpOptions<Context> {
-  onError?: (error: Error, c: Context, bundle: BundleV1) => Response | Promise<Response>;
+  /** capture is undefined when nothing was captured. Its bundle may still be on the way. */
+  onError?: (error: Error, c: Context, capture: Capture | undefined) => Response | Promise<Response>;
+}
+
+type Scope = RequestScope & { record: ReturnType<typeof fetchRecord> };
+
+/** Hono has executionCtx on Workers only, and the getter throws elsewhere. */
+function workerWaitUntil(c: Context) {
+  try {
+    const ctx = c.executionCtx;
+    return (task: Promise<unknown>) => ctx.waitUntil(task);
+  } catch {
+    return undefined;
+  }
 }
 
 export function hono(bugfork: Bugfork, options: HonoOptions = {}) {
-  const pending = new WeakMap<Context, ReturnType<typeof fetchRecord>>();
+  const scopes = new WeakMap<Context, Scope>();
+
+  function scopeFor(c: Context): Scope {
+    let scope = scopes.get(c);
+    if (!scope) {
+      const record = fetchRecord(c.req.raw);
+      record.catch(() => {});
+      // Evaluated at capture time: the session may be set after this middleware ran.
+      scopes.set(c, scope = { record, context: () => ({ ...identity(c, options), trigger: record }) });
+    }
+    return scope;
+  }
 
   const middleware: MiddlewareHandler = async (c, next) => {
-    const record = fetchRecord(c.req.raw);
-    pending.set(c, record);
-    await next();
-    if (!c.error) {
+    const scope = scopeFor(c);
+    await bugfork.withRequest(scope, next);
+    if (!c.error && !scope.captures) {
       const { sessionKey } = identity(c, options);
-      bugfork.recordRequest(sessionKey, { ...await record, status: c.res.status });
+      const request = { ...await scope.record, status: c.res.status };
+      bugfork.withRequest(scope, () => bugfork.recordRequest(sessionKey, request));
     }
-    pending.delete(c);
   };
 
   const onError: ErrorHandler = async (err, c) => {
-    const trigger = await (pending.get(c) ?? fetchRecord(c.req.raw));
-    const bundle = await bugfork.capture(err, { ...identity(c, options), trigger });
-    if (options.onError) return options.onError(err, c, bundle);
-    return c.json({ error: "Internal Server Error", capsuleId: bundle.id }, 500);
+    let capture: Capture | undefined;
+    try {
+      capture = bugfork.withRequest(scopeFor(c), () => bugfork.start(err));
+      await settle(capture, options.waitUntil ?? workerWaitUntil(c));
+    } catch { /* The app's error response comes first. */ }
+    if (options.onError) return options.onError(err, c, capture);
+    return c.json({ error: "Internal Server Error", capsuleId: capture?.id }, 500);
   };
 
   return { middleware, onError };

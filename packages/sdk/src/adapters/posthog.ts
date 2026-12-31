@@ -1,17 +1,15 @@
-import type { Bugfork, CaptureContext } from "../types.ts";
-import { exceptionContext } from "./http.ts";
+import type { Bugfork, CaptureInput } from "../types.ts";
 
 /** Returns a drop-in captureException with the client's original call signature. */
 export function wrapCaptureException<Exception, Args extends unknown[], Result>(
   bugfork: Bugfork,
   client: { captureException: (error: Exception, ...args: Args) => Result },
-  context?: (error: Exception, ...args: Args) => CaptureContext,
+  context?: (error: Exception, ...args: Args) => CaptureInput,
 ) {
   return (error: Exception, ...args: Args): Result => {
     try {
-      const ctx = context?.(error, ...args) ?? exceptionContext("posthog");
-      void bugfork.capture(error, { ...ctx, trace: { source: "posthog", id: ctx.trace?.id } })
-        .catch(() => {});
+      const input = context?.(error, ...args);
+      bugfork.start(error, input, { source: "posthog", id: input?.trace?.id });
     } catch { /* Telemetry must not interrupt the original call. */ }
     return client.captureException(error, ...args);
   };

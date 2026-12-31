@@ -1,6 +1,6 @@
 import type { RedactionReport, RequestRecord } from "@bugfork/contract";
 
-interface Entry {
+export interface Entry {
   request: RequestRecord;
   report: RedactionReport;
 }
@@ -21,6 +21,16 @@ export class Trails {
     this.sessions.delete(key);
     this.sessions.set(key, entries);
     return entries.slice();
+  }
+
+  /** Removes entry and returns what came before it. Undefined when it is no longer held. */
+  cut(key: string, entry: Entry) {
+    const entries = this.sessions.get(key);
+    const at = entries?.indexOf(entry) ?? -1;
+    if (at < 0) return undefined;
+    const earlier = entries!.slice(0, at);
+    entries!.splice(at, 1);
+    return earlier;
   }
 
   add(key: string, entry: Entry) {

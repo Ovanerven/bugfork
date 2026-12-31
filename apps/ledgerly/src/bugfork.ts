@@ -73,14 +73,19 @@ export function installBugfork(db: Db, settings: BugforkSettings) {
   };
 
   bugfork.state("billing", async ({ sessionKey: tenantId }) => {
+    // The provider runs after the response. Read the count and ask for the change log before any
+    // await, so a later plan change does not move which changes get undone. With a pool, a change
+    // that commits between the failure and this query can still be counted.
+    const changes = planChanges.get(tenantId)?.filter(Boolean).length ?? 0;
+    const subscriptions = subscriptionBefore(db, tenantId, changes);
+    subscriptions.catch(() => {});
     const rows = async (sql: string, params: unknown[] = [tenantId]) => (await db.query(sql, params)).rows;
     const tenants = await rows("SELECT * FROM tenants WHERE id = $1");
     const currency = (tenants[0] as { currency?: string } | undefined)?.currency;
-    const changes = planChanges.get(tenantId)?.filter(Boolean).length ?? 0;
     return {
       tenants,
       plans: await rows("SELECT * FROM plans WHERE currency = $1 ORDER BY unit_price", [currency]),
-      subscriptions: (await subscriptionBefore(db, tenantId, changes)) as unknown as Record<string, unknown>[],
+      subscriptions: (await subscriptions) as unknown as Record<string, unknown>[],
       coupons: await rows("SELECT * FROM coupons WHERE tenant_id = $1"),
     };
   });
@@ -88,24 +93,27 @@ export function installBugfork(db: Db, settings: BugforkSettings) {
   return hono(bugfork, {
     sessionKey: (c) => c.req.header(TENANT_HEADER) ?? "",
     subjectIds: (c) => [c.req.header(TENANT_HEADER) ?? "anonymous"],
-    onError: (error, c, bundle) => c.json({ error: error.name, capsuleId: bundle.id }, 500),
+    onError: (error, c, capture) => c.json({ error: error.name, capsuleId: capture?.id }, 500),
   });
 }
 
 /** The tenant's subscription as it was before its last `changes` plan changes. */
 async function subscriptionBefore(db: Db, tenantId: string, changes: number): Promise<Subscription[]> {
-  const { rows } = await db.query<Subscription>(
+  // The log goes first: it is the query that a later plan change would shift.
+  const log = changes
+    ? db.query<{ from_plan_id: string; prior_previous_plan_id: string | null; prior_changed_at: string | null }>(
+        `SELECT from_plan_id, prior_previous_plan_id, prior_changed_at::text AS prior_changed_at
+           FROM plan_changes WHERE tenant_id = $1 ORDER BY seq DESC LIMIT $2`,
+        [tenantId, changes],
+      )
+    : undefined;
+  const current = db.query<Subscription>(
     `SELECT ${SUBSCRIPTION_COLUMNS} FROM subscriptions WHERE tenant_id = $1`,
     [tenantId],
   );
-  if (!changes || !rows[0]) return rows;
-  const log = await db.query<{ from_plan_id: string; prior_previous_plan_id: string | null; prior_changed_at: string | null }>(
-    `SELECT from_plan_id, prior_previous_plan_id, prior_changed_at::text AS prior_changed_at
-       FROM plan_changes WHERE tenant_id = $1 ORDER BY seq DESC LIMIT $2`,
-    [tenantId, changes],
-  );
-  const oldest = log.rows.at(-1);
-  if (!oldest) return rows;
+  const [history, { rows }] = await Promise.all([log, current]);
+  const oldest = history?.rows.at(-1);
+  if (!oldest || !rows[0]) return rows;
   return [{
     ...rows[0],
     plan_id: oldest.from_plan_id,

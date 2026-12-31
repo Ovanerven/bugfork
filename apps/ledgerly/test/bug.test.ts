@@ -89,7 +89,7 @@ describe("the Kobe Coffee bug", () => {
 });
 
 describe("capture and replay", () => {
-  async function capture(): Promise<BundleV1> {
+  async function capture(afterwards?: (app: Hono) => Promise<unknown>): Promise<BundleV1> {
     const bundles: BundleV1[] = [];
     const app = createApp({
       db: await freshDb(),
@@ -99,7 +99,10 @@ describe("capture and replay", () => {
       },
     });
     const res = await sequence(app, "ten_kobe");
-    expect(await json(res)).toEqual({ error: "InvoiceTotalNegativeError", capsuleId: bundles[0]!.id });
+    const body = await json(res);
+    await afterwards?.(app);
+    await vi.waitFor(() => expect(bundles).toHaveLength(1));
+    expect(body).toEqual({ error: "InvoiceTotalNegativeError", capsuleId: bundles[0]!.id });
     return bundles[0]!;
   }
 
@@ -144,6 +147,12 @@ describe("capture and replay", () => {
       // Re-seeding resets both the database and process memory.
       expect((await seedState(app, bundle.state)).status).toBe(200);
     }
+  });
+
+  it.runIf(!fixed)("keeps a plan change made right after the failure out of the bundle", async () => {
+    const bundle = await capture(async (app) => expect((await change(app, "ten_kobe", "pro")).status).toBe(200));
+    expect(bundle.state.tables.subscriptions![0]).toMatchObject({ plan_id: "pro", previous_plan_id: null });
+    expect(bundle.trail.map((r) => r.method)).toEqual(["GET", "POST"]);
   });
 
   it("guards the seed route and hides replay routes in production", async () => {

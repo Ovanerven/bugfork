@@ -7,7 +7,9 @@ export const options: BugforkOptions = {
 };
 
 export function sdk(overrides: Partial<BugforkOptions> = {}) {
-  return createBugfork({ ...options, sample: 0, ...overrides });
+  const bugfork = createBugfork({ ...options, sample: 0, ...overrides });
+  // Most tests expect a bundle. The ones that expect none assert undefined.
+  return { ...bugfork, capture: async (...args: Parameters<typeof bugfork.capture>) => (await bugfork.capture(...args))! };
 }
 
 export function record(path = "/api/invoice/preview"): RequestRecord {

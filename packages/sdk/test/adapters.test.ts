@@ -42,8 +42,10 @@ it("Hono records the Ledgerly sequence, leaves JSON readable and excludes failed
   });
   const response = await app.request(path, { headers });
   expect(response.status).toBe(500);
-  expect(await response.json()).toMatchObject({ capsuleId: bundles[0]!.id });
+  const { capsuleId } = await response.json() as { capsuleId: string };
   await app.request(path, { headers });
+  await bugfork.flush();
+  expect(capsuleId).toBe(bundles[0]!.id);
   expect(bundles).toHaveLength(2);
   for (const bundle of bundles) {
     expect(bundle.trail).toHaveLength(2);
@@ -78,6 +80,7 @@ it("Express demo handles real Express middleware without a listener and emits a 
   }
   expect(await send("POST", "/api/subscription/plan")).toBe(204);
   expect(await send("GET", "/api/invoice/preview")).toBe(500);
+  await vi.waitFor(() => expect(bundles).toHaveLength(1));
   const bundle = bundles[0]!;
   expect(verify(bundle, options.ingestSecret)).toBe(true);
   expect(bundle.error.name).toBe("InvoiceTotalNegativeError");
@@ -88,8 +91,10 @@ it("Express demo handles real Express middleware without a listener and emits a 
 
 it("Sentry preserves tags and associates the captured ID and trace", async () => {
   const onBundle = vi.fn();
-  const send = beforeSend(sdk({ onBundle }), () => ctx);
+  const bugfork = sdk({ onBundle });
+  const send = beforeSend(bugfork, () => ctx);
   const event = await send({ event_id: "event1", tags: { initial: true } }, { originalException: failure() });
+  await bugfork.flush();
   const bundle: BundleV1 = onBundle.mock.calls[0]![0];
   expect(event.tags).toEqual({ initial: true, capsule_id: bundle.id });
   expect(bundle.trace).toEqual({ source: "sentry", id: "event1" });
@@ -103,7 +108,7 @@ it("PostHog preserves receiver, arguments and return value", async () => {
     id: "client",
     captureException: vi.fn(function (this: { id: string }, _error: unknown, _id: string) { return this.id; }),
   };
-  const capture = wrapCaptureException(sdk({ onBundle }), client);
+  const capture = wrapCaptureException(sdk({ onBundle }), client, () => ctx);
   const error = failure();
   expect(capture(error, "synthetic-user")).toBe("client");
   expect(client.captureException).toHaveBeenCalledWith(error, "synthetic-user");
@@ -140,7 +145,7 @@ it("Lambda waits for the bundle and preserves the invocation error", async () =>
 
 it("OTel captures only exception spans and flushes before shutdown", async () => {
   const onBundle = vi.fn();
-  const processor = new BugforkSpanProcessor(sdk({ onBundle }));
+  const processor = new BugforkSpanProcessor(sdk({ onBundle }), () => ctx);
   const span = { spanContext: () => ({ traceId: "trace1" }), events: [{ name: "exception", attributes: {
     "exception.type": failure().name, "exception.message": "negative", "exception.stacktrace": failure().stack,
   } }] };

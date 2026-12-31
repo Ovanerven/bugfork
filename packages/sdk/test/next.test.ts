@@ -23,6 +23,7 @@ it("captures Next metadata and signed public environment data without credential
     app: { node: "22" },
   }));
   await next(c)(failure(), req);
+  await c.flush();
   const bundle = onBundle.mock.calls[0]![0];
   expect(verify(bundle, options.ingestSecret)).toBe(true);
   expect(bundle.trigger).toMatchObject({ path: "/stats", query: { timezone: "America/Buenos_Aires" }, headers: {}, body: null });
@@ -49,7 +50,7 @@ it("writes only the replay fingerprint and never sends the bundle", async () => 
     const file = join(dir, "last-error");
     vi.stubEnv("CAPSULE_MODE", "replay").stubEnv("CAPSULE_ERROR_FILE", file);
     const c = sdk();
-    const capture = vi.spyOn(c, "capture");
+    const capture = vi.spyOn(c, "start");
     const hook = next(c, { appRoot: options.appRoot });
     const id = "baffdb0e-1669-4906-8064-75afab193ebf";
     await hook(failure(), req);

@@ -1,11 +1,25 @@
 import { randomUUID } from "node:crypto";
 import type { RequestRecord } from "@bugfork/contract";
-import type { CaptureContext } from "../types.ts";
+import type { Capture } from "../types.ts";
 
 export interface HttpOptions<T> {
   /** Use a trusted tenant/user identity. Without one requests are isolated. */
   sessionKey?: (request: T) => string;
   subjectIds?: (request: T) => readonly string[];
+  /** Keeps the runtime alive for a capture that runs after the response. */
+  waitUntil?: (task: Promise<unknown>) => void;
+}
+
+/**
+ * Lets a capture finish. Returns a promise only when the adapter has to await it, because a
+ * serverless runtime freezes after the response.
+ */
+export function settle(capture: Capture | undefined, waitUntil?: (task: Promise<unknown>) => void) {
+  if (!capture) return;
+  try {
+    if (waitUntil) return void waitUntil(capture.done);
+  } catch { /* No request to attach it to. Fall through. */ }
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) return capture.done;
 }
 
 export function identity<T>(request: T, options: HttpOptions<T>) {
@@ -48,12 +62,4 @@ export async function fetchRecord(request: Request) {
     record.body = JSON.parse(json + decoder.decode());
   } catch { /* Missing, malformed or already consumed bodies are omitted. */ }
   return record;
-}
-
-export function exceptionContext(source: "otel" | "posthog" | "sentry" | "lambda", id?: string): CaptureContext {
-  return {
-    sessionKey: id || randomUUID(),
-    trigger: httpRecord("POST", "/__exception/" + source, new Headers(), null),
-    trace: { source, id },
-  };
 }

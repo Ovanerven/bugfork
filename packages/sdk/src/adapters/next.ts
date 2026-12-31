@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { fingerprint } from "../crypto.ts";
 import type { Bugfork } from "../types.ts";
-import { httpRecord, identity, type HttpOptions } from "./http.ts";
+import { httpRecord, identity, settle, type HttpOptions } from "./http.ts";
 
 // Next exposes request metadata, not the consumed body, to instrumentation.onRequestError.
 interface NextRequest {
@@ -27,7 +27,8 @@ export function next(bugfork: Bugfork, options: HttpOptions<NextRequest> & { app
         return;
       }
       const trigger = httpRecord(request.method, request.path, headers, null);
-      await bugfork.capture(error, { ...identity(request, options), trigger });
+      const capture = bugfork.start(error, { ...identity(request, options), trigger });
+      await settle(capture, options.waitUntil);
     } catch { /* Reporting must never mask the original Next error. */ }
   };
 }

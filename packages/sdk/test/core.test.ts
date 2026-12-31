@@ -86,16 +86,17 @@ it("isolates failed providers, ingest errors and rejected or throwing hooks", as
   expect(onError).toHaveBeenCalledTimes(6);
 });
 
-it("fails closed on unreadable input and skips network delivery", async () => {
+it("fails closed on unreadable input: reports and sends nothing", async () => {
   const transport = vi.fn();
   vi.stubGlobal("fetch", transport);
   const onError = vi.fn(async () => { throw new Error("diagnostic failed"); });
   const c = sdk({ onError, sample: 1 });
   const trigger = { ...record(), body: { get field() { throw new Error("unreadable"); } } };
   c.recordRequest("t1", trigger);
-  const bundle = await c.capture(failure(), { ...ctx, trigger });
-  expect(verify(bundle, options.ingestSecret)).toBe(true);
-  expect(onError).toHaveBeenCalledTimes(2);
+  expect(c.start(failure(), { ...ctx, trigger })).toBeUndefined();
+  // Unreadable only after the body promise resolves: there is an id, but still no bundle.
+  expect(await c.capture(failure(), { ...ctx, trigger: Promise.resolve(trigger) })).toBeUndefined();
+  expect(onError).toHaveBeenCalledTimes(3);
   expect(transport).not.toHaveBeenCalled();
 });
 
