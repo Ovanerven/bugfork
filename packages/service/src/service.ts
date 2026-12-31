@@ -530,7 +530,7 @@ export class BugforkService {
       const { record, fork } = this.owner(machineId);
       this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} verified-diff` });
       const verified = this.require(record.id).internal.verified?.[machineId];
-      if (!verified) throw new ServiceError(409, "this fork has not passed verify with changes since its last verify run: run verify");
+      if (!verified) throw new ServiceError(409, "this fork has no changes that passed its last verify: run verify");
       const patch = await this.patchOf(record.id, machineId);
       if (sha256(patch) !== verified.sha256) throw new ServiceError(409, "the fork changed after verify passed: run verify again");
       return { machineId, patch, verifiedAt: verified.at, status: verified.status, ...(verified.expectStatus ? { expectStatus: verified.expectStatus } : {}) };
