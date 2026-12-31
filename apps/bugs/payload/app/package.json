@@ -1,0 +1,11 @@
+{
+  "name": "taskboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@payloadcms/db-postgres": "3.72.0",
+    "payload": "3.72.0",
+    "pg": "8.16.3"
+  }
+}

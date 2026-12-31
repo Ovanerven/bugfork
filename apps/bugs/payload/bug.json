@@ -1,0 +1,5 @@
+{
+  "status": 500,
+  "prod": { "image": "bugfork-payload:3.72.0", "docker": [] },
+  "dev": { "image": "bugfork-payload:3.72.0-dev", "docker": [] }
+}

@@ -1,0 +1,60 @@
+diff --git a/packages/drizzle/dist/queries/buildOrderBy.js b/packages/drizzle/dist/queries/buildOrderBy.js
+index c6ec4b4..332ab07 100644
+--- a/packages/drizzle/dist/queries/buildOrderBy.js
++++ b/packages/drizzle/dist/queries/buildOrderBy.js
+@@ -1,4 +1,5 @@
+ import { asc, desc } from 'drizzle-orm';
++import { byteOrder } from './byteOrder.js';
+ import { getNameFromDrizzleTable } from '../utilities/getNameFromDrizzleTable.js';
+ import { getTableColumnFromPath } from './getTableColumnFromPath.js';
+ /**
+@@ -55,9 +56,10 @@ import { getTableColumnFromPath } from './getTableColumnFromPath.js';
+                 if (rawSort) {
+                     order = ()=>rawSort;
+                 }
++                const column = aliasTable && tableName === getNameFromDrizzleTable(sortTable) ? aliasTable[sortTableColumnName] : sortTable[sortTableColumnName];
+                 orderBy.push({
+-                    column: aliasTable && tableName === getNameFromDrizzleTable(sortTable) ? aliasTable[sortTableColumnName] : sortTable[sortTableColumnName],
+-                    order
++                    column,
++                    order: (value)=>order(byteOrder(adapter, sortTableColumnName, value))
+                 });
+                 selectFields[sortTableColumnName] = sortTable[sortTableColumnName];
+             }
+diff --git a/packages/drizzle/dist/queries/byteOrder.js b/packages/drizzle/dist/queries/byteOrder.js
+new file mode 100644
+index 0000000..c694b73
+--- /dev/null
++++ b/packages/drizzle/dist/queries/byteOrder.js
+@@ -0,0 +1,5 @@
++import { sql } from 'drizzle-orm';
++/**
++ * Order keys (`_order`, `_<collection>_<field>_order`) are case sensitive: Payload compares them byte by byte,
++ * so Postgres has to as well, whatever the collation of the database.
++ */ export const byteOrder = (adapter, columnName, column)=>adapter.name === 'postgres' && column?.columnType === 'PgVarchar' && /^_(.+_)?order$/.test(columnName) ? sql`${column} collate "C"` : column;
+diff --git a/packages/drizzle/dist/queries/parseParams.js b/packages/drizzle/dist/queries/parseParams.js
+index 6e2b5ac..97fa80a 100644
+--- a/packages/drizzle/dist/queries/parseParams.js
++++ b/packages/drizzle/dist/queries/parseParams.js
+@@ -6,6 +6,7 @@ import { getNameFromDrizzleTable } from '../utilities/getNameFromDrizzleTable.js
+ import { isValidStringID } from '../utilities/isValidStringID.js';
+ import { DistinctSymbol } from '../utilities/rawConstraint.js';
+ import { buildAndOrConditions } from './buildAndOrConditions.js';
++import { byteOrder } from './byteOrder.js';
+ import { getTableColumnFromPath } from './getTableColumnFromPath.js';
+ import { sanitizeQueryValue } from './sanitizeQueryValue.js';
+ export function parseParams({ adapter, aliasTable, context, fields, joins, locale, parentIsLocalized, selectFields, selectLocale, tableName, where }) {
+@@ -280,7 +281,12 @@ export function parseParams({ adapter, aliasTable, context, fields, joins, local
+                                     orConditions.push(isNull(resolvedColumn));
+                                     resolvedQueryValue = queryValue.filter((v)=>v !== null);
+                                 }
+-                                let constraint = adapter.operators[queryOperator](resolvedColumn, resolvedQueryValue);
++                                let constraint = adapter.operators[queryOperator]([
++                                    'greater_than',
++                                    'greater_than_equal',
++                                    'less_than',
++                                    'less_than_equal'
++                                ].includes(operator) ? byteOrder(adapter, columnName, resolvedColumn) : resolvedColumn, resolvedQueryValue);
+                                 if (adapter.limitedBoundParameters && (operator === 'in' || operator === 'not_in') && relationOrPath === 'id' && Array.isArray(queryValue)) {
+                                     let isInvalid = false;
+                                     for (const val of queryValue){
