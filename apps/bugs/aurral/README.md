@@ -15,7 +15,7 @@ Our production image has `TZ=""`, our development image `TZ=Etc/UTC`. Nothing el
 npm ci
 docker build -f apps/bugs/shared/Dockerfile -t bugfork-replay .
 apps/bugs/aurral/build.sh
-node apps/bugs/shared/e2e.ts aurral   # Node 25: add --experimental-transform-types
+npx tsx apps/bugs/shared/e2e.ts aurral
 ```
 
 **Real:** the aurral backend at that commit, its SQLite database, routes, sign-in and error.

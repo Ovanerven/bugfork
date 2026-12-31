@@ -1,5 +1,5 @@
 {
   "status": 500,
-  "prod": { "image": "bugfork-aurral:prod" },
-  "dev": { "image": "bugfork-aurral:dev" }
+  "prod": { "image": "bugfork-aurral:prod", "recorded": "aurral:3.4.1-compose" },
+  "dev": { "image": "bugfork-aurral:dev", "recorded": "aurral:3.4.1-dev" }
 }

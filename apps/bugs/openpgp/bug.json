@@ -1,5 +1,5 @@
 {
   "status": 500,
-  "prod": { "image": "bugfork-openpgp:prod" },
-  "dev": { "image": "bugfork-openpgp:dev" }
+  "prod": { "image": "bugfork-openpgp:prod", "recorded": "node:20.11.1-alpine3.19" },
+  "dev": { "image": "bugfork-openpgp:dev", "recorded": "node:20.11.0-alpine3.19" }
 }

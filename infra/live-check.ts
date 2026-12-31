@@ -108,6 +108,7 @@ try {
   const needs = service.show(first.id).needs;
   console.log("needs:", JSON.stringify(needs, null, 2));
 
+  delete config.devImage; // One development run is enough: importing its image again takes over a minute.
   if (process.env.BUGFORK_OTHER_IMAGE) {
     // The same failure recorded on another service image: another machine, and a fork of another capsule.
     const other = await capsule((bundle) => (bundle.environment!.services[0]!.image = process.env.BUGFORK_OTHER_IMAGE!));
