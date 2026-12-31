@@ -19,6 +19,8 @@ Against a cluster, set `VIRTAX_API`, `VIRTAX_API_KEY`, `BUGFORK_APP_IMAGE`, `BUG
 ```
 bugfork serve | reproduce <bundle.json> [--replace] | list | show <id> | open <id> [--rm]
         fork <id> | reset <machineId> | purge --subject <hashedId> | sweep
+        pr <capsule> [--fork <machineId>] [--repo <path>] [--path <subdir>] [--base <branch>]
+           [--exclude <pattern>]... [--allow-ci] [--dry-run]
 ```
 
 ## Environment match
@@ -58,6 +60,7 @@ The replay VM is chosen from `environment` in the bundle. The record's `matched`
 | `POST /api/forks/:m/apply` `{patch}` | `{ok}`, or 409 when it does not apply |
 | `POST /api/forks/:m/reset` | `{machineId, ms}` |
 | `GET /api/forks/:m/diff` | `{patch}` |
+| `GET /api/forks/:m/verified-diff` | `{machineId, patch, verifiedAt, status, expectStatus?}`, or 409 |
 | `DELETE /api/forks/:m` | `{ok}` |
 | `GET /api/audit` | entries |
 
@@ -68,3 +71,31 @@ The replay VM is chosen from `environment` in the bundle. The record's `matched`
 - **reset** replaces the fork with a new one from the point. Edits are gone; take `diff` first and `apply` it to keep them.
 
 The token a seed needs is kept beside each record on disk, never in an API answer, and is deleted when the capsule expires or is purged.
+
+## Pull request
+
+`bugfork pr <capsule>` opens a pull request from a fork's diff, only when exactly that diff passed verify. Run it where your `git` and `gh` logins are. With `BUGFORK_API` and `BUGFORK_TOKEN` set it reads from that service, so it works on a laptop without Virtax.
+
+- It takes the only fork that passed; with several, name one with `--fork`.
+- `--repo` is your clone of the app (default: here). `--path` is where the image's `/app` lives in it.
+- It commits on top of the captured commit in a temporary worktree, pushes `bugfork/<capsule id>` to `origin` and runs `gh pr create`. It does not merge, and your working tree, index and branches are not touched.
+- Files the diff changes that are not in that commit (only in the replay image) are left out and named. `--exclude` leaves out more; `*` stays in one directory, `**` does not.
+- It refuses symlinks, submodules, `.gitattributes`, `.gitmodules` and, without `--allow-ci`, CI files. No git hooks run.
+- `--dry-run` shows the files, title and body, and pushes nothing.
+- Changes an agent committed inside the fork are not part of the diff.
+
+## Webhook
+
+Set `BUGFORK_WEBHOOK_URL` to be told once when a capsule is captured. `BUGFORK_CONSOLE_URL` adds a link to the capsule, `BUGFORK_WEBHOOK_SECRET` signs the request. A Slack incoming webhook URL works as it is.
+
+```json
+{
+  "text": "ledgerly: InvoiceTotalNegativeError is ready to fork. It fails in production's environment and works in yours.",
+  "metadata": {
+    "event_type": "capsule_captured",
+    "event_payload": { "id": "cap_...", "app": "ledgerly", "error": "InvoiceTotalNegativeError", "verdict": "environment", "occurrences": 3, "url": "http://console/#cap_..." }
+  }
+}
+```
+
+`verdict`, `occurrences` and `url` are there when known. Nothing else of the bundle is sent. With a secret, `x-bugfork-signature` is `sha256=` and the hex HMAC-SHA256 of `<x-bugfork-timestamp>.<body>`. It tries three times on network errors, 429 and 5xx, follows no redirects, and a failure changes nothing about the capsule.

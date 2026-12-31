@@ -14,6 +14,8 @@ function patchable() {
     app: {
       request: (r) => (r.role === "trigger" && app.running ? { status: 200, body: '{"total":850}' } : undefined),
       command(exec) {
+        // verify also takes the diff, before and after.
+        if (exec.command[2]?.includes(" diff HEAD ")) return { code: 0 };
         app.commands.push(exec);
         if (exec.command[0] === "sh") {
           if (app.restartCode === 0) app.running = app.onDisk;

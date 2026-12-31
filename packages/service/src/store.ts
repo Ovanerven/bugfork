@@ -9,6 +9,8 @@ export interface Stored {
     sourceMachineId?: string;
     /** The token the app in this capsule's machines asks of a seed. Never part of an API answer. */
     replayToken?: string;
+    /** By fork: the hash of the diff that passed verify, so that only that diff becomes a pull request. */
+    verified?: Record<string, { sha256: string; at: string; status: number; expectStatus?: number }>;
     /** Machines that still have to be removed. */
     doomed: string[];
   };

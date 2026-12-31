@@ -14,6 +14,8 @@ export interface VerifiedDiff {
   patch: string;
   verifiedAt: string;
   status: number;
+  /** Set when the person told verify which status to expect. */
+  expectStatus?: number;
 }
 
 export interface PullRequestInput {
@@ -115,7 +117,7 @@ function bodyFor(record: CapsuleRecord, verified: VerifiedDiff, leftOut: PullReq
     "",
     "## What verify checked",
     "",
-    `The app was restarted on the changed code, the captured state was seeded again, and ${trail.length} earlier request${trail.length === 1 ? "" : "s"} and the failing request were replayed. It answered HTTP ${Number(verified.status)} without the original error, at ${code(verified.verifiedAt)}.`,
+    `The app was restarted on the changed code, the captured state was seeded again, and ${trail.length} earlier request${trail.length === 1 ? "" : "s"} and the failing request were replayed. It answered HTTP ${Number(verified.status)}${verified.expectStatus ? " (the status verify was told to expect)" : ""} without the original error, at ${code(verified.verifiedAt)}.`,
     ...(leftOut.length
       ? ["", "## Left out", "", "Verify ran with these changes too. This branch without them was not run.", "", ...leftOut.map((f) => `- ${code(f.path)} (${f.why})`)]
       : []),

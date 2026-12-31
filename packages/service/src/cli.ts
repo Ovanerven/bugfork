@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { loadConfig, type Config } from "./config.ts";
 import { createApp } from "./http.ts";
+import { prCommand } from "./pull-request.ts";
 import { bigMs, bold, dim, green, red, renderRecord, renderStep } from "./render.ts";
 import { BugforkService, ServiceError } from "./service.ts";
 import { virtaxVm, type Vm } from "./vm.ts";
@@ -17,6 +18,9 @@ const USAGE = `bugfork <command>
   open <id> [--rm]                     human fork with a shell at the bug (--rm: remove it on exit)
   fork <id> [--agent] [--by <name>]
   reset <machineId>
+  pr <capsule> [--fork <machineId>] [--repo <path>] [--path <subdir>] [--base <branch>]
+               [--exclude <pattern>]... [--allow-ci] [--dry-run]
+                                       open a pull request from a diff that passed verify
   purge --subject <hashedId>           erase every capsule about this subject
   sweep                                expire capsules past their TTL
 
@@ -73,6 +77,13 @@ async function openShell(service: BugforkService, id: string, removeAfter: boole
 }
 
 async function main(argv: string[]): Promise<number> {
+  // Its own options; with BUGFORK_API set it needs no local service at all.
+  if (argv[0] === "pr" && !argv.includes("--help") && !argv.includes("-h")) {
+    return prCommand(argv.slice(1), async () => {
+      const { service, stop } = await serviceFor(loadConfig(), false);
+      return { show: async (id) => service.show(id), verifiedDiff: (machine) => service.verifiedDiff(machine, userInfo().username), stop };
+    });
+  }
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,

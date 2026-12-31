@@ -78,6 +78,7 @@ export function createApp(service: BugforkService): Server {
       return service.apply(machine!, patch, actor);
     }],
     ["GET", /^\/api\/forks\/([^/]+)\/diff$/, ([machine], _r, _u, actor) => service.diff(machine!, actor)],
+    ["GET", /^\/api\/forks\/([^/]+)\/verified-diff$/, ([machine], _r, _u, actor) => service.verifiedDiff(machine!, actor)],
     ["DELETE", /^\/api\/forks\/([^/]+)$/, ([machine], _r, _u, actor) => service.remove(machine!, actor)],
     ["GET", /^\/api\/audit$/, () => service.store.readAudit()],
   ];

@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { webhookFrom, type Webhook } from "./notify.ts";
 
 export interface Config {
   dataDir: string;
@@ -28,6 +29,8 @@ export interface Config {
   sweepSec: number;
   /** Id of a registry credential saved in the cluster, for a private app image. */
   registryCredential?: string;
+  /** Told about each captured capsule. */
+  webhook?: Webhook;
 }
 
 function number(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
@@ -70,7 +73,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!Number.isInteger(minMemoryMiB) || !Number.isInteger(maxMemoryMiB) || minMemoryMiB > maxMemoryMiB) {
     throw new Error("BUGFORK_MIN_MEMORY_MIB and BUGFORK_MAX_MEMORY_MIB must be whole numbers, the minimum not above the maximum");
   }
+  const webhook = webhookFrom(env);
   return {
+    ...(webhook ? { webhook } : {}),
     dataDir: resolve(env.BUGFORK_DATA_DIR || ".bugfork-data"),
     ttlDays: number(env, "BUGFORK_TTL_DAYS", 7),
     ...(env.BUGFORK_INGEST_SECRET ? { ingestSecret: env.BUGFORK_INGEST_SECRET } : {}),

@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { posix } from "node:path";
 import type { BundleV1, CapsuleRecord, CapsuleStatus, TimelineStep } from "@bugfork/contract";
 import { REPLAY } from "@bugfork/contract";
@@ -7,6 +7,8 @@ import { invalidBundle, scrub } from "./bundle.ts";
 import type { Config } from "./config.ts";
 import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
 import { matchEnvironment, tagged } from "./match.ts";
+import { notify } from "./notify.ts";
+import type { VerifiedDiff } from "./pull-request.ts";
 import { Gone, Store, type Stored } from "./store.ts";
 import type { AppImage, ExecResult, Shell, Vm } from "./vm.ts";
 
@@ -44,6 +46,7 @@ const OUTPUT_LIMIT = 1_000_000;
 const APP_DIR = "/app";
 const brief = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 500);
 const elapsed = (since: number) => Math.round(performance.now() - since);
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 export class BugforkService {
   readonly store: Store;
@@ -121,7 +124,13 @@ export class BugforkService {
 
   reproduce(id: string, progress: Progress = {}): Promise<CapsuleRecord> {
     if (this.#jobs.has(id)) return Promise.reject(new ServiceError(409, "already being reproduced"));
-    const job = this.pipeline(id, progress).finally(() => this.#jobs.delete(id));
+    const job = this.pipeline(id, progress)
+      .then((record) => {
+        const hook = this.config.webhook;
+        if (hook && record.pointId) this.background(notify(hook, record));
+        return record;
+      })
+      .finally(() => this.#jobs.delete(id));
     this.#jobs.set(id, job);
     return job;
   }
@@ -434,6 +443,11 @@ export class BugforkService {
       };
       let outcome = "did not finish";
       let passed = false;
+      // What passed before says nothing about what is on disk now.
+      this.store.update(record.id, (s) => void delete s.internal.verified?.[machineId]);
+      // A diff that cannot be taken only means that no pull request can be made of this run.
+      const current = () => this.patchOf(machineId).catch(() => "");
+      const tested = await current();
       try {
         await timed("restart", async () => {
           const ran = await vm.exec(machineId, ["sh", "-c", this.config.restartCmd], { cwd: APP_DIR, timeoutSec: this.config.healthTimeoutSec });
@@ -448,7 +462,7 @@ export class BugforkService {
         passed = answered && !reproduced;
         const needs = !expected && !reproduced && got.status >= 400 && got.status < 500 ? ", needs 2xx or 3xx" : "";
         outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${expected}${reproduced ? ", same error" : needs}`;
-        return {
+        const result = {
           passed,
           reproduced,
           ...(fingerprint ? { fingerprint } : {}),
@@ -457,6 +471,14 @@ export class BugforkService {
           ms: elapsed(since),
           steps,
         };
+        // Only the diff that was on disk for the whole run has been checked.
+        if (passed && tested && tested === (await current())) {
+          this.store.update(record.id, (s) => {
+            if (!s.record.forks.some((f) => f.machineId === machineId)) return;
+            (s.internal.verified ??= {})[machineId] = { sha256: sha256(tested), at: new Date().toISOString(), status: got.status, ...(expectStatus === undefined ? {} : { expectStatus }) };
+          });
+        }
+        return result;
       } catch (error) {
         outcome = `${brief(error)}${expected}`;
         throw error;
@@ -484,11 +506,32 @@ export class BugforkService {
   async diff(machineId: string, actor?: string): Promise<{ patch: string }> {
     const { record, fork } = this.owner(machineId);
     this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} diff` });
+    return { patch: await this.patchOf(machineId) };
+  }
+
+  /** The changes to /app since its last commit, staged ones and new files too. */
+  private async patchOf(machineId: string): Promise<string> {
     const git = `git -c safe.directory=${APP_DIR} -C ${APP_DIR}`;
     // --intent-to-add makes new files part of the diff.
-    const ran = await (await this.vm()).exec(machineId, ["sh", "-c", `${git} add --intent-to-add . && ${git} diff --binary`]);
+    const script = `${git} add --intent-to-add . && ${git} diff HEAD --binary --no-renames --no-ext-diff --no-textconv`;
+    const ran = await (await this.vm()).exec(machineId, ["sh", "-c", script]);
     if (ran.code !== 0) throw new ServiceError(502, `git diff failed: ${ran.stderr.slice(0, 300)}`);
-    return { patch: ran.stdout };
+    return ran.stdout;
+  }
+
+  /** The fork's diff, only while it is the one that passed verify. */
+  verifiedDiff(machineId: string, actor?: string): Promise<VerifiedDiff> {
+    this.owner(machineId);
+    // Under verify's lock, so that a run in progress is waited for.
+    return this.exclusive(machineId, async () => {
+      const { record, fork } = this.owner(machineId);
+      this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} verified-diff` });
+      const verified = this.require(record.id).internal.verified?.[machineId];
+      if (!verified) throw new ServiceError(409, "this fork has not passed verify with changes since its last verify run: run verify");
+      const patch = await this.patchOf(machineId);
+      if (sha256(patch) !== verified.sha256) throw new ServiceError(409, "the fork changed after verify passed: run verify again");
+      return { machineId, patch, verifiedAt: verified.at, status: verified.status, ...(verified.expectStatus ? { expectStatus: verified.expectStatus } : {}) };
+    });
   }
 
   /** A new fork from the same point; `ms` is the time until the new one runs. The old one is removed behind it. */
@@ -509,6 +552,7 @@ export class BugforkService {
     this.store.update(id, (s) => {
       s.record.forks = s.record.forks.filter((f) => f.machineId !== machineId);
       s.internal.doomed.push(machineId);
+      delete s.internal.verified?.[machineId];
     });
   }
 
@@ -589,6 +633,7 @@ export class BugforkService {
         this.store.update(record.id, (s) => {
           scrub(s.record);
           delete s.internal.replayToken;
+          delete s.internal.verified;
         }, { expired: true });
         const failures = await this.destroy(record.id);
         this.store.audit({ actor: "sweeper", action: "expire", capsuleId: record.id, ...(failures.length ? { detail: `left: ${failures.join("; ")}` } : {}) });
@@ -607,6 +652,7 @@ export class BugforkService {
         s.record.expiresAt = new Date().toISOString();
         scrub(s.record, true);
         delete s.internal.replayToken;
+        delete s.internal.verified;
       }, { expired: true });
       const failures = await this.destroy(id);
       if (!failures.length) this.store.delete(id);
