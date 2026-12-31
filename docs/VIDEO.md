@@ -1,4 +1,4 @@
-# Repro Capsule in 170 seconds
+# Bugfork in 170 seconds
 
 Use the synthetic Umami deployment on Virtax for the console shots. Cut to the [recorded Claude Code session](../infra/killtest/claude-code-live-run.jsonl) for the investigation. Label those cuts **Recorded live · 6.6 min condensed**. The [measurements](../infra/killtest/RESULTS.md) come from nested KVM on boxd. Keep the timer visible for a fresh run and use its actual values. Never overlay measured times on the simulated demo.
 
@@ -25,7 +25,7 @@ Run `apps/umami-capsule/scripts/trigger.sh prod`. Hold on **HTTP 500**. Cut to t
 
 ### 0:13–0:32 · What crossed the boundary
 
-If capturing to disk only, run `capsule reproduce "$(ls -t apps/umami-capsule/.local/prod/cap_*.json | head -1)"` on the configured host. Skip this if the SDK already posted the bundle.
+If capturing to disk only, run `bugfork reproduce "$(ls -t apps/umami-capsule/.local/prod/cap_*.json | head -1)"` on the configured host. Skip this if the SDK already posted the bundle.
 
 In the console select **umami → Bundle**. Highlight `trigger.query.timezone` and `environment.services[0].image`. Switch to **Redaction**. Hold on the kept timezone, pseudonymised website name and dropped authorization header.
 
@@ -86,13 +86,13 @@ Hold **25 turns · 24 tool calls · $1.06 API cost** over the diff.
 
 ### 2:25–2:40 · Back to the failure
 
-Cut back to the real host. This is a separate clean reset, outside the recorded agent run. Pick the new captured ID from `capsule list`, then use a disposable fork.
+Cut back to the real host. This is a separate clean reset, outside the recorded agent run. Pick the new captured ID from `bugfork list`, then use a disposable fork.
 
 ```sh
-capsule list
+bugfork list
 read -r id
-machine=$(capsule fork "$id" | head -1)
-capsule reset "$machine"
+machine=$(bugfork fork "$id" | head -1)
+bugfork reset "$machine"
 ```
 
 Hold the CLI digits and **Timeline → Reset fork**. The measured 4 vCPU / 4 GiB reset was **278 ms**, about 0.3 seconds. Show the time actually returned on the day.

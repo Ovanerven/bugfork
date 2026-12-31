@@ -1,4 +1,4 @@
-# Virtax on ONE boxd host for Repro Capsule. Adapted from installer/single-node.example.toml
+# Virtax on ONE boxd host for Bugfork. Adapted from installer/single-node.example.toml
 # (boxd-sh/virtax). Copy to cluster.toml, fill in every <PLACEHOLDER>, then:
 #
 #   ./virtax-install up cluster.toml --dry-run    (checks this file, reaches no host)
@@ -8,7 +8,7 @@
 # cluster.toml. Keep both cluster.toml and .virtax-state/ out of git.
 #
 # Placeholders (see bootstrap-host.md, step 2):
-#   <SSH_TARGET>  how ssh reaches the host, e.g. capsule-host.boxd
+#   <SSH_TARGET>  how ssh reaches the host, e.g. bugfork-host.boxd
 #   <HOST_IP>     the address on the host's own card (`ip -4 addr`), NOT the public address:
 #                 clouds translate addresses
 #   <HOST_NIC>    the card of the default route (`ip route show default`), e.g. eth0
@@ -25,7 +25,7 @@ name_servers = ["1.1.1.1", "8.8.8.8"]
 # already use something inside 10.64.0.0/10.
 # addresses = "10.64.0.0/10"
 
-# Required by a single node. Capsule publishes no machine through them.
+# Required by a single node. Bugfork publishes no machine through them.
 [[cluster.ranges]]
 name = "ports"
 use = "ports"
@@ -38,7 +38,7 @@ use = "hosts"
 blocks = ["<HOST_IP>/32"]
 
 [cluster.worker]
-# Capsule's machines all have egress off; this is for the cluster itself to be complete.
+# Bugfork's machines all have egress off; this is for the cluster itself to be complete.
 outside = "<HOST_NIC>"
 
 [[control]]

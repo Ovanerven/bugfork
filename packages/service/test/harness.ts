@@ -1,15 +1,15 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { BundleV1 } from "@capsule/contract";
-import { sign } from "@capsule/sdk";
+import type { BundleV1 } from "@bugfork/contract";
+import { sign } from "@bugfork/sdk";
 import type { AddressInfo } from "node:net";
 import { expect } from "vitest";
 import { loadConfig } from "../src/config.ts";
 import { buggyApp, fakeCluster, type FakeApp } from "../src/fake.ts";
 import type { GuestRequest } from "../src/guest.ts";
 import { createApp } from "../src/http.ts";
-import { CapsuleService } from "../src/service.ts";
+import { BugforkService } from "../src/service.ts";
 import type { Vm } from "../src/vm.ts";
 
 export const SECRET = "dev-secret";
@@ -42,13 +42,13 @@ export async function harness(options: Options = {}) {
   };
   const cluster = await fakeCluster(app);
   const config = loadConfig({
-    CAPSULE_DATA_DIR: dir,
-    CAPSULE_INGEST_SECRET: SECRET,
-    CAPSULE_TOKEN: TOKEN,
-    CAPSULE_APP_IMAGE: "registry.invalid/ledgerly",
+    BUGFORK_DATA_DIR: dir,
+    BUGFORK_INGEST_SECRET: SECRET,
+    BUGFORK_TOKEN: TOKEN,
+    BUGFORK_APP_IMAGE: "registry.invalid/ledgerly",
     ...options.env,
   });
-  const service = new CapsuleService(config, async () => {
+  const service = new BugforkService(config, async () => {
     const vm = await cluster.connect();
     return options.wrap?.(vm) ?? vm;
   });

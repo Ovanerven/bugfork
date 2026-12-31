@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import type { RedactionReport, RequestRecord } from "@capsule/contract";
+import type { RedactionReport, RequestRecord } from "@bugfork/contract";
 import { hashSubject } from "./crypto.ts";
 import type { Policy, Row, Tables } from "./types.ts";
 

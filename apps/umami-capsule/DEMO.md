@@ -13,7 +13,7 @@ From the repo root, after `npm install`. For the complete Virtax path, see the
 [host build and signed-file walkthrough](../../infra/bootstrap-host.md#5-the-app-image-host).
 
 ```sh
-apps/umami-capsule/scripts/prepare.sh   # clone v3.4.1, apply patches/capsule-sdk.patch (the only change to Umami)
+apps/umami-capsule/scripts/prepare.sh   # clone v3.4.1, apply patches/bugfork-sdk.patch (the only change to Umami)
 docker build -f apps/umami-capsule/Dockerfile -t capsule-umami:3.4.1 .
 # amd64 host:
 docker buildx build --platform linux/amd64 -f apps/umami-capsule/Dockerfile -t <registry>/capsule-umami:3.4.1 --push .
@@ -44,10 +44,10 @@ The bundle records `postgres:17.12-trixie` and `legacyTimezoneAliases: absent`. 
 environment, not the code path, separates the two machines.
 
 On Docker Desktop, to send the capsule to a reachable service as well as writing the file,
-export the matching `CAPSULE_INGEST_SECRET` and a separate `CAPSULE_HMAC_KEY` first.
+export the matching `BUGFORK_INGEST_SECRET` and a separate `BUGFORK_HMAC_KEY` first.
 
 ```sh
-CAPSULE_ENDPOINT=http://host.docker.internal:8787/api/ingest \
+BUGFORK_ENDPOINT=http://host.docker.internal:8787/api/ingest \
   docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps app
 scripts/trigger.sh prod
 ```
@@ -56,18 +56,18 @@ scripts/trigger.sh prod
 
 | Setting | Value | Why |
 | --- | --- | --- |
-| `CAPSULE_APP_IMAGE` | `<registry>/capsule-umami:3.4.1` | Has a tag, so the commit is not appended |
-| `CAPSULE_RESTART_CMD` | `capsule-restart` | The default is Ledgerly's |
-| `CAPSULE_APP_PORT` | `8080` (default) | The shim |
-| `CAPSULE_HEALTH_TIMEOUT_SEC` | `180` | Also the time limit of the restart inside verify. A rebuild took 18 to 31 s locally |
-| `CAPSULE_CPUS`, `CAPSULE_MEMORY_GIB` | `2`, `2` (defaults) | Measured size |
-| `CAPSULE_INGEST_SECRET` | same as the app's | |
+| `BUGFORK_APP_IMAGE` | `<registry>/capsule-umami:3.4.1` | Has a tag, so the commit is not appended |
+| `BUGFORK_RESTART_CMD` | `capsule-restart` | The default is Ledgerly's |
+| `BUGFORK_APP_PORT` | `8080` (default) | The shim |
+| `BUGFORK_HEALTH_TIMEOUT_SEC` | `180` | Also the time limit of the restart inside verify. A rebuild took 18 to 31 s locally |
+| `BUGFORK_CPUS`, `BUGFORK_MEMORY_GIB` | `2`, `2` (defaults) | Measured size |
+| `BUGFORK_INGEST_SECRET` | same as the app's | |
 
 The image is 916 MB compressed and 3.7 GB unpacked.
 
 ## The agent's tool sequence
 
-Capsule MCP server, `CAPSULE_API` pointing at the service. `<id>` is the `cap_...` id.
+Bugfork MCP server, `BUGFORK_API` pointing at the service. `<id>` is the `cap_...` id.
 
 1. `capsule_list {}`, then `capsule_show {id}` for the error, trigger path and timeline. In the console's
    **Bundle** tab, find `timezone=America/Buenos_Aires` and the environment (`postgres:17.12-trixie`, aliases absent).

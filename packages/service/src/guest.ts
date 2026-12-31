@@ -1,6 +1,6 @@
 // Forks and the source machine have no egress and the service does not reach their network, so every
 // request to the app is made by a small program run inside the machine with `exec`.
-import { REPLAY, type BundleV1, type RequestRecord } from "@capsule/contract";
+import { REPLAY, type BundleV1, type RequestRecord } from "@bugfork/contract";
 import type { Vm } from "./vm.ts";
 
 /** Reads one request as JSON on stdin, sends it to the app, writes the answer as JSON. */

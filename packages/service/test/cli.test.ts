@@ -12,11 +12,11 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const capsule = (...args: string[]) =>
   new Promise<{ code: number; out: string }>((resolve) =>
-    execFile(process.execPath, ["bin/capsule.js", ...args], { cwd: root, env: { PATH: process.env.PATH!, CAPSULE_DATA_DIR: dir, CAPSULE_INGEST_SECRET: SECRET } }, (error, stdout, stderr) =>
+    execFile(process.execPath, ["bin/bugfork.js", ...args], { cwd: root, env: { PATH: process.env.PATH!, BUGFORK_DATA_DIR: dir, BUGFORK_INGEST_SECRET: SECRET } }, (error, stdout, stderr) =>
       resolve({ code: error ? Number(error.code) : 0, out: stdout + stderr })),
   );
 
-describe("capsule CLI", () => {
+describe("Bugfork CLI", () => {
   it("reproduces a bundle file and prints the timeline", async () => {
     const run = await capsule("reproduce", "fixtures/ledgerly-bundle.json", "--fake");
     expect(run.out).toContain("SIMULATED CLUSTER");

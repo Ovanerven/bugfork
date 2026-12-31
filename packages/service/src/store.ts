@@ -1,6 +1,6 @@
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AuditEntry, CapsuleRecord } from "@capsule/contract";
+import type { AuditEntry, CapsuleRecord } from "@bugfork/contract";
 
 export interface Stored {
   record: CapsuleRecord;

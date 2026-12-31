@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { relative, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { BundleV1 } from "@capsule/contract";
+import type { BundleV1 } from "@bugfork/contract";
 
 type Unsigned = Omit<BundleV1, "signature">;
 

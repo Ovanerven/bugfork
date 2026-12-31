@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { fingerprint } from "../crypto.ts";
-import type { Capsule } from "../types.ts";
+import type { Bugfork } from "../types.ts";
 import { httpRecord, identity, type HttpOptions } from "./http.ts";
 
 // Next exposes request metadata, not the consumed body, to instrumentation.onRequestError.
@@ -11,7 +11,7 @@ interface NextRequest {
 }
 
 /** Node runtime only. Dynamically import from instrumentation.ts after checking NEXT_RUNTIME. */
-export function next(capsule: Capsule, options: HttpOptions<NextRequest> & { appRoot?: string } = {}) {
+export function next(bugfork: Bugfork, options: HttpOptions<NextRequest> & { appRoot?: string } = {}) {
   return async function onRequestError(error: unknown, request: NextRequest) {
     try {
       const headers = new Headers();
@@ -27,7 +27,7 @@ export function next(capsule: Capsule, options: HttpOptions<NextRequest> & { app
         return;
       }
       const trigger = httpRecord(request.method, request.path, headers, null);
-      await capsule.capture(error, { ...identity(request, options), trigger });
+      await bugfork.capture(error, { ...identity(request, options), trigger });
     } catch { /* Reporting must never mask the original Next error. */ }
   };
 }

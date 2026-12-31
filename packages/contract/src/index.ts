@@ -1,4 +1,4 @@
-// Shared contract between @capsule/sdk (producer), the capsule service, the MCP server and the console.
+// Shared contract between @bugfork/sdk (producer), the Bugfork service, the MCP server and the console.
 // Changing this file changes every package: keep it stable.
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

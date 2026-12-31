@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { REPLAY, type BundleV1 } from "@capsule/contract";
+import { REPLAY, type BundleV1 } from "@bugfork/contract";
 import type { Hono } from "hono";
 import type { Db } from "./db.ts";
 import { SeedError, replaceAllRows } from "./tables.ts";

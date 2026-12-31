@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { REPLAY, type BundleV1 } from "@capsule/contract";
-import { fingerprint, verify } from "@capsule/sdk";
+import { REPLAY, type BundleV1 } from "@bugfork/contract";
+import { fingerprint, verify } from "@bugfork/sdk";
 import type { Hono } from "hono";
 import { createApp } from "../src/app.ts";
 import { InvoiceTotalNegativeError } from "../src/billing/errors.ts";
@@ -93,7 +93,7 @@ describe("capture and replay", () => {
     const bundles: BundleV1[] = [];
     const app = createApp({
       db: await freshDb(),
-      capsule: {
+      bugfork: {
         endpoint: "", sample: 0, ingestSecret: "test-ingest", hmacKey: "test-hmac",
         onBundle: (bundle) => bundles.push(bundle),
       },

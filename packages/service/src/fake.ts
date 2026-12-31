@@ -1,6 +1,6 @@
 // A simulated cluster for tests and local development: virtax/testing's control plane, with `exec`
 // answering as a capsule-ready app would. Nothing is booted and no code runs.
-import { REPLAY, type CapsuleError } from "@capsule/contract";
+import { REPLAY, type CapsuleError } from "@bugfork/contract";
 import { control, type Control, type ControlOptions, type FakeExec, type FakeRan } from "virtax/testing";
 import type { GuestRequest, GuestResponse } from "./guest.ts";
 import { virtaxVm, type Vm } from "./vm.ts";

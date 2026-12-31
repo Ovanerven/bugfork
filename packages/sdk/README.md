@@ -1,25 +1,25 @@
-# @capsule/sdk
+# @bugfork/sdk
 
-Capture a signed Bundle v1 when a request fails. The SDK keeps a short, redacted request history in memory, calls your scoped providers and sends JSON to the Capsule service. The workspace exports TypeScript ESM. Use Node 22+ with `tsx` or a TypeScript-aware bundler.
+Capture a signed Bundle v1 when a request fails. The SDK keeps a short, redacted request history in memory, calls your scoped providers and sends JSON to the Bugfork service. The workspace exports TypeScript ESM. Use Node 22+ with `tsx` or a TypeScript-aware bundler.
 
 ## Configure once
 
 Install the npm workspaces with `npm install` from the monorepo root. Use your existing Hono or Express app. The examples below share this instance.
 
 ```ts
-import { createCapsule } from "@capsule/sdk";
+import { createBugfork } from "@bugfork/sdk";
 
-const capsule = createCapsule({
+const bugfork = createBugfork({
   app: { name: "ledgerly", commit: process.env.APP_COMMIT!, runtime: "node22" },
   appRoot: process.cwd(),
-  endpoint: "https://capsule.example.com/api/ingest",
-  ingestSecret: process.env.CAPSULE_INGEST_SECRET!,
-  hmacKey: process.env.CAPSULE_HMAC_KEY!,
+  endpoint: "https://bugfork.example.com/api/ingest",
+  ingestSecret: process.env.BUGFORK_INGEST_SECRET!,
+  hmacKey: process.env.BUGFORK_HMAC_KEY!,
   policy: {
     keep: ["tenants.currency", "plans.unit_price", "body.plan", "headers.content-type"],
     forbiddenTables: ["health"],
   },
-  onError: error => console.error("Capsule capture failed", error),
+  onError: error => console.error("Bugfork capture failed", error),
 });
 ```
 
@@ -30,8 +30,8 @@ Use separate, stable keys for ingestion and pseudonymisation. Keep both outside 
 Install after authentication. In this example authentication sets `tenantId` on the context.
 
 ```ts
-import { hono } from "@capsule/sdk/hono";
-const hooks = hono(capsule, { sessionKey: c => c.get("tenantId"), subjectIds: c => [c.get("tenantId")] });
+import { hono } from "@bugfork/sdk/hono";
+const hooks = hono(bugfork, { sessionKey: c => c.get("tenantId"), subjectIds: c => [c.get("tenantId")] });
 app.use("/api/*", hooks.middleware).onError(hooks.onError);
 ```
 
@@ -42,46 +42,46 @@ The default error response is HTTP 500 with `{ error, capsuleId }`. Supply `onEr
 Install the recorder after authentication and `express.json()`. Mount your routes between the two middleware functions, then install your final error handler.
 
 ```ts
-import { express } from "@capsule/sdk/express";
-const hooks = express(capsule, { sessionKey: req => req.user.tenantId, subjectIds: req => [req.user.id] });
+import { express } from "@bugfork/sdk/express";
+const hooks = express(bugfork, { sessionKey: req => req.user.tenantId, subjectIds: req => [req.user.id] });
 app.use(hooks.middleware, routes, hooks.errorMiddleware);
 ```
 
-The error middleware sets `res.locals.capsuleId` and forwards the original error. The example assumes your authentication middleware defines `req.user`. For a standalone synthetic example run `npm run example -w @capsule/sdk`, then request `GET /api/invoice/preview` on localhost port 3000. It prints a signed bundle locally by default. See [express-basic.ts](./examples/express-basic.ts).
+The error middleware sets `res.locals.capsuleId` and forwards the original error. The example assumes your authentication middleware defines `req.user`. For a standalone synthetic example run `npm run example -w @bugfork/sdk`, then request `GET /api/invoice/preview` on localhost port 3000. It prints a signed bundle locally by default. See [express-basic.ts](./examples/express-basic.ts).
 
 ## Scope state to the failing session
 
 ```ts
-capsule.state("tenant", async ({ sessionKey }) => ({
+bugfork.state("tenant", async ({ sessionKey }) => ({
   tenants: await db.tenants.findMany({ where: { id: sessionKey } }),
   subscriptions: await db.subscriptions.findMany({ where: { tenant_id: sessionKey } }),
 }));
-capsule.flags(({ sessionKey }) => flagsForTenant(sessionKey));
-capsule.config(() => ({ pricesInMajorUnits: true }));
+bugfork.flags(({ sessionKey }) => flagsForTenant(sessionKey));
+bugfork.config(() => ({ pricesInMajorUnits: true }));
 ```
 
 Each named provider returns a map of table names to row arrays. Re-registering a name replaces that provider. Providers receive the original capture context inside your process. Query only the relevant rows, exclude forbidden tables at the source, and return the state **before** the recorded requests if replay will apply those changes again. The SDK cannot infer tenant ownership from arbitrary rows. Use a verified session key. Without a resolver the HTTP adapters isolate each request, so there is no cross-request history.
 
 ## Other adapters
 
-Each snippet uses the configured `capsule`. Sentry, PostHog, Lambda and OpenTelemetry accept an optional context factory as their last argument. Without it they use an isolated synthetic trigger under `/__exception/`. Supply the actual `CaptureContext` for HTTP replay and tenant-scoped state.
+Each snippet uses the configured `bugfork`. Sentry, PostHog, Lambda and OpenTelemetry accept an optional context factory as their last argument. Without it they use an isolated synthetic trigger under `/__exception/`. Supply the actual `CaptureContext` for HTTP replay and tenant-scoped state.
 
 ```ts
-import { beforeSend } from "@capsule/sdk/sentry";
-Sentry.init({ beforeSend: beforeSend(capsule) }); // Adds tags.capsule_id
+import { beforeSend } from "@bugfork/sdk/sentry";
+Sentry.init({ beforeSend: beforeSend(bugfork) }); // Adds tags.capsule_id
 
-import { wrapCaptureException } from "@capsule/sdk/posthog";
-const captureException = wrapCaptureException(capsule, posthog);
+import { wrapCaptureException } from "@bugfork/sdk/posthog";
+const captureException = wrapCaptureException(bugfork, posthog);
 captureException(error); // Forwards the original call and captures in the background
 
-import { withCapsule as worker } from "@capsule/sdk/cloudflare";
-export default { fetch: worker(capsule, handleFetch, { sessionKey: trustedSession }) };
+import { withBugfork as worker } from "@bugfork/sdk/cloudflare";
+export default { fetch: worker(bugfork, handleFetch, { sessionKey: trustedSession }) };
 
-import { withCapsule as lambda } from "@capsule/sdk/lambda";
-export const handler = lambda(capsule, handleInvocation);
+import { withBugfork as lambda } from "@bugfork/sdk/lambda";
+export const handler = lambda(bugfork, handleInvocation);
 
-import { CapsuleSpanProcessor } from "@capsule/sdk/otel";
-const provider = new NodeTracerProvider({ spanProcessors: [new CapsuleSpanProcessor(capsule)] });
+import { BugforkSpanProcessor } from "@bugfork/sdk/otel";
+const provider = new NodeTracerProvider({ spanProcessors: [new BugforkSpanProcessor(bugfork)] });
 ```
 
 Workers need `nodejs_compat` for Node built-ins and use `ctx.waitUntil` for capture. Lambda awaits capture and rethrows the invocation error. The span processor captures the first exception event per span and preserves the trace ID. Call `forceFlush()` or `shutdown()` before exiting.
@@ -105,4 +105,4 @@ Use exact leaf paths such as `tenants.currency`, `body.plan`, `query.sort`, `hea
 
 Treat field names, route paths, stack frame names and app metadata as public structure. Avoid putting secrets or personal data in them. Review providers and allowlists against synthetic examples before enabling delivery. Pattern matching cannot identify every sensitive value. Pseudonymised bundles still require access controls and a retention policy.
 
-Run `npm run build -w @capsule/sdk` for the type check and `npm test -w @capsule/sdk` for the offline tests.
+Run `npm run build -w @bugfork/sdk` for the type check and `npm test -w @bugfork/sdk` for the offline tests.

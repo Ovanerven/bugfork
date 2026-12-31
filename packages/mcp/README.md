@@ -1,6 +1,6 @@
-# @capsule/mcp
+# @bugfork/mcp
 
-A stdio MCP server for investigating Repro Capsules in isolated forks. The agent runs locally. The service runs the commands inside the fork.
+A stdio MCP server for investigating Bugfork capsules in isolated forks. The agent runs locally. The service runs the commands inside the fork.
 
 ## From a checkout
 
@@ -8,39 +8,39 @@ Install and build from the monorepo root with Node 22 or newer.
 
 ```sh
 npm install
-npm run build -w @capsule/mcp
-npm test -w @capsule/mcp
+npm run build -w @bugfork/mcp
+npm test -w @bugfork/mcp
 node packages/mcp/dist/cli.js --fake
 ```
 
 The last command waits for MCP input on stdin. For an interactive demo, register it with a client from the monorepo root.
 
 ```sh
-claude mcp add capsule -- node "$PWD/packages/mcp/dist/cli.js" --fake
+claude mcp add bugfork -- node "$PWD/packages/mcp/dist/cli.js" --fake
 # or
-codex mcp add capsule -- node "$PWD/packages/mcp/dist/cli.js" --fake
+codex mcp add bugfork -- node "$PWD/packages/mcp/dist/cli.js" --fake
 ```
 
 ## Connect to a service
 
-Set `CAPSULE_API` to the service base URL without `/api`, for example `http://127.0.0.1:8787`. Supply `CAPSULE_TOKEN` through the host environment. Use HTTPS or a trusted tunnel for a remote host. Optional `CAPSULE_ACTOR` labels new agent forks and defaults to `mcp`. Keep credentials out of prompts and repository files.
+Set `BUGFORK_API` to the service base URL without `/api`, for example `http://127.0.0.1:8787`. Supply `BUGFORK_TOKEN` through the host environment. Use HTTPS or a trusted tunnel for a remote host. Optional `BUGFORK_ACTOR` labels new agent forks and defaults to `mcp`. Keep credentials out of prompts and repository files.
 
 **Claude Code** inherits these variables from its launching shell. For a local build, use the registration command above without `--fake`. Once the package is published or locally installed, use the package bin directly.
 
 ```sh
-claude mcp add capsule -- npx @capsule/mcp
+claude mcp add bugfork -- npx @bugfork/mcp
 ```
 
 **Codex** can forward the environment explicitly. In `~/.codex/config.toml`, use the following configuration for a local build.
 
 ```toml
-[mcp_servers.capsule]
+[mcp_servers.bugfork]
 command = "node"
-args = ["/absolute/path/to/capsule/packages/mcp/dist/cli.js"]
-env_vars = ["CAPSULE_API", "CAPSULE_TOKEN", "CAPSULE_ACTOR"]
+args = ["/absolute/path/to/bugfork/packages/mcp/dist/cli.js"]
+env_vars = ["BUGFORK_API", "BUGFORK_TOKEN", "BUGFORK_ACTOR"]
 ```
 
-For the published package, set `command = "npx"` and `args = ["-y", "@capsule/mcp"]` instead.
+For the published package, set `command = "npx"` and `args = ["-y", "@bugfork/mcp"]` instead.
 
 ## Investigation loop
 

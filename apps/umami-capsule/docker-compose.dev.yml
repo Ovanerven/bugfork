@@ -25,8 +25,8 @@ services:
     environment:
       CAPSULE_MODE: capture
       DATABASE_URL: postgresql://postgres:local-demo@db:5432/umami
-      CAPSULE_ENDPOINT: ${CAPSULE_ENDPOINT:-}
-      CAPSULE_INGEST_SECRET: ${CAPSULE_INGEST_SECRET:-dev-secret}
-      CAPSULE_HMAC_KEY: ${CAPSULE_HMAC_KEY:-demo-only}
+      BUGFORK_ENDPOINT: ${BUGFORK_ENDPOINT:-}
+      BUGFORK_INGEST_SECRET: ${BUGFORK_INGEST_SECRET:-dev-secret}
+      BUGFORK_HMAC_KEY: ${BUGFORK_HMAC_KEY:-demo-only}
     volumes:
       - ./.local/dev:/captures

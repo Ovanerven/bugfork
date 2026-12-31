@@ -7,8 +7,8 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # Write captured bundles to disk. Set CAPSULE_ENDPOINT, CAPSULE_INGEST_SECRET
-      # and CAPSULE_HMAC_KEY to send them to a capsule service instead.
-      CAPSULE_DIR: /data/capsules
+      # Write captured bundles to disk. Set BUGFORK_ENDPOINT, BUGFORK_INGEST_SECRET
+      # and BUGFORK_HMAC_KEY to send them to a Bugfork service instead.
+      BUGFORK_DIR: /data/capsules
     volumes:
       - ./.data/capsules:/data/capsules

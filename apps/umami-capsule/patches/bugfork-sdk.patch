@@ -6,30 +6,30 @@ index 2ac260b..1170f0b 100644
      ".next/cache"
    ],
    "dependencies": {
-+    "@capsule/sdk": "file:./capsule-sdk",
++    "@bugfork/sdk": "file:./bugfork-sdk",
      "@clickhouse/client": "^1.23.1",
      "@dicebear/collection": "^9.4.3",
      "@dicebear/core": "^9.4.3",
-diff --git a/src/capsule.ts b/src/capsule.ts
+diff --git a/src/bugfork.ts b/src/bugfork.ts
 new file mode 100644
 index 0000000..0ad7bd7
 --- /dev/null
-+++ b/src/capsule.ts
++++ b/src/bugfork.ts
 @@ -0,0 +1,50 @@
 +import { writeFile } from 'node:fs/promises';
-+import { createCapsule } from '@capsule/sdk';
-+import { next } from '@capsule/sdk/next';
++import { createBugfork } from '@bugfork/sdk';
++import { next } from '@bugfork/sdk/next';
 +import { checkAuth, getBearerToken } from '@/lib/auth';
 +import { secret } from '@/lib/crypto';
 +import { parseSecureToken } from '@/lib/jwt';
 +import prisma from '@/lib/prisma';
 +
-+const { CAPSULE_ENDPOINT: endpoint, CAPSULE_COMMIT: commit } = process.env;
-+const capsule = createCapsule({
++const { BUGFORK_ENDPOINT: endpoint, CAPSULE_COMMIT: commit } = process.env;
++const bugfork = createBugfork({
 +  app: { name: 'umami', commit: commit!, runtime: 'node22' },
 +  endpoint: endpoint || '', sample: endpoint ? 1 : 0,
-+  ingestSecret: process.env.CAPSULE_INGEST_SECRET || 'dev-secret',
-+  hmacKey: process.env.CAPSULE_HMAC_KEY || 'demo-only',
++  ingestSecret: process.env.BUGFORK_INGEST_SECRET || 'dev-secret',
++  hmacKey: process.env.BUGFORK_HMAC_KEY || 'demo-only',
 +  policy: { keep: ['query.startAt', 'query.endAt', 'query.unit', 'query.timezone',
 +    'user.role', 'user.timezone', 'environment.services.facts.legacyTimezoneAliases'] },
 +  onBundle: bundle => writeFile('/captures/' + bundle.id + '.json', JSON.stringify(bundle, null, 2)),
@@ -37,7 +37,7 @@ index 0000000..0ad7bd7
 +});
 +
 +const db = prisma.client;
-+capsule.environment(async () => {
++bugfork.environment(async () => {
 +  const [{ version, present }] = await db.$queryRaw<{ version: string; present: boolean }[]>`
 +    select version(), exists(select from pg_timezone_names where name='America/Buenos_Aires') as present`;
 +  const release = version.match(/PostgreSQL (\d+\.\d+).*pgdg(12|13)\b/);
@@ -46,7 +46,7 @@ index 0000000..0ad7bd7
 +    facts: { legacyTimezoneAliases: present ? 'present' : 'absent' } }] };
 +});
 +
-+capsule.state('dashboard', async ({ trigger: { headers, path, query } }) => {
++bugfork.state('dashboard', async ({ trigger: { headers, path, query } }) => {
 +  const auth = await checkAuth(new Request('http://localhost' + path, { headers }));
 +  const id = path.match(/^\/api\/websites\/([\da-f-]+)\//i)?.[1];
 +  if (!auth?.user || !id) return {};
@@ -58,8 +58,8 @@ index 0000000..0ad7bd7
 +    website_event: [{ websiteId: id, count, seed: 4739, start: new Date(+query.startAt) }] };
 +});
 +
-+// The hashed user id lets `capsule purge --subject` erase this user's capsules.
-+export const capture = next(capsule, {
++// The hashed user id lets `bugfork purge --subject` erase this user's capsules.
++export const capture = next(bugfork, {
 +  subjectIds: ({ headers }) => {
 +    const request = new Request('http://localhost', { headers: { authorization: String(headers.authorization) } });
 +    const user = parseSecureToken(getBearerToken(request)!, secret()) as { userId?: string } | null;
@@ -76,7 +76,7 @@ index 0000000..8fbc594
 +
 +export const onRequestError: Instrumentation.onRequestError = async (error, request) => {
 +  if (process.env.NEXT_RUNTIME === 'nodejs') {
-+    const { capture } = await import('./capsule');
++    const { capture } = await import('./bugfork');
 +    await capture(error, request);
 +  }
 +};

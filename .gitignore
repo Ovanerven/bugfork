@@ -5,7 +5,7 @@ coverage/
 .DS_Store
 
 # Local captures, third-party checkouts and host state
-.capsule-data/
+.bugfork-data/
 capsule-data/
 .local/
 upstream/

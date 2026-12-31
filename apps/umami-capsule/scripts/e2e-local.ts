@@ -1,8 +1,8 @@
-// Stand-in for a Virtax machine: the same guest requests as @capsule/service, sent with `docker exec`.
+// Stand-in for a Virtax machine: the same guest requests as @bugfork/service, sent with `docker exec`.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import type { BundleV1 } from "@capsule/contract";
+import type { BundleV1 } from "@bugfork/contract";
 import { replayRequest, seed, waitHealthy } from "../../../packages/service/src/guest.ts";
 import type { Vm } from "../../../packages/service/src/vm.ts";
 

@@ -16,7 +16,7 @@ COPY apps/umami-capsule/upstream/packages/api-client/package.json packages/api-c
 COPY apps/umami-capsule/upstream/packages/mcp/package.json packages/mcp/
 COPY apps/umami-capsule/upstream/packages/mcp/bin packages/mcp/bin/
 # Install the upstream lockfile unchanged. The unpublished local SDK is installed separately.
-RUN node -e "const fs=require('fs'),p=require('./package.json');delete p.dependencies['@capsule/sdk'];fs.writeFileSync('package.json',JSON.stringify(p))" \
+RUN node -e "const fs=require('fs'),p=require('./package.json');delete p.dependencies['@bugfork/sdk'];fs.writeFileSync('package.json',JSON.stringify(p))" \
  && printf '\nstrictDepBuilds: false\n' >> pnpm-workspace.yaml \
  && pnpm install --frozen-lockfile
 
@@ -26,12 +26,12 @@ RUN node_modules/.bin/prisma generate && node scripts/build-prisma-client.js \
  && node_modules/.bin/rollup -c rollup.tracker.config.js && node_modules/.bin/rollup -c rollup.recorder.config.js \
  && (cd packages/api-client && ../../node_modules/.bin/tsup) && (cd packages/mcp && ../../node_modules/.bin/tsup)
 RUN npm install --prefix /sdk-deps --no-audit --no-fund ulid@3.0.2
-COPY packages/sdk/src capsule-sdk/src/
-COPY packages/sdk/package.json capsule-sdk/
-COPY packages/contract/src capsule-sdk/node_modules/@capsule/contract/src/
-COPY packages/contract/package.json capsule-sdk/node_modules/@capsule/contract/
-RUN mkdir -p node_modules/@capsule && ln -s ../../capsule-sdk node_modules/@capsule/sdk \
- && cp -r /sdk-deps/node_modules/ulid capsule-sdk/node_modules/
+COPY packages/sdk/src bugfork-sdk/src/
+COPY packages/sdk/package.json bugfork-sdk/
+COPY packages/contract/src bugfork-sdk/node_modules/@bugfork/contract/src/
+COPY packages/contract/package.json bugfork-sdk/node_modules/@bugfork/contract/
+RUN mkdir -p node_modules/@bugfork && ln -s ../../bugfork-sdk node_modules/@bugfork/sdk \
+ && cp -r /sdk-deps/node_modules/ulid bugfork-sdk/node_modules/
 RUN node_modules/.bin/next build --turbo
 
 FROM ${DB_BASE}
@@ -56,9 +56,9 @@ RUN mkdir -p "$PGDATA" /var/log/capsule /var/lib/capsule /captures && chown post
 WORKDIR /app
 # /app is its own repository with one commit, so `git diff` shows exactly what was patched in a fork.
 RUN git config --system --add safe.directory /app && git init -q -b main \
- && printf 'capsule-sdk/node_modules/\n' >>.git/info/exclude && git add -A \
+ && printf 'bugfork-sdk/node_modules/\n' >>.git/info/exclude && git add -A \
  && GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z \
-    git -c user.name="Capsule Build" -c user.email=build@example.com commit -q -m "Umami 3.4.1 with the Capsule hook" \
+    git -c user.name="Bugfork Build" -c user.email=build@example.com commit -q -m "Umami 3.4.1 with the Bugfork hook" \
  && . /opt/capsule/common.sh && src_hash >"$STAMP"
 EXPOSE 8080
 ENTRYPOINT ["/opt/capsule/entrypoint.sh"]

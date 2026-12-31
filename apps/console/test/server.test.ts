@@ -10,7 +10,7 @@ it("serves the console, refreshes the snapshot and exposes no write proxy", asyn
   await once(server, "listening");
   const url = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
   try {
-    expect(await (await fetch(url)).text()).toContain("Repro Capsule");
+    expect(await (await fetch(url)).text()).toContain("Bugfork");
     expect((await fetch(url + "/style.css")).status).toBe(200);
     const data = await (await fetch(url + "/data")).json();
     expect(data.demo).toBe(true);

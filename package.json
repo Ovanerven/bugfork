@@ -1,5 +1,5 @@
 {
-  "name": "repro-capsule",
+  "name": "bugfork",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -7,7 +7,7 @@
   "engines": { "node": ">=22.12" },
   "devDependencies": { "tsx": "^4.20.0" },
   "scripts": {
-    "demo": "npm run build -w @capsule/mcp -w @capsule/console && node --import tsx scripts/demo.mjs",
+    "demo": "npm run build -w @bugfork/mcp -w @bugfork/console && node --import tsx scripts/demo.mjs",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present"
   }

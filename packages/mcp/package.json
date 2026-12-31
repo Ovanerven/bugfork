@@ -1,10 +1,10 @@
 {
-  "name": "@capsule/mcp",
+  "name": "@bugfork/mcp",
   "version": "0.1.0",
-  "description": "Repro Capsule tools for MCP clients",
+  "description": "Bugfork tools for MCP clients",
   "type": "module",
   "engines": { "node": ">=22" },
-  "bin": { "capsule-mcp": "./bin/capsule-mcp.js" },
+  "bin": { "bugfork-mcp": "./bin/bugfork-mcp.js" },
   "exports": { ".": "./dist/server.js", "./backend": "./dist/backend.js" },
   "files": ["dist", "bin"],
   "scripts": {
@@ -19,7 +19,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@capsule/contract": "file:../contract",
+    "@bugfork/contract": "file:../contract",
     "@types/node": "^22.19.0",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"

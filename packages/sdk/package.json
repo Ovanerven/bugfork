@@ -1,7 +1,7 @@
 {
-  "name": "@capsule/sdk",
+  "name": "@bugfork/sdk",
   "version": "0.1.0",
-  "description": "Capture redacted, signed Repro Capsule bundles",
+  "description": "Capture redacted, signed Bugfork bundles",
   "type": "module",
   "engines": { "node": ">=22" },
   "main": "./src/index.ts",
@@ -23,7 +23,7 @@
     "example": "tsx examples/express-basic.ts"
   },
   "dependencies": {
-    "@capsule/contract": "0.1.0",
+    "@bugfork/contract": "0.1.0",
     "ulid": "^3.0.1"
   },
   "devDependencies": {

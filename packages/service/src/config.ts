@@ -32,26 +32,26 @@ function number(env: NodeJS.ProcessEnv, name: string, fallback: number): number 
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const after = env.CAPSULE_SOURCE_AFTER_CAPTURE || "remove";
+  const after = env.BUGFORK_SOURCE_AFTER_CAPTURE || "remove";
   if (after !== "remove" && after !== "stop" && after !== "keep") {
-    throw new Error("CAPSULE_SOURCE_AFTER_CAPTURE must be remove, stop or keep");
+    throw new Error("BUGFORK_SOURCE_AFTER_CAPTURE must be remove, stop or keep");
   }
   return {
-    dataDir: resolve(env.CAPSULE_DATA_DIR || ".capsule-data"),
-    ttlDays: number(env, "CAPSULE_TTL_DAYS", 7),
-    ...(env.CAPSULE_INGEST_SECRET ? { ingestSecret: env.CAPSULE_INGEST_SECRET } : {}),
-    ...(env.CAPSULE_TOKEN ? { apiToken: env.CAPSULE_TOKEN } : {}),
-    ...(env.CAPSULE_APP_IMAGE ? { appImage: env.CAPSULE_APP_IMAGE } : {}),
-    ...(env.CAPSULE_REGISTRY_CREDENTIAL ? { registryCredential: env.CAPSULE_REGISTRY_CREDENTIAL } : {}),
-    appPort: number(env, "CAPSULE_APP_PORT", 8080),
-    cpus: number(env, "CAPSULE_CPUS", 2),
-    memoryGiB: number(env, "CAPSULE_MEMORY_GIB", 2),
-    host: env.CAPSULE_HOST || "127.0.0.1",
-    port: number(env, "CAPSULE_PORT", 8787),
-    consoleOrigins: (env.CAPSULE_CONSOLE_ORIGIN || "http://localhost:5173").split(",").map((o) => o.trim().replace(/\/$/, "")),
+    dataDir: resolve(env.BUGFORK_DATA_DIR || ".bugfork-data"),
+    ttlDays: number(env, "BUGFORK_TTL_DAYS", 7),
+    ...(env.BUGFORK_INGEST_SECRET ? { ingestSecret: env.BUGFORK_INGEST_SECRET } : {}),
+    ...(env.BUGFORK_TOKEN ? { apiToken: env.BUGFORK_TOKEN } : {}),
+    ...(env.BUGFORK_APP_IMAGE ? { appImage: env.BUGFORK_APP_IMAGE } : {}),
+    ...(env.BUGFORK_REGISTRY_CREDENTIAL ? { registryCredential: env.BUGFORK_REGISTRY_CREDENTIAL } : {}),
+    appPort: number(env, "BUGFORK_APP_PORT", 8080),
+    cpus: number(env, "BUGFORK_CPUS", 2),
+    memoryGiB: number(env, "BUGFORK_MEMORY_GIB", 2),
+    host: env.BUGFORK_HOST || "127.0.0.1",
+    port: number(env, "BUGFORK_PORT", 8787),
+    consoleOrigins: (env.BUGFORK_CONSOLE_ORIGIN || "http://localhost:5173").split(",").map((o) => o.trim().replace(/\/$/, "")),
     sourceAfterCapture: after,
-    healthTimeoutSec: number(env, "CAPSULE_HEALTH_TIMEOUT_SEC", 60),
-    restartCmd: env.CAPSULE_RESTART_CMD || "ledgerly-restart",
-    sweepSec: number(env, "CAPSULE_SWEEP_SEC", 60),
+    healthTimeoutSec: number(env, "BUGFORK_HEALTH_TIMEOUT_SEC", 60),
+    restartCmd: env.BUGFORK_RESTART_CMD || "ledgerly-restart",
+    sweepSec: number(env, "BUGFORK_SWEEP_SEC", 60),
   };
 }

@@ -1,4 +1,4 @@
-import type { CapsuleRecord, TimelineStep } from "@capsule/contract";
+import type { CapsuleRecord, TimelineStep } from "@bugfork/contract";
 
 // Digits large enough to read in a screen recording.
 const FONT: Record<string, string[]> = {

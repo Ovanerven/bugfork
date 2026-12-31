@@ -1,15 +1,15 @@
-import type { BundleV1, RequestRecord } from "@capsule/contract";
+import type { BundleV1, RequestRecord } from "@bugfork/contract";
 import { ulid } from "ulid";
 import { errorName, fingerprint, frames, hashSubject, sign } from "./crypto.ts";
 import { Redactor, sensitive } from "./redaction.ts";
 import { Trails } from "./trail.ts";
-import type { Capsule, CapsuleOptions, CaptureContext, Provider, Row, Tables } from "./types.ts";
+import type { Bugfork, BugforkOptions, CaptureContext, Provider, Row, Tables } from "./types.ts";
 
 export { fingerprint, hashSubject, sign, verify } from "./crypto.ts";
 export type * from "./types.ts";
-export type { BundleV1, RequestRecord, RedactionReport } from "@capsule/contract";
+export type { BundleV1, RequestRecord, RedactionReport } from "@bugfork/contract";
 
-export function createCapsule(options: CapsuleOptions): Capsule {
+export function createBugfork(options: BugforkOptions): Bugfork {
   const { ingestSecret, hmacKey, policy, appRoot = process.cwd(), timeoutMs = 3000 } = options;
   const trails = new Trails(options.maxTrail, options.maxSessions);
   const providers = new Map<string, Provider<Tables>>();
@@ -125,7 +125,7 @@ export function createCapsule(options: CapsuleOptions): Capsule {
           body: JSON.stringify(bundle),
         });
         void response.body?.cancel().catch(() => {});
-        if (!response.ok) throw new Error("Capsule ingest returned HTTP " + response.status);
+        if (!response.ok) throw new Error("Bugfork ingest returned HTTP " + response.status);
       }
     } catch (err) { report(err); }
     try { await options.onBundle?.(structuredClone(bundle)); }

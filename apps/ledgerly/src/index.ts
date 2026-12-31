@@ -1,6 +1,6 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
-import { capsuleSettingsFromEnv } from "./capsule.ts";
+import { bugforkSettingsFromEnv } from "./bugfork.ts";
 import { openDb } from "./db.ts";
 import { migrate } from "./migrate.ts";
 import { freezeClock } from "./replay.ts";
@@ -16,7 +16,7 @@ if (!replay && (await db.query("SELECT 1 FROM tenants LIMIT 1")).rows.length ===
 const app = createApp({
   db,
   replay: replay ? { token: process.env.CAPSULE_TOKEN ?? "" } : undefined,
-  capsule: replay ? undefined : capsuleSettingsFromEnv(),
+  bugfork: replay ? undefined : bugforkSettingsFromEnv(),
 });
 
 serve({ fetch: app.fetch, port: Number(process.env.PORT ?? 8080) }, ({ port }) => {

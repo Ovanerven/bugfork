@@ -84,7 +84,7 @@ describe("verify", () => {
 
   it("uses a configured restart command", async () => {
     const { app, options } = patchable();
-    const { machineId } = await forked({ ...options, env: { CAPSULE_RESTART_CMD: "systemctl restart app" } });
+    const { machineId } = await forked({ ...options, env: { BUGFORK_RESTART_CMD: "systemctl restart app" } });
     await h.service.verify(machineId);
     expect(app.commands[0]!.command).toEqual(["sh", "-c", "systemctl restart app"]);
   });

@@ -6,7 +6,7 @@ if [ ! -d upstream/.git ]; then
 fi
 cd upstream
 test "$(git rev-parse HEAD)" = 559e3c607c23d2c72d9bd4f6481bda428255323c
-if ! git apply --reverse --check ../patches/capsule-sdk.patch 2>/dev/null; then
-  git apply ../patches/capsule-sdk.patch
+if ! git apply --reverse --check ../patches/bugfork-sdk.patch 2>/dev/null; then
+  git apply ../patches/bugfork-sdk.patch
 fi
 git apply --check ../patches/upstream-fix.patch

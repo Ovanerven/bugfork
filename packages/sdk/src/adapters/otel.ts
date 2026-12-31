@@ -1,4 +1,4 @@
-import type { Capsule, CaptureContext } from "../types.ts";
+import type { Bugfork, CaptureContext } from "../types.ts";
 import { exceptionContext } from "./http.ts";
 
 interface Span {
@@ -7,14 +7,14 @@ interface Span {
 }
 
 /** Structurally implements OpenTelemetry SpanProcessor without requiring an OTel runtime. */
-export class CapsuleSpanProcessor {
-  private readonly capsule: Capsule;
+export class BugforkSpanProcessor {
+  private readonly bugfork: Bugfork;
   private readonly context?: (span: Span) => CaptureContext;
   private readonly pending = new Set<Promise<void>>();
   private closed = false;
 
-  constructor(capsule: Capsule, context?: (span: Span) => CaptureContext) {
-    this.capsule = capsule;
+  constructor(bugfork: Bugfork, context?: (span: Span) => CaptureContext) {
+    this.bugfork = bugfork;
     this.context = context;
   }
 
@@ -35,7 +35,7 @@ export class CapsuleSpanProcessor {
     error.name = String(attrs["exception.type"] ?? "Error");
     error.stack = String(attrs["exception.stacktrace"] ?? "");
     const ctx = this.context?.(span) ?? exceptionContext("otel", id);
-    await this.capsule.capture(error, { ...ctx, trace: { source: "otel", id } });
+    await this.bugfork.capture(error, { ...ctx, trace: { source: "otel", id } });
   }
 
   async forceFlush() { await Promise.all(this.pending); }

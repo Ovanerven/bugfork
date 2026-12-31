@@ -5,10 +5,10 @@ import { parseArgs } from "node:util";
 import { loadConfig, type Config } from "./config.ts";
 import { createApp } from "./http.ts";
 import { bigMs, bold, dim, green, red, renderRecord, renderStep } from "./render.ts";
-import { CapsuleService, ServiceError } from "./service.ts";
+import { BugforkService, ServiceError } from "./service.ts";
 import { virtaxVm, type Vm } from "./vm.ts";
 
-const USAGE = `capsule <command>
+const USAGE = `bugfork <command>
 
   serve [--fake]                       HTTP service, ingest and TTL sweeper
   reproduce <bundle.json> [--replace] [--fake]
@@ -21,30 +21,30 @@ const USAGE = `capsule <command>
   sweep                                expire capsules past their TTL
 
 --fake uses a simulated cluster (virtax/testing): nothing is booted.
-Settings (environment): VIRTAX_API, VIRTAX_API_KEY, CAPSULE_APP_IMAGE, CAPSULE_INGEST_SECRET,
-CAPSULE_TOKEN, CAPSULE_DATA_DIR, CAPSULE_TTL_DAYS. All of them: infra/bootstrap-host.md.`;
+Settings (environment): VIRTAX_API, VIRTAX_API_KEY, BUGFORK_APP_IMAGE, BUGFORK_INGEST_SECRET,
+BUGFORK_TOKEN, BUGFORK_DATA_DIR, BUGFORK_TTL_DAYS. All of them: infra/bootstrap-host.md.`;
 
-async function serviceFor(config: Config, fake: boolean): Promise<{ service: CapsuleService; stop: () => Promise<void> }> {
+async function serviceFor(config: Config, fake: boolean): Promise<{ service: BugforkService; stop: () => Promise<void> }> {
   if (!fake) {
-    const service = new CapsuleService(config, () => virtaxVm());
+    const service = new BugforkService(config, () => virtaxVm());
     return { service, stop: () => service.close() };
   }
   // Kept apart: what a simulated cluster made exists only while this process runs.
   const settings = { ...config, dataDir: join(config.dataDir, "fake"), appImage: config.appImage ?? "registry.invalid/ledgerly" };
   const { buggyApp, fakeCluster } = await import("./fake.ts");
-  let service: CapsuleService;
+  let service: BugforkService;
   const cluster = await fakeCluster(
     buggyApp((request) => {
       const path = new URL(request.url).pathname;
       return service.list().find((r) => r.bundle.trigger.path === path && r.bundle.trigger.method === request.method)?.bundle.error;
     }),
   );
-  service = new CapsuleService(settings, cluster.connect);
+  service = new BugforkService(settings, cluster.connect);
   console.log(red("SIMULATED CLUSTER (--fake): nothing is booted, timings are not Virtax timings."));
   return { service, stop: async () => { await service.close(); await cluster.control.close(); } };
 }
 
-async function openShell(service: CapsuleService, id: string, removeAfter: boolean): Promise<void> {
+async function openShell(service: BugforkService, id: string, removeAfter: boolean): Promise<void> {
   const { stdin, stdout } = process;
   if (!stdin.isTTY) throw new Error("open needs a terminal");
   const by = userInfo().username;
@@ -69,7 +69,7 @@ async function openShell(service: CapsuleService, id: string, removeAfter: boole
     await shell.close().catch(() => {});
   }
   if (removeAfter) await service.remove(machineId, by);
-  else console.log(`\nfork ${machineId} is still running. capsule reset ${machineId} gives a fresh one.`);
+  else console.log(`\nfork ${machineId} is still running. bugfork reset ${machineId} gives a fresh one.`);
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -93,7 +93,7 @@ async function main(argv: string[]): Promise<number> {
     return command || values.help ? 0 : 1;
   }
   const needs = (what: string) => {
-    if (!argument) throw new ServiceError(400, `usage: capsule ${command} <${what}>`);
+    if (!argument) throw new ServiceError(400, `usage: bugfork ${command} <${what}>`);
     return argument;
   };
   const config = loadConfig();
@@ -103,12 +103,12 @@ async function main(argv: string[]): Promise<number> {
     const server = createApp(service);
     await new Promise<void>((resolve, reject) => server.once("error", reject).listen(config.port, config.host, resolve));
     process.send?.("listening");
-    console.log(`capsule service on http://${config.host}:${config.port} (data in ${service.config.dataDir})`);
-    if (!config.ingestSecret) console.log(red("CAPSULE_INGEST_SECRET is not set: ingest is refused"));
-    if (!service.config.appImage) console.log(red("CAPSULE_APP_IMAGE is not set: reproduce will fail"));
+    console.log(`Bugfork service on http://${config.host}:${config.port} (data in ${service.config.dataDir})`);
+    if (!config.ingestSecret) console.log(red("BUGFORK_INGEST_SECRET is not set: ingest is refused"));
+    if (!service.config.appImage) console.log(red("BUGFORK_APP_IMAGE is not set: reproduce will fail"));
     // Warm the worker's image cache for the commits production runs, so the first capsule after a host
     // (re)start does not pay the full image import (measured: 72 s cold, 44 ms warm for the 3.7 GB Umami image).
-    for (const commit of (process.env.CAPSULE_PREWARM_COMMITS ?? "").split(",").map((c) => c.trim()).filter(Boolean)) {
+    for (const commit of (process.env.BUGFORK_PREWARM_COMMITS ?? "").split(",").map((c) => c.trim()).filter(Boolean)) {
       const image = service.config.appImage;
       if (!image || values.fake) break;
       const started = Date.now();
@@ -180,7 +180,7 @@ async function main(argv: string[]): Promise<number> {
         return 0;
       }
       case "purge": {
-        if (!values.subject) throw new Error("usage: capsule purge --subject <hashedId>");
+        if (!values.subject) throw new Error("usage: bugfork purge --subject <hashedId>");
         const result = await service.purge(values.subject, userInfo().username);
         console.log(`purged ${result.purged.length} capsule(s)${result.purged.map((id) => `\n  ${id}`).join("")}`);
         for (const f of result.failed) console.error(red(`could not remove all of ${f.id} (data erased; run purge again): ${f.error}`));

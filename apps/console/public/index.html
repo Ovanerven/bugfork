@@ -4,20 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Repro Capsule</title>
+  <title>Bugfork</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/client.js"></script>
 </head>
 <body>
   <header>
     <div class="brand">
-      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-        <g transform="rotate(39 18 18)" fill="none" stroke="currentColor" stroke-width="3">
-          <rect x="8" y="2" width="20" height="32" rx="10"/>
-          <path d="M8 16h20M8 21h20"/>
+      <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
+        <g fill="currentColor">
+        <path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M32 28v-9M19 9v4a6 6 0 0 0 6 6h14a6 6 0 0 0 6-6V9M6.5 37H15M6.5 49H15M49 37h8.5M49 49h8.5"/>
+        <circle cx="19" cy="8.5" r="5.5"/><circle cx="45" cy="8.5" r="5.5"/>
+        <path fill-rule="evenodd" d="M24 26h16a9 9 0 0 1 9 9v16a9 9 0 0 1-9 9H24a9 9 0 0 1-9-9V35a9 9 0 0 1 9-9Zm-1.1 11.9 4.9 5.1-4.9 5.1a2.2 2.2 0 0 0 3.2 3l6.3-6.6a2.2 2.2 0 0 0 0-3l-6.3-6.6a2.2 2.2 0 0 0-3.2 3ZM35.2 47.4a2.2 2.2 0 0 0 0 4.4h5a2.2 2.2 0 0 0 0-4.4Z"/>
         </g>
       </svg>
-      Repro Capsule
+      Bugfork
     </div>
     <div class="connection"><span id="demo" hidden>Simulated timings</span><span id="status" role="status">Connecting</span></div>
   </header>

@@ -1,4 +1,4 @@
-import type { BundleV1, RequestRecord } from "@capsule/contract";
+import type { BundleV1, RequestRecord } from "@bugfork/contract";
 
 export type Row = Record<string, unknown>;
 export type Tables = Record<string, Row[]>;
@@ -14,7 +14,7 @@ export interface Policy {
   remapIds?: boolean;
   forbiddenTables?: readonly string[];
 }
-export interface CapsuleOptions {
+export interface BugforkOptions {
   app: BundleV1["app"];
   endpoint: string;
   ingestSecret: string;
@@ -29,7 +29,7 @@ export interface CapsuleOptions {
   onBundle?: (bundle: BundleV1) => unknown;
   onError?: (error: unknown) => unknown;
 }
-export interface Capsule {
+export interface Bugfork {
   state(name: string, provider: Provider<Tables>): void;
   /** Public runtime metadata only. Allowlist individual facts with environment.services.facts.<key>. */
   environment(provider: Provider<BundleV1["environment"]>): void;

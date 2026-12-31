@@ -1,4 +1,4 @@
-import type { BundleV1, CapsuleRecord, RequestRecord } from "@capsule/contract";
+import type { BundleV1, CapsuleRecord, RequestRecord } from "@bugfork/contract";
 import { CAPSULE_ID } from "./store.ts";
 
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);

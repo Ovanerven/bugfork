@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { posix } from "node:path";
-import type { BundleV1, CapsuleRecord, CapsuleStatus, TimelineStep } from "@capsule/contract";
-import { REPLAY } from "@capsule/contract";
-import { verify } from "@capsule/sdk";
+import type { BundleV1, CapsuleRecord, CapsuleStatus, TimelineStep } from "@bugfork/contract";
+import { REPLAY } from "@bugfork/contract";
+import { verify } from "@bugfork/sdk";
 import { invalidBundle, scrub } from "./bundle.ts";
 import type { Config } from "./config.ts";
 import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
@@ -42,7 +42,7 @@ const APP_DIR = "/app";
 const brief = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 500);
 const elapsed = (since: number) => Math.round(performance.now() - since);
 
-export class CapsuleService {
+export class BugforkService {
   readonly store: Store;
   #vm: Promise<Vm> | undefined;
   #jobs = new Map<string, Promise<unknown>>();
@@ -87,7 +87,7 @@ export class CapsuleService {
     const started = performance.now();
     const startedAt = new Date().toISOString();
     const secret = this.config.ingestSecret;
-    if (!secret) throw new ServiceError(503, "CAPSULE_INGEST_SECRET is not set");
+    if (!secret) throw new ServiceError(503, "BUGFORK_INGEST_SECRET is not set");
     if (!signature || !input || typeof input !== "object" || !verify({ ...(input as BundleV1), signature }, secret)) {
       throw new ServiceError(401, "bad signature");
     }
@@ -125,7 +125,7 @@ export class CapsuleService {
 
   private imageReference(bundle: BundleV1): string {
     const image = this.config.appImage;
-    if (!image) throw new Error("CAPSULE_APP_IMAGE is not set");
+    if (!image) throw new Error("BUGFORK_APP_IMAGE is not set");
     const tagged = image.includes("@") || image.slice(image.lastIndexOf("/") + 1).includes(":");
     return tagged ? image : `${image}:${bundle.app.commit}`;
   }

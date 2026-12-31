@@ -1,19 +1,19 @@
 {
-  "name": "@capsule/service",
+  "name": "@bugfork/service",
   "version": "0.1.0",
-  "description": "Repro Capsule service and CLI: turn a redacted bundle into a forkable Virtax point",
+  "description": "Bugfork service and CLI: turn a redacted bundle into a forkable Virtax point",
   "type": "module",
   "engines": { "node": ">=22" },
-  "bin": { "capsule": "./bin/capsule.js" },
+  "bin": { "bugfork": "./bin/bugfork.js" },
   "exports": { ".": "./src/index.ts" },
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
-    "start": "node bin/capsule.js serve"
+    "start": "node bin/bugfork.js serve"
   },
   "dependencies": {
-    "@capsule/contract": "0.1.0",
-    "@capsule/sdk": "0.1.0",
+    "@bugfork/contract": "0.1.0",
+    "@bugfork/sdk": "0.1.0",
     "tsx": "^4.20.0",
     "virtax": "^0.1.27"
   },

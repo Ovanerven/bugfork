@@ -68,7 +68,7 @@ describe("purge", () => {
 
 describe("TTL", () => {
   it("expires a capsule: forks, point and bundle go", async () => {
-    h = await harness({ env: { CAPSULE_TTL_DAYS: "2" } });
+    h = await harness({ env: { BUGFORK_TTL_DAYS: "2" } });
     const record = await h.captured();
     const fork = await h.service.fork(record.id, "agent", "claude");
 

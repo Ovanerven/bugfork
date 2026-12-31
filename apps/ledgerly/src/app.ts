@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
-import { REPLAY } from "@capsule/contract";
-import { fingerprint } from "@capsule/sdk";
+import { REPLAY } from "@bugfork/contract";
+import { fingerprint } from "@bugfork/sdk";
 import { Hono, type ErrorHandler } from "hono";
 import { previewInvoice } from "./billing/invoice.ts";
 import { PriceCache } from "./billing/priceCache.ts";
 import { NotFoundError, UnknownPlanError, changePlan, getSubscription, getTenant } from "./billing/subscriptions.ts";
-import { TENANT_HEADER, installCapsule, type CapsuleSettings } from "./capsule.ts";
+import { TENANT_HEADER, installBugfork, type BugforkSettings } from "./bugfork.ts";
 import type { Db } from "./db.ts";
 import { logMailer, recordingMailer, type Mailer } from "./mailer.ts";
 import { replayRoutes } from "./replay.ts";
@@ -18,7 +18,7 @@ export interface AppOptions {
   /** Set to run in replay mode. */
   replay?: { token: string };
   /** Production capture. Ignored in replay mode. */
-  capsule?: CapsuleSettings;
+  bugfork?: BugforkSettings;
   mailer?: Mailer;
 }
 
@@ -26,12 +26,12 @@ export interface AppOptions {
  * Auth is deliberately trivial for the demo: the `x-tenant-id` header names the tenant
  * and is trusted as is. Do not copy this into a real application.
  */
-export function createApp({ db, replay, capsule, mailer }: AppOptions): Hono {
+export function createApp({ db, replay, bugfork, mailer }: AppOptions): Hono {
   const app = new Hono();
   const prices = new PriceCache();
   const recorder = replay ? recordingMailer() : undefined;
   const outbound = recorder ?? mailer ?? logMailer;
-  const capture = !replay && capsule ? installCapsule(db, capsule) : undefined;
+  const capture = !replay && bugfork ? installBugfork(db, bugfork) : undefined;
 
   const onError: ErrorHandler = (error, c) => {
     if (error instanceof NotFoundError) return c.json({ error: error.message }, 404);

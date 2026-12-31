@@ -1,4 +1,4 @@
-import type { AuditEntry, CapsuleRecord, TimelineStep } from "@capsule/contract";
+import type { AuditEntry, CapsuleRecord, TimelineStep } from "@bugfork/contract";
 
 type Snapshot = { capsules: CapsuleRecord[]; audit: AuditEntry[]; demo: boolean };
 const tabs = { timeline: "Timeline", redaction: "Redaction", bundle: "Bundle", activity: "Forks & audit" };

@@ -1,12 +1,12 @@
 # Ledgerly
 
-Demo SaaS billing app for Repro Capsule. All data is synthetic.
+Demo SaaS billing app for Bugfork. All data is synthetic.
 
 ## Run
 
-    # from capsule/
+    # from the repo root
     npm install
-    CAPSULE_DIR=$PWD/apps/ledgerly/.data/capsules npm start -w ledgerly   # http://localhost:8080
+    BUGFORK_DIR=$PWD/apps/ledgerly/.data/capsules npm start -w ledgerly   # http://localhost:8080
     apps/ledgerly/scripts/trigger-bug.sh http://localhost:8080
 
     # Docker
@@ -35,7 +35,7 @@ Tests: `npm test -w ledgerly`. Check the fix: `apps/ledgerly/scripts/verify-fix.
 |---|---|
 | `PORT` | default 8080 |
 | `DATABASE_URL`, `PGLITE_DIR` | database |
-| `CAPSULE_ENDPOINT`, `CAPSULE_INGEST_SECRET`, `CAPSULE_HMAC_KEY` | send bundles to a service |
-| `CAPSULE_DIR` | write bundles to disk |
+| `BUGFORK_ENDPOINT`, `BUGFORK_INGEST_SECRET`, `BUGFORK_HMAC_KEY` | send bundles to a service |
+| `BUGFORK_DIR` | write bundles to disk |
 | `CAPSULE_MODE=replay`, `CAPSULE_TOKEN`, `CAPSULE_CLOCK` | replay mode |
 | `CAPSULE_COMMIT` | commit reported in bundles and health (default: git HEAD) |

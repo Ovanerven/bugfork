@@ -1,4 +1,4 @@
-import type { RedactionReport, RequestRecord } from "@capsule/contract";
+import type { RedactionReport, RequestRecord } from "@bugfork/contract";
 
 interface Entry {
   request: RequestRecord;

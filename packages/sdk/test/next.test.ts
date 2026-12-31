@@ -42,7 +42,7 @@ it("omits a missing or failed environment provider without losing the capture", 
 });
 
 it("writes only the replay fingerprint and never sends the bundle", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "capsule-next-"));
+  const dir = await mkdtemp(join(tmpdir(), "bugfork-next-"));
   try {
     const file = join(dir, "last-error");
     vi.stubEnv("CAPSULE_MODE", "replay").stubEnv("CAPSULE_ERROR_FILE", file);

@@ -1,4 +1,4 @@
-import type { AuditEntry, CapsuleRecord } from "@capsule/contract";
+import type { AuditEntry, CapsuleRecord } from "@bugfork/contract";
 import { applyPatch, createTwoFilesPatch, parsePatch } from "diff";
 import { posix } from "node:path";
 import { demoCapsule, billingSource, isFixed } from "./demo.js";
@@ -17,7 +17,7 @@ export type Verification = {
   steps: { step: string; ms: number; status?: number; detail?: string }[];
 };
 
-export interface CapsuleBackend {
+export interface BugforkBackend {
   list(): Promise<CapsuleRecord[]>;
   show(id: string): Promise<CapsuleRecord>;
   fork(id: string, purpose: Purpose, by: string): Promise<Machine>;
@@ -39,15 +39,15 @@ function segment(id: string) {
   return encodeURIComponent(id);
 }
 
-export class HttpBackend implements CapsuleBackend {
+export class HttpBackend implements BugforkBackend {
   private base: string;
   private token: string;
 
-  constructor(api = process.env.CAPSULE_API, token = process.env.CAPSULE_TOKEN) {
-    if (!api || !token) throw new Error("Set CAPSULE_API and CAPSULE_TOKEN or use --fake");
+  constructor(api = process.env.BUGFORK_API, token = process.env.BUGFORK_TOKEN) {
+    if (!api || !token) throw new Error("Set BUGFORK_API and BUGFORK_TOKEN or use --fake");
     const url = new URL(api);
     if (!["http:", "https:"].includes(url.protocol) || url.search || url.hash || url.username || url.password)
-      throw new Error("CAPSULE_API must be an HTTP(S) base URL");
+      throw new Error("BUGFORK_API must be an HTTP(S) base URL");
     this.base = url.href.replace(/\/+$/, "");
     this.token = token;
   }
@@ -66,7 +66,7 @@ export class HttpBackend implements CapsuleBackend {
     if (!response.ok) {
       const error = await response.json().catch(() => null) as { error?: unknown } | null;
       const reason = typeof error?.error === "string" ? error.error.slice(0, 300) : response.statusText;
-      throw new Error(`Capsule API ${response.status}: ${reason}`);
+      throw new Error(`Bugfork API ${response.status}: ${reason}`);
     }
     if (method === "DELETE") {
       await response.body?.cancel();
@@ -106,7 +106,7 @@ function appPath(path: string) {
   return resolved;
 }
 
-export class FakeBackend implements CapsuleBackend {
+export class FakeBackend implements BugforkBackend {
   private record = demoCapsule();
   private counter = 0;
   private files = new Map<string, Map<string, string>>();

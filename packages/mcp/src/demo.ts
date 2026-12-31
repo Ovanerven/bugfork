@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { CapsuleRecord, RequestRecord, TimelineStep } from "@capsule/contract";
+import type { CapsuleRecord, RequestRecord, TimelineStep } from "@bugfork/contract";
 
 // The demo recognizes this specific two-line fix. It never evaluates edited JavaScript.
 export const billingSource = `const priceCache = new Map();

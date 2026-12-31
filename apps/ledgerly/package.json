@@ -13,8 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@capsule/contract": "0.1.0",
-    "@capsule/sdk": "0.1.0",
+    "@bugfork/contract": "0.1.0",
+    "@bugfork/sdk": "0.1.0",
     "@electric-sql/pglite": "^0.3.0",
     "@hono/node-server": "^2.2.0",
     "hono": "^4.8.0",

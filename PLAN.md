@@ -1,6 +1,6 @@
-# Repro Capsule: plan
+# Bugfork: plan
 
-Working name: **Repro Capsule** (CLI `capsule`). Rename later if you like.
+Name: **Bugfork** (CLI `bugfork`), called Repro Capsule until 31 Dec 2026. A capsule is one saved failure.
 
 **One line:** When production throws, a drop-in hook saves a small, redacted copy of the state that caused it. Virtax uses that copy to rebuild the app at the same commit, replays the user's steps until the same error happens again, and freezes that moment as a **point**. A developer or a coding agent then gets their own copy of the bug in about 0.1 s. They can reset to the exact failing moment as many times as they want, with no internet access and no secrets.
 
@@ -15,11 +15,11 @@ Hackathon deadline: **2 Jan 2027 23:59 CET**. Our own target is to submit by **2
 | t | Scene | What is on screen |
 |---|---|---|
 | 0–15 | Hook | "Your coding agent can't fix a bug it can't see." A support ticket reads: "Invoice preview crashes for Kobe Coffee, works for everyone else, can't reproduce locally." |
-| 15–40 | Prod error | **Ledgerly** (demo SaaS billing app) runs as "production". A customer changes plan and opens the invoice preview, which returns a 500. The Capsule hook fires and a toast shows `capsule cap_7f3… created`. |
-| 40–60 | Safe by design | The Capsule viewer shows what was kept, hashed or dropped: emails become fake, card fields are removed, secrets are never copied. "No production memory or secrets ever leave prod." |
+| 15–40 | Prod error | **Ledgerly** (demo SaaS billing app) runs as "production". A customer changes plan and opens the invoice preview, which returns a 500. The Bugfork hook fires and a toast shows `capsule cap_7f3… created`. |
+| 40–60 | Safe by design | The Bugfork viewer shows what was kept, hashed or dropped: emails become fake, card fields are removed, secrets are never copied. "No production memory or secrets ever leave prod." |
 | 60–95 | Rebuild + reproduce | Console timeline: build image @ commit `a1b2c3` → boot microVM → seed redacted state → replay 3 requests → **same error fingerprint ✓** → point captured. Real timings come from Virtax. |
 | 95–145 | Agent fixes it | Claude Code (or Codex) uses the Capsule **MCP server** in a fork with egress OFF: `capsule_replay` fails → `capsule_exec` inspects the live stale cache at the exact moment → edits → `capsule_verify` (restart + re-seed + full replay) passes → `capsule_diff`. A first wrong attempt is undone with `capsule_reset` (0.09 s, back to the exact bad moment). We also show `curl example.com` failing from inside the fork. |
-| 145–165 | Human view | The developer runs `capsule open cap_7f3…` and gets their own fork with a shell at the bug. The original point is untouched. |
+| 145–165 | Human view | The developer runs `bugfork open cap_7f3…` and gets their own fork with a shell at the bug. The original point is untouched. |
 | 165–180 | Drop-in | The 3-line install for Express, plus the adapter list: Sentry `beforeSend`, PostHog, Cloudflare Workers, AWS Lambda, OpenTelemetry. Close on "Every bug report becomes a runnable machine." |
 
 **Real use case (beyond the video):** the SDK and adapters are real packages, and the README walks through adding them to your own Node app. Stretch goal: wire one real open-source Node app as a second example.
@@ -56,7 +56,7 @@ Synthetic data only: 6 tenants, made-up names, `@example.com` emails, and test c
 ```
  PRODUCTION (any host: Node server, CF Worker, Lambda)
  ┌──────────────────────────────────────────┐
- │ app + @capsule/sdk                       │
+ │ app + @bugfork/sdk                       │
  │  • trail ring-buffer (last N reqs/session)│
  │  • on error: collect → REDACT → sign     │──── HTTPS POST bundle.json ───┐
  │  • adapters: express, sentry, posthog,   │                               │
@@ -72,7 +72,7 @@ Synthetic data only: 6 tenants, made-up names, `@example.com` emails, and test c
                                                        │ fork on demand  (0.1 s)            │
                                                        └──────┬───────────────┬─────────────┘
                                                               │               │
-                                                capsule MCP server      capsule CLI / console
+                                                Bugfork MCP server      Bugfork CLI / console
                                                 (agent: replay, exec,   (human: open, shell,
                                                  read, write, reset,     timeline, redaction
                                                  diff)                   report)
@@ -128,7 +128,7 @@ The key design choice is that **the agent's brain stays outside the VM and its h
    - **Privacy by design, Art. 25:** deny-by-default redaction.
    - **Security, Art. 32:** pseudonymisation, encryption at rest, signed bundles.
    - Pseudonymised data is **still personal data** (Recital 26). It needs a lawful basis: legitimate interest in fixing faults, stated in the privacy notice. It also needs a DPA if someone else hosts Capsule. Model providers that see code or state are sub-processors; use zero-retention API terms.
-3. **Right to erasure (GDPR Art. 17, CCPA/CPRA):** bundles are indexed by a hashed subject ID. `capsule purge --subject <id>` deletes bundles, points and forks.
+3. **Right to erasure (GDPR Art. 17, CCPA/CPRA):** bundles are indexed by a hashed subject ID. `bugfork purge --subject <id>` deletes bundles, points and forks.
 4. **PCI DSS:** card data must never be stored after authorisation, so we drop it at the SDK, before the network.
 5. **HIPAA and other special-category data:** out of scope. The SDK refuses to collect flagged tables.
 6. **Secrets:** they are never copied. The replay image runs with fake config and turns off outbound integrations. Forks have `egress: false`. The agent's model keys stay on the host.
@@ -140,14 +140,14 @@ The key design choice is that **the agent's brain stays outside the VM and its h
 
 ---
 
-## 5. Repo layout (new public repo `repro-capsule`)
+## 5. Repo layout (new public repo `bugfork`)
 
 ```
-capsule/
+bugfork/
   apps/ledgerly/          demo app: Node 22 + Hono + Postgres, Dockerfile (single image: node + postgres), tests, seed
-  packages/sdk/           @capsule/sdk: core, redaction, trail, bundle, adapters/{express,sentry,posthog,cloudflare,lambda,otel}
-  packages/service/       capsule service + CLI: ingest HTTP, store, virtax orchestration (build→seed→replay→verify→point→fork), TTL, purge, audit
-  packages/mcp/           capsule MCP server: capsule_list, capsule_fork, capsule_replay, capsule_exec, capsule_read, capsule_write, capsule_reset, capsule_diff
+  packages/sdk/           @bugfork/sdk: core, redaction, trail, bundle, adapters/{express,sentry,posthog,cloudflare,lambda,otel}
+  packages/service/       Bugfork service + CLI: ingest HTTP, store, virtax orchestration (build→seed→replay→verify→point→fork), TTL, purge, audit
+  packages/mcp/           Bugfork MCP server: capsule_list, capsule_fork, capsule_replay, capsule_exec, capsule_read, capsule_write, capsule_reset, capsule_diff
   apps/console/           small web UI: capsule list, timeline with real timings, redaction report
   infra/                  virtax single-node cluster.toml for a boxd host, bootstrap scripts
   README.md               what / how to run / what is new during hackathon
@@ -163,7 +163,7 @@ capsule/
 |---|---|---|---|
 | A | `apps/ledgerly` + bug + seed + replay mode + Dockerfile + tests (bug test fails, fix test passes on fix branch) | Sonnet 5.5 subagent | `docker compose up` locally; scripted 3-request sequence gives the 500; fresh process with same DB does not |
 | B | `packages/sdk` + redaction + 6 adapters + unit tests | **gpt-6.3-astra** (Codex) | Express example produces a valid, signed bundle v1 for the Ledgerly error; redaction tests for every class |
-| C | `packages/service` (orchestration on `virtax` SDK, tested against `virtax/testing`), ingest, TTL, purge, audit, CLI | Sonnet 5.5 subagent | `capsule reproduce bundle.json` passes against the fake control plane; real run deferred to integration |
+| C | `packages/service` (orchestration on `virtax` SDK, tested against `virtax/testing`), ingest, TTL, purge, audit, CLI | Sonnet 5.5 subagent | `bugfork reproduce bundle.json` passes against the fake control plane; real run deferred to integration |
 | D | `packages/mcp` + `apps/console` | **gpt-6.3-astra** (Codex) | MCP works in Claude Code against a fake or local backend; console renders timeline + redaction report |
 | E | Integration on boxd host, recording, README, video script | Opus (me) | End-to-end run on real Virtax with real timings captured |
 

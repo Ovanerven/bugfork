@@ -2,21 +2,21 @@ import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
 import { Hono } from "hono";
 import { expect, it, vi } from "vitest";
-import { verify, type BundleV1 } from "@capsule/sdk";
-import { hono } from "@capsule/sdk/hono";
-import { beforeSend } from "@capsule/sdk/sentry";
-import { wrapCaptureException } from "@capsule/sdk/posthog";
-import { withCapsule as worker } from "@capsule/sdk/cloudflare";
-import { withCapsule as lambda } from "@capsule/sdk/lambda";
-import { CapsuleSpanProcessor } from "@capsule/sdk/otel";
+import { verify, type BundleV1 } from "@bugfork/sdk";
+import { hono } from "@bugfork/sdk/hono";
+import { beforeSend } from "@bugfork/sdk/sentry";
+import { wrapCaptureException } from "@bugfork/sdk/posthog";
+import { withBugfork as worker } from "@bugfork/sdk/cloudflare";
+import { withBugfork as lambda } from "@bugfork/sdk/lambda";
+import { BugforkSpanProcessor } from "@bugfork/sdk/otel";
 import { createDemo } from "../examples/express-basic.ts";
 import { ctx, failure, options, sdk } from "./fixture.ts";
 
 it("Hono records the Ledgerly sequence, leaves JSON readable and excludes failed requests", async () => {
   const app = new Hono();
   const bundles: BundleV1[] = [];
-  const capsule = sdk({ policy: { keep: ["body.plan", "headers.x-tenant-id"] }, onBundle: b => bundles.push(b) });
-  const hooks = hono(capsule, {
+  const bugfork = sdk({ policy: { keep: ["body.plan", "headers.x-tenant-id"] }, onBundle: b => bundles.push(b) });
+  const hooks = hono(bugfork, {
     sessionKey: c => c.req.header("x-tenant-id")!,
     subjectIds: c => [c.req.header("x-tenant-id")!],
   });
@@ -140,7 +140,7 @@ it("Lambda waits for the bundle and preserves the invocation error", async () =>
 
 it("OTel captures only exception spans and flushes before shutdown", async () => {
   const onBundle = vi.fn();
-  const processor = new CapsuleSpanProcessor(sdk({ onBundle }));
+  const processor = new BugforkSpanProcessor(sdk({ onBundle }));
   const span = { spanContext: () => ({ traceId: "trace1" }), events: [{ name: "exception", attributes: {
     "exception.type": failure().name, "exception.message": "negative", "exception.stacktrace": failure().stack,
   } }] };

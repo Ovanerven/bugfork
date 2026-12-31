@@ -21,7 +21,7 @@ Script: `killtest.mjs`. Host firewall: Docker's FORWARD DROP needed the two DOCK
 
 # First real end-to-end run: Umami #4739, 2026-12-30 (same host)
 
-Production: Umami 3.4.1 + our SDK patch (Docker on the host) with `postgres:17.12-trixie`. A synthetic demo user requests pageviews with `timezone=America/Buenos_Aires`, and Umami returns HTTP 500. The SDK posts a signed, redacted bundle to the capsule service. The service rebuilds the bug on Virtax:
+Production: Umami 3.4.1 + our SDK patch (Docker on the host) with `postgres:17.12-trixie`. A synthetic demo user requests pageviews with `timezone=America/Buenos_Aires`, and Umami returns HTTP 500. The SDK posts a signed, redacted bundle to the Bugfork service. The service rebuilds the bug on Virtax:
 
 | step | ms | note |
 |---|---|---|
@@ -73,7 +73,7 @@ So the bug lives in the environment.
 
 The host size alone changes nothing. The capsule VM size is what matters.
 
-**4. Claude Code, live, through the capsule MCP server.** It had only the capsule tools, and the fork has no egress. The prompt said only "charts empty, can't reproduce on dev".
+**4. Claude Code, live, through the Bugfork MCP server.** It had only the capsule tools, and the fork has no egress. The prompt said only "charts empty, can't reproduce on dev".
 - The run took 25 turns, 24 tool calls, 6.6 min and $1.06 of API cost.
 - It worked through show, fork, replay (500), and exec (reading code, `psql` against the live DB, a script that enumerates every timezone name Umami accepts against this Postgres). It then edited, ran a class test (597 accepted, 0 rejected), ran verify (**passed**, 200, 36.8 s) and took the diff.
 - Its diagnosis: Debian 13 moved legacy zone links to `tzdata-legacy`. Umami accepts 113 names that this Postgres rejects, and 18 of them are in Umami's own picker.
@@ -92,6 +92,6 @@ The host size alone changes nothing. The capsule VM size is what matters.
 | verify | 0 |
 | capture | 2 122 |
 
-`capsule serve` now warms the cache at start for the commits in `CAPSULE_PREWARM_COMMITS`, so the first capsule after a reboot is fast too.
+`bugfork serve` now warms the cache at start for the commits in `BUGFORK_PREWARM_COMMITS`, so the first capsule after a reboot is fast too.
 
 A disk copied from an image keeps the image's OCI defaults: a machine booted from the copy ran the entrypoint, and the health check passed.

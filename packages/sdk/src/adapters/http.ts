@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { RequestRecord } from "@capsule/contract";
+import type { RequestRecord } from "@bugfork/contract";
 import type { CaptureContext } from "../types.ts";
 
 export interface HttpOptions<T> {

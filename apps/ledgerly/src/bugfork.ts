@@ -1,15 +1,15 @@
 /**
- * CAPSULE INTEGRATION POINT (production mode only).
+ * BUGFORK INTEGRATION POINT (production mode only).
  *
- * Wires @capsule/sdk into the app: request trail, state providers and redaction policy.
- * Enabled when CAPSULE_ENDPOINT (send bundles to the service) and/or CAPSULE_DIR
+ * Wires @bugfork/sdk into the app: request trail, state providers and redaction policy.
+ * Enabled when BUGFORK_ENDPOINT (send bundles to the service) and/or BUGFORK_DIR
  * (write bundles to disk) is set.
  */
 import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createCapsule, type BundleV1, type Capsule, type CapsuleOptions } from "@capsule/sdk";
-import { hono } from "@capsule/sdk/hono";
+import { createBugfork, type BundleV1, type Bugfork, type BugforkOptions } from "@bugfork/sdk";
+import { hono } from "@bugfork/sdk/hono";
 import { SUBSCRIPTION_COLUMNS, type Subscription } from "./billing/subscriptions.ts";
 import type { Db } from "./db.ts";
 import { APP_ROOT, appCommit } from "./root.ts";
@@ -27,14 +27,14 @@ const KEEP = [
   "error.message",
 ];
 
-export type CapsuleSettings = Pick<CapsuleOptions, "endpoint" | "ingestSecret" | "hmacKey" | "onBundle" | "sample">;
+export type BugforkSettings = Pick<BugforkOptions, "endpoint" | "ingestSecret" | "hmacKey" | "onBundle" | "sample">;
 
-export function capsuleSettingsFromEnv(env: NodeJS.ProcessEnv = process.env): CapsuleSettings | undefined {
-  const { CAPSULE_ENDPOINT: endpoint, CAPSULE_DIR: dir } = env;
+export function bugforkSettingsFromEnv(env: NodeJS.ProcessEnv = process.env): BugforkSettings | undefined {
+  const { BUGFORK_ENDPOINT: endpoint, BUGFORK_DIR: dir } = env;
   if (!endpoint && !dir) return undefined;
-  const { CAPSULE_INGEST_SECRET: ingestSecret, CAPSULE_HMAC_KEY: hmacKey } = env;
+  const { BUGFORK_INGEST_SECRET: ingestSecret, BUGFORK_HMAC_KEY: hmacKey } = env;
   if (endpoint && (!ingestSecret || !hmacKey)) {
-    throw new Error("CAPSULE_ENDPOINT requires CAPSULE_INGEST_SECRET and CAPSULE_HMAC_KEY");
+    throw new Error("BUGFORK_ENDPOINT requires BUGFORK_INGEST_SECRET and BUGFORK_HMAC_KEY");
   }
   return {
     endpoint: endpoint ?? "",
@@ -50,19 +50,19 @@ export function capsuleSettingsFromEnv(env: NodeJS.ProcessEnv = process.env): Ca
   };
 }
 
-export function installCapsule(db: Db, settings: CapsuleSettings) {
-  const sdk = createCapsule({
+export function installBugfork(db: Db, settings: BugforkSettings) {
+  const sdk = createBugfork({
     ...settings,
     app: { name: "ledgerly", commit: appCommit(), runtime: "node22" },
     appRoot: APP_ROOT,
     policy: { keep: KEEP },
-    onError: (error) => console.error("[capsule]", error),
+    onError: (error) => console.error("[bugfork]", error),
   });
 
   // The bundle state has to be what it was BEFORE the trail ran, because replay runs the
   // trail again. So remember which of the last 20 requests per tenant changed the plan.
   const planChanges = new Map<string, boolean[]>();
-  const capsule: Capsule = {
+  const bugfork: Bugfork = {
     ...sdk,
     recordRequest(sessionKey, request) {
       const history = planChanges.get(sessionKey) ?? [];
@@ -72,7 +72,7 @@ export function installCapsule(db: Db, settings: CapsuleSettings) {
     },
   };
 
-  capsule.state("billing", async ({ sessionKey: tenantId }) => {
+  bugfork.state("billing", async ({ sessionKey: tenantId }) => {
     const rows = async (sql: string, params: unknown[] = [tenantId]) => (await db.query(sql, params)).rows;
     const tenants = await rows("SELECT * FROM tenants WHERE id = $1");
     const currency = (tenants[0] as { currency?: string } | undefined)?.currency;
@@ -85,7 +85,7 @@ export function installCapsule(db: Db, settings: CapsuleSettings) {
     };
   });
 
-  return hono(capsule, {
+  return hono(bugfork, {
     sessionKey: (c) => c.req.header(TENANT_HEADER) ?? "",
     subjectIds: (c) => [c.req.header(TENANT_HEADER) ?? "anonymous"],
     onError: (error, c, bundle) => c.json({ error: error.name, capsuleId: bundle.id }, 500),

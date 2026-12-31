@@ -1,5 +1,5 @@
 {
-  "name": "@capsule/console",
+  "name": "@bugfork/console",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,10 +10,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@capsule/mcp": "file:../../packages/mcp"
+    "@bugfork/mcp": "file:../../packages/mcp"
   },
   "devDependencies": {
-    "@capsule/contract": "file:../../packages/contract",
+    "@bugfork/contract": "file:../../packages/contract",
     "@types/node": "^22.19.0",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"

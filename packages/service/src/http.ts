@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { CapsuleService, ServiceError } from "./service.ts";
+import { BugforkService, ServiceError } from "./service.ts";
 import { Gone } from "./store.ts";
 import { failureClass } from "./vm.ts";
 
@@ -32,9 +32,9 @@ function text(value: unknown, name: string): string {
 
 type Handler = (parts: string[], request: IncomingMessage, url: URL, actor: string | undefined) => unknown;
 
-export function createApp(service: CapsuleService): Server {
+export function createApp(service: BugforkService): Server {
   const { config } = service;
-  if (!config.apiToken) throw new Error("CAPSULE_TOKEN is not set: the API would be open");
+  if (!config.apiToken) throw new Error("BUGFORK_TOKEN is not set: the API would be open");
   const token = digest(`Bearer ${config.apiToken}`);
   const seen = (actor: string | undefined, detail: string, capsuleId?: string) =>
     service.store.audit({ actor: actor ?? "api", action: "open", detail, ...(capsuleId ? { capsuleId } : {}) });

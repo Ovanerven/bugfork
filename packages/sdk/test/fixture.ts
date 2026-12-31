@@ -1,13 +1,13 @@
-import { createCapsule, type CapsuleOptions, type RequestRecord } from "../src/index.ts";
+import { createBugfork, type BugforkOptions, type RequestRecord } from "../src/index.ts";
 
-export const options: CapsuleOptions = {
+export const options: BugforkOptions = {
   app: { name: "ledgerly", commit: "a1b2c3", runtime: "node22" },
   endpoint: "https://ingest.invalid/capsules",
   ingestSecret: "test-ingest", hmacKey: "test-subject", appRoot: "/demo",
 };
 
-export function sdk(overrides: Partial<CapsuleOptions> = {}) {
-  return createCapsule({ ...options, sample: 0, ...overrides });
+export function sdk(overrides: Partial<BugforkOptions> = {}) {
+  return createBugfork({ ...options, sample: 0, ...overrides });
 }
 
 export function record(path = "/api/invoice/preview"): RequestRecord {

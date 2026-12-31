@@ -5,28 +5,28 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { HttpBackend } from "@capsule/mcp/backend";
-import { sign } from "@capsule/sdk";
+import { HttpBackend } from "@bugfork/mcp/backend";
+import { sign } from "@bugfork/sdk";
 import { consoleServer } from "../apps/console/dist/server.js";
 
 const bundle = JSON.parse(await readFile("packages/service/fixtures/umami-bundle.json", "utf8"));
 const key = randomBytes(32).toString("hex");
 bundle.signature = sign(bundle, key); // Only this run can ingest. Leave the fixture intact.
 const host = "127.0.0.1";
-const apiPort = Number(process.env.CAPSULE_PORT || 8787);
+const apiPort = Number(process.env.BUGFORK_PORT || 8787);
 const api = `http://${host}:${apiPort}`;
 const port = Number(process.env.PORT || 4310);
 const token = "local-synthetic-demo"; // Public marker for this loopback-only fake backend.
 const backend = new HttpBackend(api, token);
 const ui = consoleServer(backend, true);
-const dir = await mkdtemp(join(tmpdir(), "repro-capsule-"));
-const service = fork("packages/service/bin/capsule.js", ["serve", "--fake"], {
+const dir = await mkdtemp(join(tmpdir(), "bugfork-"));
+const service = fork("packages/service/bin/bugfork.js", ["serve", "--fake"], {
   execArgv: [],
   env: {
     PATH: process.env.PATH,
-    CAPSULE_HOST: host, CAPSULE_PORT: String(apiPort),
-    CAPSULE_DATA_DIR: dir, CAPSULE_APP_IMAGE: "registry.invalid/umami:3.4.1",
-    CAPSULE_INGEST_SECRET: key, CAPSULE_TOKEN: token,
+    BUGFORK_HOST: host, BUGFORK_PORT: String(apiPort),
+    BUGFORK_DATA_DIR: dir, BUGFORK_APP_IMAGE: "registry.invalid/umami:3.4.1",
+    BUGFORK_INGEST_SECRET: key, BUGFORK_TOKEN: token,
   },
 });
 const exited = once(service, "exit");
@@ -57,8 +57,8 @@ Umami #4739 · ${bundle.id} · fake mode, all timings are simulated
 Console  http://${host}:${ui.address().port}
 
 Optional MCP setup (choose one in another terminal)
-claude mcp add capsule-demo -e CAPSULE_API=${api} -e CAPSULE_TOKEN=${token} -- node ${cli}
-codex mcp add capsule-demo --env CAPSULE_API=${api} --env CAPSULE_TOKEN=${token} -- node ${cli}
+claude mcp add bugfork-demo -e BUGFORK_API=${api} -e BUGFORK_TOKEN=${token} -- node ${cli}
+codex mcp add bugfork-demo --env BUGFORK_API=${api} --env BUGFORK_TOKEN=${token} -- node ${cli}
 
 Press Ctrl+C to stop and discard the demo.
 `);
@@ -67,7 +67,7 @@ Press Ctrl+C to stop and discard the demo.
 try {
   await Promise.race([start(), exited]);
   const [code] = await exited;
-  if (code) console.error("Service stopped. If its port is busy, try CAPSULE_PORT=8788 npm run demo.");
+  if (code) console.error("Service stopped. If its port is busy, try BUGFORK_PORT=8788 npm run demo.");
   process.exitCode = code ?? 0;
 } catch (error) {
   if (error.code !== "EADDRINUSE") throw error;

@@ -1,0 +1,121 @@
+# Integrations
+
+## SDK
+
+The SDK is TypeScript source in this npm workspace (`@bugfork/sdk`). It is not on npm. Use Node 22 or later with `tsx` or a TypeScript-aware bundler.
+
+Make one shared instance. Use two separate keys: one to sign bundles, one to make pseudonyms. Keep both outside replay images.
+
+```ts
+// bugfork.ts
+import { createBugfork } from "@bugfork/sdk";
+
+export const bugfork = createBugfork({
+  app: { name: "charts", commit: process.env.APP_COMMIT!, runtime: "node22" },
+  endpoint: process.env.BUGFORK_ENDPOINT!, // full URL that ends in /api/ingest
+  ingestSecret: process.env.BUGFORK_INGEST_SECRET!,
+  hmacKey: process.env.BUGFORK_HMAC_KEY!,
+  policy: { keep: ["query.timezone", "query.startAt", "query.endAt", "query.unit"] },
+});
+bugfork.environment(() => ({
+  services: [{ name: "postgres", image: process.env.POSTGRES_IMAGE! }],
+}));
+```
+
+Register scoped row providers with `bugfork.state()`. Your replay image must supply the health, seed and fingerprint hooks. See the [SDK guide](../packages/sdk/README.md), the [replay image contract](../packages/contract/src/index.ts) and the [Umami integration patch](../apps/umami-capsule/patches/bugfork-sdk.patch).
+
+Get session and subject IDs from trusted authentication. Without a `sessionKey` resolver, each request is isolated and the bundle has no request trail.
+
+### Adapters
+
+| Adapter | Import | Status |
+| --- | --- | --- |
+| Next.js | `@bugfork/sdk/next` | Used in the real Umami run on Virtax |
+| Hono | `@bugfork/sdk/hono` | Used by the Ledgerly example, unit tests |
+| Express | `@bugfork/sdk/express` | Runnable example, unit tests |
+| Sentry | `@bugfork/sdk/sentry` | Unit tests only |
+| PostHog | `@bugfork/sdk/posthog` | Unit tests only |
+| Cloudflare Workers | `@bugfork/sdk/cloudflare` | Unit tests only |
+| AWS Lambda | `@bugfork/sdk/lambda` | Unit tests only |
+| OpenTelemetry | `@bugfork/sdk/otel` | Unit tests only |
+
+**Hono.** Install after authentication and before the routes.
+
+```ts
+import { hono } from "@bugfork/sdk/hono";
+const hooks = hono(bugfork, { sessionKey: c => c.get("userId"), subjectIds: c => [c.get("userId")] });
+app.use("/api/*", hooks.middleware).onError(hooks.onError);
+```
+
+**Express.** Install after authentication and `express.json()`, before your final error handler. To run a synthetic example, use `npm run example -w @bugfork/sdk`.
+
+```ts
+import { express } from "@bugfork/sdk/express";
+const hooks = express(bugfork, { sessionKey: req => req.user.id, subjectIds: req => [req.user.id] });
+app.use(hooks.middleware, routes, hooks.errorMiddleware);
+```
+
+**Next.js.** Use `instrumentation.ts`. Load the adapter only in the Node.js runtime. Next.js gives request metadata, but not the request body.
+
+```ts
+import type { Instrumentation } from "next";
+
+export const onRequestError: Instrumentation.onRequestError = async (error, request) => {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { next } = await import("@bugfork/sdk/next");
+  const { bugfork } = await import("./bugfork");
+  await next(bugfork)(error, request);
+};
+```
+
+**Sentry, PostHog, Cloudflare Workers, AWS Lambda, OpenTelemetry.**
+
+```ts
+import { beforeSend } from "@bugfork/sdk/sentry";
+Sentry.init({ beforeSend: beforeSend(bugfork) });
+
+import { wrapCaptureException } from "@bugfork/sdk/posthog";
+const captureException = wrapCaptureException(bugfork, posthog);
+
+import { withBugfork as worker } from "@bugfork/sdk/cloudflare";
+export default { fetch: worker(bugfork, handleFetch) };
+
+import { withBugfork as lambda } from "@bugfork/sdk/lambda";
+export const handler = lambda(bugfork, handleInvocation);
+
+import { BugforkSpanProcessor } from "@bugfork/sdk/otel";
+const provider = new NodeTracerProvider({ spanProcessors: [new BugforkSpanProcessor(bugfork)] });
+```
+
+Workers need `nodejs_compat`. Sentry, PostHog, Lambda and OpenTelemetry use a synthetic exception trigger by default. To replay the real HTTP request, give a context factory as the last argument.
+
+## MCP server
+
+The MCP server (`@bugfork/mcp`) runs on your machine over stdio. It sends each command to the service, and the service runs the command inside the fork. Build it with `npm run build`.
+
+Set `BUGFORK_API` (the service base URL without `/api`) and `BUGFORK_TOKEN` in the shell that starts the client. Do not put credentials in prompts or config files.
+
+**Claude Code.** Run this command from the repo root. Then start Claude Code in the same shell.
+
+```sh
+claude mcp add bugfork -- node "$PWD/packages/mcp/dist/cli.js"
+```
+
+**Codex.** Add this entry to `~/.codex/config.toml`. Use your absolute path.
+
+```toml
+[mcp_servers.bugfork]
+command = "node"
+args = ["/absolute/path/to/bugfork/packages/mcp/dist/cli.js"]
+env_vars = ["BUGFORK_API", "BUGFORK_TOKEN"]
+```
+
+**Tools.** `capsule_list`, `capsule_show`, `capsule_fork`, `capsule_replay`, `capsule_exec`, `capsule_read`, `capsule_write`, `capsule_apply`, `capsule_verify`, `capsule_reset`, `capsule_diff`, `capsule_close`. Descriptions are in the [MCP README](../packages/mcp/README.md).
+
+- `capsule_reset` keeps your edits by default. Send `keep_changes: false` for a clean fork.
+- Save the `capsule_diff` output before `capsule_close`.
+- With `--fake`, the MCP server uses its own built-in Ledgerly example. It does not connect to the demo service.
+
+Example prompt:
+
+> Use only the capsule tools. Find the Umami bugfork, fork it and replay the failing chart request. Check the live database, fix the cause and test sibling cases. Run capsule_verify, show me the diff and close the fork.

@@ -1,14 +1,15 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import type { CapsuleBackend } from "@capsule/mcp/backend";
+import type { BugforkBackend } from "@bugfork/mcp/backend";
 
 const assets = new Map([
   ["/", ["../public/index.html", "text/html"]],
   ["/style.css", ["../public/style.css", "text/css"]],
+  ["/icon.svg", ["../public/icon.svg", "image/svg+xml"]],
   ["/client.js", ["./client.js", "text/javascript"]],
 ] as const);
 
-export function consoleServer(backend: CapsuleBackend, demo = false) {
+export function consoleServer(backend: BugforkBackend, demo = false) {
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");

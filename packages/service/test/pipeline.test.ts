@@ -79,7 +79,7 @@ describe("reproduce", () => {
   });
 
   it("keeps or stops the source machine when configured", async () => {
-    h = await harness({ env: { CAPSULE_SOURCE_AFTER_CAPTURE: "stop" } });
+    h = await harness({ env: { BUGFORK_SOURCE_AFTER_CAPTURE: "stop" } });
     await h.captured();
     expect(h.machines()).toHaveLength(1);
     expect(h.control.state.machines.get(h.machines()[0]).phase).toBe("PHASE_STOPPED");
@@ -121,12 +121,12 @@ describe("reproduce", () => {
   });
 
   it("uses a configured image reference as it is when it has a tag", async () => {
-    h = await harness({ env: { CAPSULE_APP_IMAGE: "10.0.0.2:5000/ledgerly:demo" } });
+    h = await harness({ env: { BUGFORK_APP_IMAGE: "10.0.0.2:5000/ledgerly:demo" } });
     expect((await h.captured()).timeline[1]!.detail).toBe("10.0.0.2:5000/ledgerly:demo");
   });
 
   it("tags an untagged image with the bundle's commit", async () => {
-    h = await harness({ env: { CAPSULE_APP_IMAGE: "10.0.0.2:5000/ledgerly" } });
+    h = await harness({ env: { BUGFORK_APP_IMAGE: "10.0.0.2:5000/ledgerly" } });
     expect((await h.captured()).timeline[1]!.detail).toBe("10.0.0.2:5000/ledgerly:a1b2c3d");
   });
 });
