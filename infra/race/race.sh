@@ -80,7 +80,9 @@ film() {
 
 judge() {
   local auth="authorization: Bearer $(cat "$race/token")" out=$race/runs/$1 machine
+  mkdir -p "$out"
   for side in without with; do
+    [ -e "$out/$side.patch" ] || { git -C "$race/$side/app" add -A -N && git -C "$race/$side/app" diff >"$out/$side.patch"; } # after film
     machine=$(curl -sf -H "$auth" -H 'content-type: application/json' -d '{"purpose":"agent","by":"judge"}' "$api/api/capsules/$BUGFORK_CAPSULE/forks" | node -pe 'JSON.parse(require("fs").readFileSync(0)).machineId')
     node -e 'process.stdout.write(JSON.stringify({patch:require("fs").readFileSync(process.argv[1],"utf8")}))' "$out/$side.patch" |
       curl -s -H "$auth" -H 'content-type: application/json' -d @- "$api/api/forks/$machine/apply" >"$out/$side.apply"
