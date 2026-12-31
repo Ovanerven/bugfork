@@ -14,6 +14,11 @@ export interface Config {
   /** Size of the replay machine when production's was not recorded. */
   cpus: number;
   memoryGiB: number;
+  /** The developer's environment, for the control run. No image, no run. */
+  devImage?: string;
+  /** Size of the developer's machine where it differs from the matched one. */
+  devCpus?: number;
+  devMemoryMiB?: number;
   /** Limits on a recorded size. */
   maxCpus: number;
   maxMemoryMiB: number;
@@ -74,6 +79,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error("BUGFORK_MIN_MEMORY_MIB and BUGFORK_MAX_MEMORY_MIB must be whole numbers, the minimum not above the maximum");
   }
   const webhook = webhookFrom(env);
+  const devMemoryMiB = env.BUGFORK_DEV_MEMORY_MIB ? number(env, "BUGFORK_DEV_MEMORY_MIB", 0) : undefined;
+  if (devMemoryMiB !== undefined && !Number.isInteger(devMemoryMiB)) throw new Error("BUGFORK_DEV_MEMORY_MIB must be a whole number");
   return {
     ...(webhook ? { webhook } : {}),
     dataDir: resolve(env.BUGFORK_DATA_DIR || ".bugfork-data"),
@@ -86,6 +93,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     replayImages: replayImages(env.BUGFORK_REPLAY_IMAGES),
     cpus: processors(env, "BUGFORK_CPUS", 2),
     memoryGiB: number(env, "BUGFORK_MEMORY_GIB", 2),
+    ...(env.BUGFORK_DEV_IMAGE ? { devImage: env.BUGFORK_DEV_IMAGE } : {}),
+    ...(env.BUGFORK_DEV_CPUS ? { devCpus: processors(env, "BUGFORK_DEV_CPUS", 1) } : {}),
+    ...(devMemoryMiB ? { devMemoryMiB } : {}),
     maxCpus: processors(env, "BUGFORK_MAX_CPUS", 4),
     maxMemoryMiB,
     minMemoryMiB,

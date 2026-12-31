@@ -7,6 +7,8 @@ export interface Stored {
   /** Handles that are not part of the API's record. */
   internal: {
     sourceMachineId?: string;
+    /** Point of the machine after the seed and before the trail, until the control run no longer needs it. */
+    seededPointId?: string;
     /** The token the app in this capsule's machines asks of a seed. Never part of an API answer. */
     replayToken?: string;
     /** The commit of /app when the point was taken. */

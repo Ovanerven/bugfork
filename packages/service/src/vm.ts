@@ -36,7 +36,7 @@ export interface Vm {
   writeFile(machineId: string, path: string, content: string): Promise<void>;
   capture(machineId: string, name: string): Promise<string>;
   /** A running machine that carries on from the point, with its own copies of the disks and network, and egress off. */
-  fork(pointId: string, name: string): Promise<string>;
+  fork(pointId: string, name: string, labels?: Record<string, string>): Promise<string>;
   stop(machineId: string): Promise<void>;
   /** Stops the machine and removes it with its disks and network. What is gone already is fine. */
   remove(machineId: string): Promise<void>;
@@ -149,7 +149,7 @@ class VirtaxVm implements Vm {
   }
 
   // As examples/fork.ts forkAll, but from a point that was taken earlier (so its shape, as in rollback.ts).
-  fork(pointId: string, name: string): Promise<string> {
+  fork(pointId: string, name: string, labels?: Record<string, string>): Promise<string> {
     const { client } = this;
     const { device } = client.machine;
     return this.alone(name, async (network, undo) => {
@@ -171,7 +171,7 @@ class VirtaxVm implements Vm {
           devices.push(device.net({ name: existing.name, network, egress: false }));
         }
       }
-      const machine = await client.machine.create({ name, from: await client.image.point(point, { disk: boot }), devices });
+      const machine = await client.machine.create({ name, ...(labels ? { labels } : {}), from: await client.image.point(point, { disk: boot }), devices });
       undo.push(() => this.removeMachine(machine.id));
       // Side by side: the label adds no time to a reset.
       await Promise.all([this.waitRunning(machine.id), this.label(network, machine.id)]);

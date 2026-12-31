@@ -28,7 +28,8 @@ describe("ingest", () => {
     const again = await h.ingest();
     expect(again.status).toBe(200);
     expect(again.body.status).toBe("captured");
-    expect(h.creates()).toHaveLength(1);
+    // The source and the control run without the earlier requests: the repeat made nothing.
+    expect(h.creates()).toHaveLength(2);
   });
 });
 
@@ -36,7 +37,7 @@ describe("reproduce", () => {
   it("seeds, replays in order, verifies and captures a point", async () => {
     h = await harness();
     const record = await h.captured();
-    expect(record.timeline.map((s) => s.step)).toEqual(["ingest", "image", "boot", "seed", "replay", "verify", "capture"]);
+    expect(record.timeline.map((s) => s.step)).toEqual(["ingest", "image", "boot", "seed", "control", "replay", "verify", "capture", "control"]);
     expect(record.timeline.every((s) => s.ok && s.ms >= 0 && Number.isInteger(s.ms))).toBe(true);
     expect(record.reproducedFingerprint).toBe(fixture().error.fingerprint);
     expect(h.points()).toEqual([record.pointId]);
@@ -45,8 +46,10 @@ describe("reproduce", () => {
     expect(h.machines()).toEqual([]);
     expect(h.disks()).toBe(1);
 
-    expect(h.seen.map((s) => s.request.role)).toEqual(["health", "seed", "trail", "trail", "trigger"]);
-    expect(h.seen.map((s) => new URL(s.request.url).pathname)).toEqual([
+    expect(h.seen.map((s) => s.request.role)).toEqual(["health", "seed", "trail", "trail", "trigger", "trigger"]);
+    // The last one is the control run without the earlier requests, on another machine.
+    expect(h.seen[5]!.machine).not.toBe(h.seen[0]!.machine);
+    expect(h.seen.slice(0, 5).map((s) => new URL(s.request.url).pathname)).toEqual([
       "/__capsule/health", "/__capsule/seed", "/api/invoice/preview", "/api/subscription/plan", "/api/invoice/preview",
     ]);
     expect(h.seen[3]!.request).toMatchObject({ method: "POST", body: '{"plan":"starter"}' });

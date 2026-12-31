@@ -45,6 +45,30 @@ The replay VM is chosen from `environment` in the bundle. The record's `matched`
 
 `BUGFORK_PREWARM_COMMITS` (comma-separated) makes `serve` import every configured image for those commits at startup.
 
+## What the failure needs
+
+After a capsule is captured, up to two control runs look for the same error again, side by side and with egress off. They run in the background: the capsule can be forked at once, and their outcome never changes its status. One capsule's controls run at a time.
+
+| Control | What it runs | Runs when |
+| --- | --- | --- |
+| `dev-environment` | the developer's image: seed, trail, trigger | `BUGFORK_DEV_IMAGE` is set, and its image or size differs from `matched` |
+| `no-history` | a fork of the seeded machine: the trigger only | the bundle has a trail |
+
+| Variable | Default | |
+| --- | --- | --- |
+| `BUGFORK_DEV_IMAGE` | none | the developer's environment; without a tag or digest it gets `:<bundle.app.commit>` |
+| `BUGFORK_DEV_CPUS`, `BUGFORK_DEV_MEMORY_MIB` | the matched size | size of the developer's machine; set them when the cause is the size |
+
+`needs.verdict` comes from the controls that finished. A control shows that the failure is absent only when the original fingerprint did not come back and the status is below 500.
+
+1. `environment`: `dev-environment` shows it is absent. This also wins when both do, because that run had the whole history and still worked.
+2. `history`: otherwise, `no-history` shows it is absent.
+3. `not-isolated`: otherwise.
+
+A control that could not finish (no boot, no seed, a timeout) is a failed `control` step in the timeline and counts for nothing. When none finished there is no `needs`.
+
+A bundle with a trail costs one extra capture before the capsule can be forked: the seeded machine, which `no-history` starts from. It is removed after the controls, as are their machines.
+
 ## HTTP API
 
 `POST /api/ingest` is authenticated by `x-capsule-signature`. Everything else needs `Authorization: Bearer $BUGFORK_TOKEN`. `x-capsule-actor` optionally names the caller in the audit log. Errors are `{error}`.

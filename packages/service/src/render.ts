@@ -29,14 +29,38 @@ export function renderStep(step: TimelineStep): string {
   return `${head}\n${(step.ok ? green : red)(bigMs(step.ms))}\n`;
 }
 
+export const NEEDS = {
+  environment: "fails in production's environment, works in the developer's",
+  history: "needs the earlier requests",
+  "not-isolated": "not isolated by these checks",
+};
+
+export function renderNeeds({ needs }: CapsuleRecord): string[] {
+  if (!needs) return ["  needs    unknown: no control run has finished"];
+  return [
+    `  needs    ${bold(NEEDS[needs.verdict])}`,
+    ...needs.controls.map((c) =>
+      `    ${c.name.padEnd(16)} ${c.reproduced ? "same error    " : "not reproduced"}  HTTP ${c.status}  ${String(c.ms).padStart(7)} ms  ${dim(c.detail ?? "")}`),
+  ];
+}
+
 export function renderRecord(record: CapsuleRecord): string {
-  const { bundle } = record;
+  const { bundle, matched, occurrences } = record;
   const lines = [
     `${bold(record.id)}  ${record.status}`,
     `  app      ${bundle.app.name} @ ${bundle.app.commit}`,
     `  error    ${bundle.error.name}${bundle.error.message ? `: ${bundle.error.message}` : ""}`,
     `  trail    ${bundle.trail.length} requests, then ${bundle.trigger.method} ${bundle.trigger.path}`,
     `  redacted kept ${bundle.redaction.kept.length}, pseudonymised ${bundle.redaction.pseudonymised.length}, dropped ${bundle.redaction.dropped.length}`,
+    ...(occurrences ? [`  seen     ${occurrences.count} times, first ${occurrences.firstAt}, last ${occurrences.lastAt}`] : []),
+    ...(matched
+      ? [
+          `  matched  ${matched.image}, ${matched.cpus} CPUs, ${matched.memoryMiB} MiB`,
+          `    services ${matched.services.join(", ") || "-"}`,
+          ...(matched.notes ?? []).map((note) => `    ${note}`),
+        ]
+      : []),
+    ...renderNeeds(record),
     `  point    ${record.pointId ?? "-"}`,
     `  expires  ${record.expiresAt}`,
     "  timeline",

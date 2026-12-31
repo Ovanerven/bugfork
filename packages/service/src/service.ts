@@ -5,6 +5,7 @@ import { REPLAY } from "@bugfork/contract";
 import { verify } from "@bugfork/sdk";
 import { invalidBundle, scrub } from "./bundle.ts";
 import type { Config } from "./config.ts";
+import { Controls } from "./controls.ts";
 import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
 import { matchEnvironment, tagged } from "./match.ts";
 import { notify } from "./notify.ts";
@@ -54,9 +55,17 @@ export class BugforkService {
   #jobs = new Map<string, Promise<unknown>>();
   #locks = new Map<string, Promise<unknown>>();
   #cleanups = new Set<Promise<unknown>>();
+  #controls: Controls;
 
   constructor(readonly config: Config, private readonly connectVm: () => Promise<Vm>) {
     this.store = new Store(config.dataDir);
+    this.#controls = new Controls(
+      config,
+      this.store,
+      () => this.vm(),
+      (vm, machineId, bundle) => this.replayAll(vm, machineId, bundle, () => {}),
+      (id, machineId) => this.removeDoomed(id, machineId),
+    );
   }
 
   vm(): Promise<Vm> {
@@ -67,7 +76,7 @@ export class BugforkService {
     return this.#vm;
   }
 
-  /** Waits for background pipelines and removals, then closes the cluster connection. */
+  /** Waits for background pipelines, control runs and removals, then closes the cluster connection. */
   async close(): Promise<void> {
     await this.drain();
     if (this.#vm) await (await this.#vm).close();
@@ -126,13 +135,21 @@ export class BugforkService {
     if (this.#jobs.has(id)) return Promise.reject(new ServiceError(409, "already being reproduced"));
     const job = this.pipeline(id, progress)
       .then((record) => {
-        const hook = this.config.webhook;
-        if (hook && record.pointId) this.background(notify(hook, record));
+        if (record.status === "captured") {
+          // Not awaited, so the capsule is ready now. Registered before the job ends, so drain() sees no gap.
+          this.background(this.#controls.run(id, record.pointId!).then(() => this.tell(id)));
+        }
         return record;
       })
       .finally(() => this.#jobs.delete(id));
     this.#jobs.set(id, job);
     return job;
+  }
+
+  /** The webhook, after the control runs so that it can name the verdict. A capsule that is gone by then is not announced. */
+  private async tell(id: string): Promise<void> {
+    const record = this.store.get(id)?.record;
+    if (this.config.webhook && record?.status === "captured") await notify(this.config.webhook, record);
   }
 
   /**
@@ -192,6 +209,7 @@ export class BugforkService {
     let vm: Vm | undefined;
     let machineId: string | undefined;
     let pointId: string | undefined;
+    let seededPointId: string | undefined;
     let unused: AppImage | undefined;
     try {
       const { image, match } = await this.step(id, "image", "building", progress, async (note) => {
@@ -237,6 +255,19 @@ export class BugforkService {
         const mismatch = health.commit && health.commit !== bundle.app.commit ? `; app says commit ${health.commit}, bundle says ${bundle.app.commit}` : "";
         note(`${rows} rows in ${Object.keys(bundle.state.tables).length} tables${mismatch}`);
       });
+      // Where the "no-history" control starts. This capture makes the capsule forkable later: that is accepted,
+      // because afterwards the state before the trail is gone.
+      if (bundle.trail.length) {
+        await this.step(id, "control", undefined, progress, async (note) => {
+          seededPointId = await vm!.capture(source, `${id}-seeded`);
+          // Also when expired: the step then fails as Gone, and a point that cannot be removed stays known.
+          this.store.update(id, (s) => void (s.internal.seededPointId = seededPointId!), { expired: true });
+          note(`point ${seededPointId} of the seeded machine, for the run without the earlier requests`);
+        }).catch((error) => {
+          // Without this point there is one control less. The failure itself can still be reproduced.
+          if (error instanceof Gone) throw error;
+        });
+      }
       const answer = await this.step(id, "replay", "replaying", progress, async (note) => {
         const seen: string[] = [];
         const got = await this.replayAll(vm!, source, bundle, (_step, _ms, _status, detail) => seen.push(detail));
@@ -254,6 +285,7 @@ export class BugforkService {
       });
       if (!reproduced) {
         await this.discardSource(id, source, "remove");
+        if (seededPointId) await this.#controls.dropPoint(id, seededPointId);
       } else {
         await this.step(id, "capture", undefined, progress, async (note) => {
           // Forks are compared with this commit, so that commits made inside them are part of their diff.
@@ -270,6 +302,7 @@ export class BugforkService {
       }
       return this.require(id).record;
     } catch (error) {
+      if (seededPointId) await this.#controls.dropPoint(id, seededPointId);
       if (unused) await vm!.discardImage(unused).catch((e) => console.error(`capsule ${id}: image disk left: ${brief(e)}`));
       if (error instanceof Gone) {
         // Purged or expired while we worked: nothing made for it may stay.
@@ -595,21 +628,28 @@ export class BugforkService {
   /** Removes every machine and the point of a capsule. Answers what could not be removed; handles that went are forgotten. */
   private async destroy(id: string): Promise<string[]> {
     await this.#jobs.get(id)?.catch(() => {});
+    const controls = this.#controls.running(id);
+    if (controls) {
+      // Their machines go first, so that they fail at the next command and do not run to their end.
+      const machines = this.store.get(id)?.internal.doomed ?? [];
+      await this.vm().then((vm) => Promise.allSettled(machines.map((m) => vm.remove(m)))).catch(() => {});
+      await controls.catch(() => {});
+    }
     const stored = this.store.get(id);
     if (!stored) return [];
     const { record, internal } = stored;
     const machines = [...record.forks.map((f) => f.machineId), ...internal.doomed, ...(internal.sourceMachineId ? [internal.sourceMachineId] : [])];
-    if (!machines.length && !record.pointId) return [];
+    const points = [record.pointId, internal.seededPointId].filter((p) => p !== undefined);
+    if (!machines.length && !points.length) return [];
     const failures: string[] = [];
     const removed = new Set<string>();
-    let pointRemoved = false;
     try {
       const vm = await this.vm();
       for (const machine of machines) {
         await vm.remove(machine).then(() => removed.add(machine), (error) => failures.push(`${machine}: ${brief(error)}`));
       }
-      if (record.pointId) {
-        await vm.removePoint(record.pointId).then(() => (pointRemoved = true), (error) => failures.push(`${record.pointId}: ${brief(error)}`));
+      for (const point of points) {
+        await vm.removePoint(point).then(() => removed.add(point), (error) => failures.push(`${point}: ${brief(error)}`));
       }
     } catch (error) {
       failures.push(brief(error));
@@ -618,7 +658,8 @@ export class BugforkService {
       s.record.forks = s.record.forks.filter((f) => !removed.has(f.machineId));
       s.internal.doomed = s.internal.doomed.filter((m) => !removed.has(m));
       if (s.internal.sourceMachineId && removed.has(s.internal.sourceMachineId)) delete s.internal.sourceMachineId;
-      if (pointRemoved) delete s.record.pointId;
+      if (s.record.pointId && removed.has(s.record.pointId)) delete s.record.pointId;
+      if (s.internal.seededPointId && removed.has(s.internal.seededPointId)) delete s.internal.seededPointId;
     }, { expired: true });
     return failures;
   }
@@ -629,7 +670,7 @@ export class BugforkService {
     const failed: { id: string; error: string }[] = [];
     for (const { record, internal } of this.store.list()) {
       const due = Date.parse(record.expiresAt) <= now;
-      const leftovers = record.pointId || record.forks.length || internal.sourceMachineId || internal.doomed.length;
+      const leftovers = record.pointId || record.forks.length || internal.sourceMachineId || internal.doomed.length || internal.seededPointId;
       if (!due || (record.status === "expired" && !leftovers)) continue;
       await this.exclusive(record.id, async () => {
         // The data goes first, whatever the cluster answers.

@@ -23,6 +23,12 @@ describe("Bugfork CLI", () => {
     for (const step of ["IMAGE", "BOOT", "SEED", "REPLAY", "VERIFY", "CAPTURE"]) expect(run.out).toContain(step);
     expect(run.out).toContain("SAME ERROR REPRODUCED");
     expect(run.out).toContain("███");
+    // The fake app has the bug everywhere, so the control run finds it too.
+    expect(run.out).toContain("not isolated by these checks");
+    expect((await capsule("list", "--fake")).out).toContain("not isolated by these checks");
+    const shown = (await capsule("show", "cap_01JGKOBE0000000000000000AA", "--fake")).out;
+    expect(shown).toContain("matched  registry.invalid/ledgerly:a1b2c3d");
+    expect(shown).toContain("no-history");
     expect(run.code).toBe(0);
     const again = await capsule("reproduce", "fixtures/ledgerly-bundle.json", "--fake");
     expect(again.out).toContain("use --replace");

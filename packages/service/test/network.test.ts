@@ -47,9 +47,10 @@ describe("one network per machine", () => {
     const reset = await h.service.reset(one.machineId);
     await h.service.drain();
 
-    expect(netsAsked()).toHaveLength(4);
-    expect(new Set(netsAsked()).size).toBe(4);
-    expectNoEgress(h, 4);
+    // Source, control run without the earlier requests, two forks and the reset fork.
+    expect(netsAsked()).toHaveLength(5);
+    expect(new Set(netsAsked()).size).toBe(5);
+    expectNoEgress(h, 5);
     // The source, the second fork and the reset fork are left, each the only one its network is labelled for.
     expect(h.networks().map((n) => n.labels["bugfork-machine"]).sort()).toEqual(h.machines().sort());
     expect(h.machines()).toContain(reset.machineId);

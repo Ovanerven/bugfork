@@ -1,7 +1,7 @@
 // Forks and the source machine have no egress and the service does not reach their network, so every
 // request to the app is made by a small program run inside the machine with `exec`.
 import { REPLAY, type BundleV1, type RequestRecord } from "@bugfork/contract";
-import type { Vm } from "./vm.ts";
+import { failureClass, type Vm } from "./vm.ts";
 
 /** Reads one request as JSON on stdin, sends it to the app, writes the answer as JSON. */
 export const GUEST_SCRIPT = `
@@ -64,8 +64,8 @@ export async function waitHealthy(vm: Vm, id: string, port: number, waitSec: num
       if (health?.ok !== true) throw new Error(`health check did not answer ok: ${answer.body.slice(0, 200)}`);
       return health;
     } catch (error) {
-      // The command itself can fail just after boot, before the machine takes commands.
-      if (Date.now() >= deadline) throw error;
+      // The command itself can fail just after boot, before the machine takes commands. A removed machine never will.
+      if (failureClass(error) === "missing" || Date.now() >= deadline) throw error;
       await new Promise((later) => setTimeout(later, 250));
     }
   }

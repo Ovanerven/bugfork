@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { loadConfig, type Config } from "./config.ts";
 import { createApp } from "./http.ts";
 import { prCommand } from "./pull-request.ts";
-import { bigMs, bold, dim, green, red, renderRecord, renderStep } from "./render.ts";
+import { bigMs, bold, dim, green, NEEDS, red, renderNeeds, renderRecord, renderStep } from "./render.ts";
 import { BugforkService, ServiceError } from "./service.ts";
 import { virtaxVm, type Vm } from "./vm.ts";
 
@@ -154,13 +154,18 @@ async function main(argv: string[]): Promise<number> {
         const good = done.status === "captured";
         console.log(good ? green(bold(`SAME ERROR REPRODUCED. Point ${done.pointId}`)) : red(bold(`NOT REPRODUCED (${done.status})`)));
         console.log(`total\n${(good ? green : red)(bigMs(total))}`);
+        if (good) {
+          console.log(dim("… control runs"));
+          await service.drain();
+          console.log(renderNeeds(service.show(record.id)).join("\n"));
+        }
         return good ? 0 : 2;
       }
       case "list": {
         const records = service.list();
         if (values.json) console.log(JSON.stringify(records, null, 2));
         else if (!records.length) console.log("no capsules");
-        else for (const r of records) console.log(`${r.id}  ${r.status.padEnd(14)} ${r.bundle.app.name}@${r.bundle.app.commit}  ${r.bundle.error.name}  forks=${r.forks.length}`);
+        else for (const r of records) console.log(`${r.id}  ${r.status.padEnd(14)} ${r.bundle.app.name}@${r.bundle.app.commit}  ${r.bundle.error.name}  forks=${r.forks.length}${r.occurrences ? `  seen=${r.occurrences.count}` : ""}${r.needs ? `  ${NEEDS[r.needs.verdict]}` : ""}`);
         return 0;
       }
       case "show": {
