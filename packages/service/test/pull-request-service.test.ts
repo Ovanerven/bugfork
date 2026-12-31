@@ -1,6 +1,8 @@
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chooseFork, remoteSource } from "../src/pull-request.ts";
@@ -54,6 +56,36 @@ describe("verified diff", () => {
     expect(changed.status).toBe(409);
     expect(changed.body.error).toContain("changed after verify passed");
     await expect(chooseFork(remoteSource(h.url, TOKEN, "me"), h.service.show(record.id))).rejects.toThrow("changed after verify passed");
+  });
+
+  it("holds what was committed in the fork, staged, edited and added, using real git", async () => {
+    const app = mkdtempSync(join(tmpdir(), "bugfork-app-"));
+    closers.push(() => rmSync(app, { recursive: true, force: true }));
+    const git = (...args: string[]) => execFileSync("git", ["-C", app, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { encoding: "utf8" });
+    const put = (name: string, text: string) => writeFileSync(join(app, name), text);
+    git("init", "-q");
+    for (const name of ["committed", "staged", "edited"]) put(name, "old\n");
+    git("add", ".");
+    git("commit", "-qm", "image");
+    h = await harness({
+      app: {
+        command: ({ command }) => {
+          if (!command[2]?.startsWith("git ")) return { code: 0 };
+          const ran = spawnSync("sh", ["-c", command[2].replaceAll("/app", app)], { encoding: "utf8" });
+          return { output: ran.stdout, code: ran.status ?? 1 };
+        },
+      },
+    });
+    const record = await h.captured();
+    const { machineId } = await h.service.fork(record.id, "agent", "claude");
+    put("committed", "new\n");
+    git("commit", "-qam", "agent");
+    put("staged", "new\n");
+    git("add", "staged");
+    put("edited", "new\n");
+    put("added", "new\n");
+    const { patch } = await h.service.diff(machineId);
+    expect([...patch.matchAll(/^diff --git a\/(\S+)/gm)].map((m) => m[1])).toEqual(["added", "committed", "edited", "staged"]);
   });
 
   it("keeps the status the caller told verify to expect", async () => {

@@ -33,7 +33,7 @@ function needs(record: CapsuleRecord): string {
   if (verdict === "history") return " It needs the earlier requests.";
   if (verdict !== "environment") return "";
   const dev = controls?.find((c) => c.name === "dev-environment");
-  return dev && !dev.reproduced && dev.status < 400
+  return dev && !dev.reproduced && dev.status >= 200 && dev.status < 400
     ? " It fails in production's environment and works in yours."
     : " It fails in production's environment.";
 }

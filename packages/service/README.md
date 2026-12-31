@@ -82,7 +82,7 @@ The token a seed needs is kept beside each record on disk, never in an API answe
 - Files the diff changes that are not in that commit (only in the replay image) are left out and named. `--exclude` leaves out more; `*` stays in one directory, `**` does not.
 - It refuses symlinks, submodules, `.gitattributes`, `.gitmodules` and, without `--allow-ci`, CI files. No git hooks run.
 - `--dry-run` shows the files, title and body, and pushes nothing.
-- Changes an agent committed inside the fork are not part of the diff.
+- The diff holds everything changed since the point was taken, also what an agent committed. Files that `.gitignore` covers are not in it.
 
 ## Webhook
 

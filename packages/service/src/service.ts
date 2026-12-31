@@ -256,6 +256,9 @@ export class BugforkService {
         await this.discardSource(id, source, "remove");
       } else {
         await this.step(id, "capture", undefined, progress, async (note) => {
+          // Forks are compared with this commit, so that commits made inside them are part of their diff.
+          const head = await vm!.exec(source, ["sh", "-c", `git -c safe.directory=${APP_DIR} -C ${APP_DIR} rev-parse HEAD`]).then((ran) => ran.stdout.trim(), () => "");
+          if (/^[0-9a-f]{40,64}$/.test(head)) this.store.update(id, (s) => void (s.internal.baseCommit = head));
           pointId = await vm!.capture(source, id);
           this.store.update(id, (s) => {
             s.record.pointId = pointId!;
@@ -446,7 +449,7 @@ export class BugforkService {
       // What passed before says nothing about what is on disk now.
       this.store.update(record.id, (s) => void delete s.internal.verified?.[machineId]);
       // A diff that cannot be taken only means that no pull request can be made of this run.
-      const current = () => this.patchOf(machineId).catch(() => "");
+      const current = () => this.patchOf(record.id, machineId).catch(() => "");
       const tested = await current();
       try {
         await timed("restart", async () => {
@@ -506,14 +509,14 @@ export class BugforkService {
   async diff(machineId: string, actor?: string): Promise<{ patch: string }> {
     const { record, fork } = this.owner(machineId);
     this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} diff` });
-    return { patch: await this.patchOf(machineId) };
+    return { patch: await this.patchOf(record.id, machineId) };
   }
 
-  /** The changes to /app since its last commit, staged ones and new files too. */
-  private async patchOf(machineId: string): Promise<string> {
+  /** The changes to /app since the point was taken: committed, staged and new files too. */
+  private async patchOf(id: string, machineId: string): Promise<string> {
     const git = `git -c safe.directory=${APP_DIR} -C ${APP_DIR}`;
     // --intent-to-add makes new files part of the diff.
-    const script = `${git} add --intent-to-add . && ${git} diff HEAD --binary --no-renames --no-ext-diff --no-textconv`;
+    const script = `${git} add --intent-to-add . && ${git} diff ${this.require(id).internal.baseCommit ?? "HEAD"} --binary --no-renames --no-ext-diff --no-textconv`;
     const ran = await (await this.vm()).exec(machineId, ["sh", "-c", script]);
     if (ran.code !== 0) throw new ServiceError(502, `git diff failed: ${ran.stderr.slice(0, 300)}`);
     return ran.stdout;
@@ -528,7 +531,7 @@ export class BugforkService {
       this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} verified-diff` });
       const verified = this.require(record.id).internal.verified?.[machineId];
       if (!verified) throw new ServiceError(409, "this fork has not passed verify with changes since its last verify run: run verify");
-      const patch = await this.patchOf(machineId);
+      const patch = await this.patchOf(record.id, machineId);
       if (sha256(patch) !== verified.sha256) throw new ServiceError(409, "the fork changed after verify passed: run verify again");
       return { machineId, patch, verifiedAt: verified.at, status: verified.status, ...(verified.expectStatus ? { expectStatus: verified.expectStatus } : {}) };
     });
