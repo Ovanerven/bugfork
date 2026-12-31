@@ -1,0 +1,161 @@
+url,created,stars,depends_on,error_points_at_cause,one_or_two_containers,cause_by_model
+https://github.com/openclaw/openclaw/issues/96203,2026-06-23,397192,config,yes,False,Managed service launched without heap limit; default V8 old-space exhausted under cron and JSONL state load.
+https://github.com/openclaw/openclaw/issues/231979,2026-12-24,397192,config,partly,True,Trusted-proxy operator without access policy: cron.add refuses to retain authority; fix unverified.
+https://github.com/openclaw/openclaw/issues/215192,2026-12-07,397192,os,partly,False,"Sandbox returns EPERM for group kill(-pgid); stop fails, stopping flag never cleared, health times out."
+https://github.com/openclaw/openclaw/issues/110394,2026-07-18,397192,config,none,False,Saved image path recorded in toolMediaUrls but never queued as reply under message_tool_only delivery.
+https://github.com/openclaw/openclaw/issues/54745,2026-03-25,397191,sequence,partly,False,Gateway restart loses Telegram outbound registration; announces fail until full process restart.
+https://github.com/openclaw/openclaw/issues/201808,2026-11-19,397191,config,partly,True,scopeHash uses locale-dependent localeCompare on extraPaths; CJK terminal locale yields different hash.
+https://github.com/n8n-io/n8n/issues/17522,2025-07-21,216134,runtime,none,False,LangChain dependency version mismatch with AI Agent node v2.2 and model responses; fixed by upgrade.
+https://github.com/n8n-io/n8n/issues/16281,2025-06-12,216134,runtime,partly,True,"Extract From File PDF parsing fails after upgrade; suspected memory exhaustion or malformed PDFs, unconfirmed."
+https://github.com/n8n-io/n8n/issues/26728,2026-03-07,216134,os,none,True,Prebuilt isolated-vm native binary segfaults on ARM64 musl; regression from commit ccb961e.
+https://github.com/n8n-io/n8n/issues/40847,2026-10-11,216134,data,yes,True,Node IDs longer than 36 chars overflow varchar(36) publication trigger status insert.
+https://github.com/langgenius/dify/issues/14690,2025-03-03,164036,data,yes,True,Upgrade migration overflows provider_name varchar(40) with long plugin provider names.
+https://github.com/langgenius/dify/issues/15051,2025-03-06,164036,config,partly,False,"FILES_URL misconfigured; generated file-preview URL lacks http(s) protocol, so SSRF proxy fails."
+https://github.com/langgenius/dify/issues/25496,2025-09-10,164036,data,none,False,Publishing fails for workflows defining environment variables; regression from PR #25281.
+https://github.com/open-webui/open-webui/issues/1960,2024-05-04,162602,data,partly,True,YoutubeLoader requests English transcript; videos lacking English captions fail.
+https://github.com/vercel/next.js/issues/49169,2023-05-03,144206,runtime,partly,True,Custom Node server fails on react-dom server.edge export; Vercel CLI incident and Next upgrade cited.
+https://github.com/vercel/next.js/issues/49387,2023-05-07,144206,runtime,none,True,"revalidatePath matched page path, not specific dynamic URL; fixed in later canary."
+https://github.com/vercel/next.js/issues/47273,2023-03-18,144206,runtime,none,True,Next 13.2.5 canary ignored revalidate and no-store for fetch cache; regression fixed later.
+https://github.com/vercel/next.js/issues/49896,2023-05-17,144206,sequence,partly,True,Uncaught fetch failure in Server Component drops cause; build-time fetch to unbuilt local API.
+https://github.com/vercel/next.js/issues/52962,2023-07-20,144206,config,none,False,"Vercel build pipeline lacks Data Cache connection env vars, so stale cached data is served."
+https://github.com/vercel/next.js/issues/54008,2023-08-14,144206,config,partly,True,Dockerized app-router chunk loading broke behind proxy/ingress; fixed in Next 13.5.4.
+https://github.com/vercel/next.js/issues/45258,2023-01-25,144206,config,partly,True,Standalone output in pnpm monorepo misses traced files; shared-workspace-lockfile setting workaround.
+https://github.com/vercel/next.js/issues/49578,2023-05-10,144206,sequence,none,True,Server Component fetches its own API route during static build when no server is running.
+https://github.com/vercel/next.js/issues/35523,2022-03-22,144206,config,none,False,Sanity useCdn true served cached content to getStaticProps after revalidation.
+https://github.com/vercel/next.js/issues/65814,2024-05-15,144206,config,none,False,"Non-prerendered route handler lacked correct revalidate period on Vercel, returning STALE."
+https://github.com/vercel/next.js/issues/58814,2023-11-23,144206,config,none,False,Form POST without JavaScript returned 405 on Vercel only; root cause not stated.
+https://github.com/vercel/next.js/issues/48704,2023-04-22,144206,config,partly,False,Font file not bundled into Vercel serverless function; ImageResponse reads it from disk.
+https://github.com/vercel/next.js/issues/53171,2023-07-25,144206,config,misleading,True,"HOSTNAME env var in container overrides the hostname server.js binds to, so connections are refused."
+https://github.com/vercel/next.js/issues/52646,2023-07-13,144206,machine,partly,False,"Vercel serverless bundle imported whole icon and lodash libraries, exceeding open-file limit; modular imports fixed it."
+https://github.com/vercel/next.js/issues/98543,2026-09-11,144206,sequence,misleading,True,"Second-batch cached reads race prerender completion under async cache handler get, emitting E1163 warnings."
+https://github.com/vercel/next.js/issues/85172,2025-10-21,144206,runtime,partly,True,Turbopack tree-shaking emitted invalid SSR chunks referencing missing external module paths; fixed in 16.0.3.
+https://github.com/vercel/next.js/issues/54133,2023-08-16,144206,config,none,True,Standalone Next.js server builds redirects from container IP instead of hostname without HOSTNAME set.
+https://github.com/vercel/next.js/issues/75541,2025-01-31,144206,config,yes,True,"Server action IDs change per build without a fixed NEXT_SERVER_ACTIONS_ENCRYPTION_KEY, causing version skew."
+https://github.com/vercel/next.js/issues/70424,2024-09-24,144206,config,partly,False,Sentry instrumentation unsupported with Turbopack breaks SSR module instantiation during HMR.
+https://github.com/vercel/next.js/issues/99861,2026-10-08,144206,sequence,misleading,True,"Custom cacheHandler miss makes server send fallback shell as RSC, dropping slug row."
+https://github.com/paperclipai/paperclip/issues/14384,2026-09-28,125894,data,partly,True,NULL provider_lease_id coerced to empty string in UUID lookup; reaper retries forever.
+https://github.com/paperclipai/paperclip/issues/13725,2026-09-20,125894,sequence,misleading,False,"Anthropic subscription OAuth token copied as frozen value; refresh token discarded, so it expires after about 8 hours."
+https://github.com/immich-app/immich/issues/15686,2025-01-26,124937,data,none,True,"Album whose assets are all trashed returns undefined startDate, breaking the albums page."
+https://github.com/immich-app/immich/issues/25767,2026-01-31,124937,data,none,True,"Uploaded assets in 2.5.x had metadata extraction skipped, dropping tags; re-running extraction fixed them."
+https://github.com/immich-app/immich/issues/3421,2023-07-25,124937,data,none,False,Transcode selected wrong video stream for Pixel motion photos; map flag fixed it.
+https://github.com/immich-app/immich/issues/18305,2025-05-15,124937,data,none,False,Person name search matches only prefixes in one path; filter returns subset; data cause unconfirmed.
+https://github.com/immich-app/immich/issues/19254,2025-06-18,124937,database,none,True,VectorChord 0.4 removed vchordrq.prewarm_dim; Immich migration still sets it and fails.
+https://github.com/immich-app/immich/issues/33888,2026-12-05,124937,database,misleading,True,PG19 enum value order differs; Immich's unsorted comparison yields false schema drift warnings.
+https://github.com/immich-app/immich/issues/19107,2025-06-10,124937,database,misleading,True,VectorChord upgrade requires REINDEX of vector indexes; search fails until reindexed.
+https://github.com/immich-app/immich/issues/10039,2024-06-08,124937,data,none,True,"Remove-offline-files deletes files under once-added, later excluded library paths; permanent delete removes them."
+https://github.com/nodejs/node/issues/63574,2026-05-25,122832,runtime,none,True,"Node 24.16 and 26 Reader wakeup_ keeps Blob stream reference alive, pinning source ArrayBuffers."
+https://github.com/nodejs/node/issues/48444,2023-06-13,122832,os,misleading,True,io_uring enabled in libuv on newer kernels inside Docker causes Text file busy and crashes; UV_USE_IO_URING=0 fixes.
+https://github.com/pingdotgg/t3code/issues/41973,2026-11-24,119247,runtime,none,False,"Antigravity 1.5.16 ignores AGY_ACP_FORCE_FILE_STORAGE, so token storage falls back to shared macOS keychain."
+https://github.com/pingdotgg/t3code/issues/24152,2026-10-23,119247,sequence,partly,False,"Server keeps resuming the first stored Claude session after /clear, ignoring the new session id."
+https://github.com/nexu-io/open-design/issues/4187,2026-06-11,114235,config,partly,True,Auth gate exempts only loopback peers; reverse-proxied requests need Bearer token.
+https://github.com/axios/axios/issues/5298,2022-11-23,109633,runtime,none,True,axios 1.2.0 mishandled gzip-encoded responses in Node; fixed in 1.2.1.
+https://github.com/cheaper-inference/OmniRoute/issues/13935,2026-09-17,98329,config,yes,False,Upstream rejects requests not identifying as OpenCode; placeholder tool names trigger 403 FreeTierError.
+https://github.com/louislam/uptime-kuma/issues/5403,2024-12-04,96132,sequence,none,True,24h heartbeat view truncates to 12h after long uptime; restart resets it; fixed in nightly.
+https://github.com/louislam/uptime-kuma/issues/4315,2024-01-03,96132,database,partly,True,Null or NaN ping inserted into NOT NULL column without default; MariaDB strict mode rejects it.
+https://github.com/louislam/uptime-kuma/issues/6071,2025-08-20,96132,sequence,none,True,Prometheus metric labels not refreshed after monitor hostname edit; old series persist until restart.
+https://github.com/louislam/uptime-kuma/issues/6294,2025-10-31,96132,sequence,none,True,Uptime calculator in-memory state wrong; graph and percentages correct again after restart.
+https://github.com/louislam/uptime-kuma/issues/5780,2025-04-16,96131,data,partly,True,Maintenance row with typo end_date year is invalid; dayjs timezone plugin throws on it.
+https://github.com/louislam/uptime-kuma/issues/5279,2024-10-29,96131,config,none,True,Stale or wrong-owner MariaDB data directory prevented embedded initialization; deleting it fixed startup.
+https://github.com/puppeteer/puppeteer/issues/12257,2024-04-11,96020,runtime,none,True,Chrome 121+ crash from NetworkServiceInProcess2 in Docker; disabling that feature flag avoids it.
+https://github.com/lobehub/lobehub/issues/7518,2025-04-22,87033,runtime,partly,True,"Runtime ICU/tz data lacks newer zone America/Coyhaique, so middleware throws."
+https://github.com/coder/code-server/issues/6064,2023-03-11,80154,config,none,True,Reverse proxy sends comma-separated X-Forwarded-Host; code-server used it verbatim and rejected the host.
+https://github.com/grafana/grafana/issues/127899,2026-07-06,78670,database,partly,True,"Reused DB session inherits alertRule columns; folder query requests nonexistent guid column on Postgres, aborting transaction."
+https://github.com/grafana/grafana/issues/118836,2026-02-24,78670,database,yes,True,"Migration uses MySQL 8 collation utf8mb4_0900_as_cs, unsupported by MariaDB before 11.4.5."
+https://github.com/grafana/grafana/issues/123110,2026-04-21,78670,config,partly,True,Bundled Elasticsearch plugin not found after upgrade; background installer fails offline on read-only bundle path.
+https://github.com/strapi/strapi/issues/13237,2022-05-04,73663,config,partly,True,"DATABASE_CLIENT env var undefined, or production start lacks tsconfig and src; config mismatch."
+https://github.com/strapi/strapi/issues/23070,2025-03-05,73663,data,partly,True,Self-referencing relation (category to category) produced empty update call in Strapi 5.11.0.
+https://github.com/nuxt/nuxt/issues/15362,2022-11-04,61193,config,misleading,False,Project path with spaces or special characters breaks Vite-node module resolution on Windows.
+https://github.com/nuxt/nuxt/issues/31355,2025-03-13,61193,runtime,none,True,Mismatched ohash versions hoisted in dependency tree cause hydration and 404 failures.
+https://github.com/remix-run/react-router/issues/12475,2024-12-05,56677,runtime,misleading,True,"Node 22.12 require(esm) module-sync exports load duplicate react-router instances, breaking data router context."
+https://github.com/FlowiseAI/Flowise/issues/3510,2024-11-14,55637,config,yes,True,"Multer upload directories hard-coded under install path, ignoring storage env vars on read-only filesystem."
+https://github.com/expo/expo/issues/32843,2024-11-13,54369,config,misleading,True,Project path with spaces breaks server-side bundle evaluation; URI-unsafe path characters.
+https://github.com/calcom/cal.diy/issues/2864,2022-05-24,51196,config,none,True,"CalDAV recurring events used container system timezone (UTC) instead of event timezone, so not blocked."
+https://github.com/calcom/cal.diy/issues/6622,2023-01-22,51196,data,partly,False,"Availability calculation fails for some dates, linked to recurring calendar events with cancellations; cause unconfirmed."
+https://github.com/prisma/orm/issues/18510,2023-03-27,47783,os,none,True,Prisma engine binary built for OpenSSL 1.1 crashes on arm64 Linux with OpenSSL 3.
+https://github.com/prisma/orm/issues/27083,2025-05-04,47783,runtime,partly,True,"Prisma query compiler wasm path resolved relative to the app, not the monorepo db package output."
+https://github.com/prisma/orm/issues/27754,2025-07-25,47783,runtime,partly,False,Vercel monorepo build fails to bundle Prisma query compiler wasm; resolved by upgrading Prisma versions.
+https://github.com/prisma/orm/issues/19419,2023-05-24,47783,os,none,True,Prisma musl arm64 engine binary mismatch in Alpine Docker causes socket hang up under concurrent queries.
+https://github.com/prisma/orm/issues/12367,2022-03-15,47783,database,unknown,True,"Prisma raw query results coerced wrongly for bigint, decimal, buffer and other types; tracking epic."
+https://github.com/prisma/orm/issues/13713,2022-06-08,47783,sequence,partly,True,"Queries run after interactive transaction expired, from unawaited or parallel calls under load."
+https://github.com/prisma/orm/issues/19209,2023-05-12,47783,os,partly,False,arm64 query engine OpenSSL build mishandled TLS connections to Aurora; fixed in later engine build.
+https://github.com/prisma/orm/issues/28612,2025-11-21,47783,database,misleading,True,MySQL auth/SSL handshake fails in MariaDB adapter; pool times out without allowPublicKeyRetrieval/ssl.
+https://github.com/prisma/orm/issues/16886,2022-12-18,47783,database,partly,True,Prisma TLS handshake fails against MySQL 8.0.31 on Azure after server upgrade.
+https://github.com/RocketChat/Rocket.Chat/issues/41015,2026-06-19,46940,config,misleading,False,"Apps Deno runtime writes deno.runtime.jsonc into read-only Snap install directory, causing EROFS compile failure."
+https://github.com/payloadcms/payload/issues/13433,2025-08-12,46426,sequence,none,True,Autorun/cron not started unless admin route loaded first; init ordering bug fixed in v3.54.0.
+https://github.com/payloadcms/payload/issues/12397,2025-05-13,46426,database,none,True,"PostgreSQL collation orders mixed-case fractional index keys differently from ASCII, breaking latest-key lookup."
+https://github.com/lfnovo/open-notebook/issues/179,2025-10-20,43467,config,partly,True,"Frontend hardcoded API port 5055, bypassing reverse proxy; fixed by API_URL routing in v1.1.0."
+https://github.com/directus/directus/issues/19642,2023-09-09,39752,data,yes,True,directus_activity.user_agent is varchar(255); TikTok and Instagram webview user agents exceed it.
+https://github.com/directus/directus/issues/10806,2022-01-02,39752,config,none,True,"Default CSP upgrade-insecure-requests forces HTTPS on HTTP-only deployments, blocking assets."
+https://github.com/directus/directus/issues/21710,2024-03-06,39752,database,misleading,True,MySQL/MariaDB schema or collation state breaks directus_extensions migration; partial rerun duplicates column.
+https://github.com/directus/directus/issues/28353,2026-10-09,39752,config,yes,True,"GET with JSON Accept parsed as JSON-RPC body, causing ZodError 500 instead of 405."
+https://github.com/medusajs/medusa/issues/12933,2025-07-13,37977,runtime,partly,True,Unpinned zod resolved to a newer version lacking './v3' export; Medusa depends on zod 3.22.
+https://github.com/fastify/fastify/issues/3994,2022-06-10,37572,sequence,partly,True,"Async handler calls reply.send then returns, causing double send; redirect did not return reply."
+https://github.com/lissy93/web-check/issues/157,2024-07-03,35986,config,none,True,Any request carrying X-Forwarded-Port header causes a 500 error.
+https://github.com/backstage/backstage/issues/11522,2022-05-16,35140,database,misleading,False,Postgres Helm chart upgraded to v11 breaks backend-user authentication; older chart works.
+https://github.com/gethomepage/homepage/issues/2172,2023-10-11,34353,config,yes,True,ConfigMap mounted at /app/config is read-only; app copies custom.css into it at startup.
+https://github.com/gethomepage/homepage/issues/2040,2023-09-21,34353,config,yes,True,"Helm chart mounts ConfigMap over /app/config, so copying custom.css and custom.js fails read-only."
+https://github.com/remix-run/remix/issues/8309,2023-12-16,33530,runtime,yes,True,Production stack-trace source-map lookup hit a missing .map file; fixed in a Remix library release.
+https://github.com/actualbudget/actual/issues/4039,2024-12-25,31149,sequence,misleading,False,Backend returned rate-limit error with status ok and no accounts; frontend sorted undefined list.
+https://github.com/getpaseo/paseo/issues/2362,2026-07-23,29495,runtime,none,False,Outbound relay WebSocket handshake stalls unless ALPN pinned to http/1.1; not reproduced on Linux.
+https://github.com/getpaseo/paseo/issues/6366,2026-10-08,29495,sequence,none,False,Hidden custom message injected from before_agent_start ended Paseo's turn before the model started.
+https://github.com/getpaseo/paseo/issues/4108,2026-08-31,29495,sequence,none,False,Late ACP session/load replay not ingested after restart; turns Paseo never saved are lost.
+https://github.com/getpaseo/paseo/issues/8028,2026-10-27,29495,sequence,misleading,False,Stale steer uuid left in permissionClearingSteerUuids denies all later permission requests until interrupt.
+https://github.com/getpaseo/paseo/issues/7920,2026-10-26,29495,sequence,none,False,"Devin's out-of-band compaction notification ignored, so turn ends early and next prompt aborts compaction."
+https://github.com/nextauthjs/next-auth/issues/10081,2024-02-20,28389,config,misleading,True,"Behind reverse proxy without AUTH_URL or trustHost, Auth.js infers localhost host; fixed by dependency update."
+https://github.com/wg-easy/wg-easy/issues/2261,2025-11-03,27883,os,partly,False,Kernel update left container /proc/sys read-only; wg-quick sysctl write of src_valid_mark fails.
+https://github.com/Automattic/mongoose/issues/15071,2024-12-03,27440,runtime,none,True,Two mongoose versions in node_modules; 8.8.3 childSchemas path access breaks with 8.5.x schemas.
+https://github.com/Automattic/mongoose/issues/11377,2022-02-10,27440,runtime,partly,True,"Node 17.5 added Readable.prototype.map, conflicting with Mongoose QueryCursor map assignment."
+https://github.com/mattermost-community/focalboard/issues/3871,2022-09-19,26590,database,partly,True,Leftover tables from failed migration plus mixed MySQL collations (utf8mb4_0900_ai_ci) broke rerun.
+https://github.com/wwebjs/whatsapp-web.js/issues/1913,2023-01-10,23117,sequence,partly,False,Injected script reads a WhatsApp Web internal property that changed; unguarded access throws.
+https://github.com/sveltejs/kit/issues/11879,2024-02-21,20963,config,none,False,Reroute hook not applied when app split into multiple Vercel functions; request returns 404.
+https://github.com/sveltejs/kit/issues/13888,2025-06-14,20963,runtime,partly,True,Bundling SSR deps (via Sentry/OpenTelemetry require-in-the-middle) left require() in ESM output.
+https://github.com/sveltejs/kit/issues/15783,2026-05-01,20963,config,partly,True,Proxy/CDN converts request to chunked encoding and strips Content-Length; SvelteKit remote form requires it.
+https://github.com/sveltejs/kit/issues/16778,2026-08-13,20963,sequence,partly,True,"pull() does not recheck abort after awaiting generator.next(), so teardown closes controller mid-await."
+https://github.com/sveltejs/kit/issues/15299,2026-02-11,20963,config,partly,False,Suspected proxy/Azure App Service alters request body without updating Content-Length; not reproducible locally.
+https://github.com/audiobookshelf/audiobookshelf/issues/3866,2025-01-20,15532,data,none,True,"Feed generation pulled iTunes metadata absent for private feeds, emitting invalid RSS tags and timestamps."
+https://github.com/audiobookshelf/audiobookshelf/issues/3845,2025-01-16,15532,sequence,none,True,"Race between /api/session/local and /api/me/progress/batch/update, both creating new progress rows."
+https://github.com/vercel/satori/issues/613,2024-05-03,14343,config,misleading,True,Satori's server-side self-fetch of the public image URL fails in production; error text misleading.
+https://github.com/openchamber/openchamber/issues/9381,2026-12-23,14189,os,misleading,True,"node-pty loads a glibc prebuild on musl Alpine, and an unresolved symbol segfaults the server."
+https://github.com/alvinunreal/oh-my-opencode-slim/issues/1589,2026-10-17,10688,os,misleading,True,glibc ast-grep binary gives ENOENT on musl; unbounded retry recursion hangs the server.
+https://github.com/taskforcesh/bullmq/issues/1231,2022-05-05,9720,config,partly,True,BullMQ surfaces ioredis connection-close events as error events; idle disconnects from managed Redis are normal.
+https://github.com/taskforcesh/bullmq/issues/1698,2023-02-18,9720,runtime,yes,True,Child processor used require() to load an ESM processor file from the CJS build.
+https://github.com/taskforcesh/bullmq/issues/2969,2024-12-14,9720,database,partly,False,Upstash's Lua/msgpack engine differs; bullmq moveToFinished lock logic failed there from 5.30.0 changes.
+https://github.com/getsentry/sentry-javascript/issues/15204,2025-01-28,8826,runtime,partly,True,"OpenTelemetry ESM output lacks .js extensions, so Node ESM resolution fails for the execAsync import."
+https://github.com/MeshCentral-org/MeshCentral/issues/7997,2026-07-20,8013,sequence,partly,False,Null relay session dereferenced for stale or fake agent connection state; restart clears it.
+https://github.com/hedgedoc/hedgedoc/issues/6936,2026-11-04,7642,database,misleading,True,"changeColumn without type throws on PostgreSQL, leaving enum behind; later migrations fail per upgrade path."
+https://github.com/GoogleChrome/lighthouse-ci/issues/1016,2024-03-07,7211,database,partly,True,"Sequelize MySQL tables lacked utf8mb4 charset, so 3-byte Unicode in lhr was rejected."
+https://github.com/clusterzx/paperless-ai/issues/1187,2026-12-28,6355,config,none,True,Backup writes to full or read-only folder lack error handling; backup hangs or server stops.
+https://github.com/log4js-node/log4js-node/issues/1413,2024-01-16,5818,runtime,none,True,"Stack-trace regex fails on frames without line numbers from packaged bundles, so log4js emits the error."
+https://github.com/matt1398/claude-devtools/issues/178,2026-04-19,4108,config,yes,True,docker-compose mounts Claude dir read-only; saving claude-devtools-config.json fails with EROFS.
+https://github.com/vuejs/vuefire/issues/1636,2025-08-01,3899,config,partly,False,VueFire auth SSR needs Admin SDK credentials; App Hosting lacks service account key so init fails.
+https://github.com/FortAwesome/react-fontawesome/issues/589,2025-08-22,3740,runtime,yes,True,Node ESM requires type json import attribute for package.json; import fails under newer runtimes.
+https://github.com/ignisda/ryot/issues/718,2024-03-25,3727,data,misleading,True,Import handling bug in the GraphQL backend crashed on this media JSON; socket hang up was the symptom.
+https://github.com/chrisvel/tududi/issues/153,2025-07-14,3646,data,partly,True,"Migrations were not actually running on upgrade, leaving existing SQLite schema missing columns."
+https://github.com/GladysAssistant/Gladys/issues/3144,2026-09-30,3302,data,yes,True,GMT±hhmm TZID passed to dayjs.tz/Intl which rejects it; error not caught per event.
+https://github.com/samanhappy/mcphub/issues/2015,2026-12-25,2983,sequence,none,False,Smart Routing search keeps tool names the upstream server removed or renamed after reconnect.
+https://github.com/samanhappy/mcphub/issues/561,2026-01-12,2983,database,yes,True,"vector(3072) exceeds pgvector ivfflat and hnsw dimension limits, so no index is created."
+https://github.com/codeskyblue/gohttpserver/issues/236,2026-05-14,2842,config,none,True,Plist proxy builds outbound request from attacker-controlled Host header (SSRF).
+https://github.com/vercel/workflow/issues/1416,2026-03-17,2597,config,partly,False,"Postgres world moved to inline QueueExecutor execution, breaking Next.js production queue resolution."
+https://github.com/Yoast/wordpress-seo/issues/21183,2024-02-28,2040,data,none,True,Primary-category watcher deletes _yoast_wpseo_primary_category on client database; root cause unconfirmed.
+https://github.com/derekantrican/GAS-ICS-Sync/issues/315,2023-02-20,1943,data,misleading,False,"Sync tried to update cancelled recurring Google event instances returned by queries, so the update failed."
+https://github.com/icebear0828/codex-proxy/issues/805,2026-09-10,1902,os,partly,True,Native addon cross-compiled with glibc-linked C deps; musl Alpine lacks the ld-linux loader.
+https://github.com/aws-powertools/powertools-lambda-typescript/issues/2851,2024-07-29,1799,config,yes,True,Base image sets TZ=:/etc/localtime; logger does not fall back to UTC for it.
+https://github.com/newrelic/node-newrelic/issues/3202,2025-07-02,1002,sequence,partly,True,"New Relic shim lost async context in pg-cursor row events, leaving a null segment when calling addAttribute."
+https://github.com/nuxt-modules/supabase/issues/8,2022-02-03,939,sequence,none,True,"Nuxt module caches the Supabase client globally, sharing state across SSR requests."
+https://github.com/ahmadrosid/nakama/issues/2956,2026-12-18,901,config,none,True,formatCurrentDate uses host process timezone instead of the user's timezone.
+https://github.com/ahmadrosid/nakama/issues/1485,2026-09-30,901,sequence,none,True,Timezone catalog caches offsets and labels on first request; not recomputed after DST transition in long-lived process.
+https://github.com/opennextjs/opennextjs-netlify/issues/2669,2024-10-15,858,runtime,partly,False,Netlify Next runtime does not merge middleware set-cookie header into cookies read by RSC.
+https://github.com/DataDog/dd-trace-js/issues/3652,2023-09-26,842,sequence,partly,False,Unknown intermittent race: undefined span in dd-trace HTTP client error path on socket close.
+https://github.com/DataDog/dd-trace-js/issues/9891,2026-08-20,842,os,none,True,Profiler native pprof binding on musl creates a V8 handle outside a HandleScope when a worker terminates.
+https://github.com/nextcloud/text/issues/8858,2026-07-12,669,sequence,partly,False,iOS app back arrow skips Text close(); server keeps the file lock indefinitely.
+https://github.com/googleapis/nodejs-firestore/issues/1790,2022-10-22,654,sequence,none,False,Stream resume after UNAVAILABLE re-emits documents already buffered in Node object streams.
+https://github.com/aws-samples/iam-identity-center-team/issues/500,2026-03-13,630,config,yes,False,Lambda roles lack KMS permissions for cross-account customer-managed key encrypting Identity Center.
+https://github.com/Shopify/shopify-app-template-remix/issues/500,2024-01-14,562,runtime,partly,False,Shopify API fetch change with web-streams-polyfill breaks on Vercel; fixed by Vercel adapter.
+https://github.com/b310-digital/teammapper/issues/1611,2026-12-09,545,config,partly,True,pnpm downloads its native binary at every container start; read-only root filesystem blocks it with EROFS.
+https://github.com/semantic-release/github/issues/1093,2025-09-18,545,config,none,False,Plugin passes proxy agent option that Octokit's undici fetch ignores; needs dispatcher.
+https://github.com/runtipi/runtipi-appstore/issues/5401,2024-11-02,510,config,partly,True,Runtipi app compose config gave Planka a database hostname 'base' that does not resolve.
+https://github.com/Priyanshu-byte-coder/devtrack/issues/4225,2026-12-04,481,config,none,True,"setDate(1) uses server-local timezone while display uses UTC, so cutoff can be the previous month."
+https://github.com/Priyanshu-byte-coder/devtrack/issues/5137,2026-12-19,481,data,yes,True,Stored invalid user timezones passed to Intl in three read paths without fallback.
+https://github.com/getindiekit/indiekit/issues/613,2023-07-01,392,database,none,True,MongoDB never configured; code calls posts.insertOne without checking a database exists.
+https://github.com/highcharts/node-export-server/issues/564,2024-08-06,369,config,misleading,True,allowCodeExecution false and missing default resources.json; error message about string 'chart' is unclear.
+https://github.com/fastify/fastify-cookie/issues/362,2026-07-10,303,runtime,unknown,True,"cookie v2 is pure ESM; require() fails on runtimes with require(esm) disabled, such as Vercel or Lambda."
