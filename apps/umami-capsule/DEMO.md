@@ -56,7 +56,8 @@ scripts/trigger.sh prod
 
 | Setting | Value | Why |
 | --- | --- | --- |
-| `BUGFORK_APP_IMAGE` | `<registry>/capsule-umami:3.4.1` | Has a tag, so the commit is not appended |
+| `BUGFORK_REPLAY_IMAGES` | `{"postgres:17.12-trixie":"<registry>/capsule-umami:3.4.1"}` | The bundle records this Postgres image. Without an entry for it, nothing boots |
+| `BUGFORK_DEV_IMAGE` | `<registry>/capsule-umami:3.4.1-bookworm` | The developer's environment, built with `--build-arg DB_BASE=postgres:17.12-bookworm`. The control run answers 200 there, and the verdict is `environment` |
 | `BUGFORK_RESTART_CMD` | `capsule-restart` | The default is Ledgerly's |
 | `BUGFORK_APP_PORT` | `8080` (default) | The shim |
 | `BUGFORK_HEALTH_TIMEOUT_SEC` | `180` | Also the time limit of the restart inside verify. A rebuild took 18 to 31 s locally |

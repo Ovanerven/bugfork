@@ -1,0 +1,169 @@
+{
+  "bug": "aurral",
+  "at": "2026-12-31T15:21:57.535Z",
+  "error": {
+    "name": "RangeError",
+    "message": "[redacted]",
+    "stack": "RangeError\n    at backend/services/wrapped/metrics.ts:calculateWrapped\n    at backend/services/wrapped/topPlays.ts:collectTop\n    at backend/services/wrapped/topPlays.ts:profileTopPlaysOf\n    at backend/services/localPeople.ts:personProfile\n    at backend/routes/people.ts:Object.handler",
+    "fingerprint": "581bd70a1a41882c14806bdb15060ef9aeb450c7"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "aurral:3.4.1-compose",
+      "node": "v26.15.1",
+      "os": "debian 13"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-aurral-prod:f13182c2890a",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 33115,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-aurral-dev:ac51797455e7, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T15:20:49.007Z",
+      "ms": 0,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T15:20:49.010Z",
+      "ms": 15736,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-aurral-prod:f13182c2890a for aurral:3.4.1-compose"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T15:21:04.746Z",
+      "ms": 1871,
+      "ok": true,
+      "detail": "mch_1ac1cbfd7144a1362a0f, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T15:21:06.618Z",
+      "ms": 3795,
+      "ok": true,
+      "detail": "1 rows in 1 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T15:21:10.413Z",
+      "ms": 630,
+      "ok": true,
+      "detail": "GET /api/people/maya 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T15:21:11.043Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint 581bd70a1a41882c14806bdb15060ef9aeb450c7"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T15:21:11.044Z",
+      "ms": 717,
+      "ok": true,
+      "detail": "pnt_8f2c743165a64c061a81"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T15:21:12.008Z",
+      "ms": 33115,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-aurral-dev:ac51797455e7, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T15:21:52.326Z",
+      "ms": 4976,
+      "ok": true,
+      "detail": "fix check in mch_3f0147535b0fe23709cb: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 276,
+    "min": 238,
+    "max": 1051,
+    "values": [
+      1051,
+      275,
+      271,
+      284,
+      276,
+      360,
+      238
+    ]
+  },
+  "reset": {
+    "median": 212,
+    "min": 189,
+    "max": 336,
+    "values": [
+      216,
+      215,
+      194,
+      212,
+      189,
+      211,
+      336
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "upstream.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 4951,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 3153
+        },
+        {
+          "step": "health",
+          "ms": 368
+        },
+        {
+          "step": "seed",
+          "ms": 229
+        },
+        {
+          "step": "trigger",
+          "ms": 675,
+          "status": 200,
+          "detail": "GET /api/people/maya 200"
+        }
+      ]
+    }
+  }
+}

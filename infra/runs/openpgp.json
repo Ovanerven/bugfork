@@ -1,0 +1,168 @@
+{
+  "bug": "openpgp",
+  "at": "2026-12-31T15:20:44.681Z",
+  "error": {
+    "name": "Error",
+    "message": "Error decrypting message: Decryption error",
+    "stack": "Error\n    at packages/openpgp/dist/node/openpgp.js:nodeDecrypt$1\n    at packages/openpgp/dist/node/openpgp.js:PublicKeyEncryptedSessionKeyPacket.decrypt\n    at packages/openpgp/dist/node/openpgp.js:<anonymous>\n    at packages/openpgp/dist/node/openpgp.js:<anonymous>\n    at packages/openpgp/dist/node/openpgp.js:<anonymous>\n    at packages/openpgp/dist/node/openpgp.js:Message.decryptSessionKeys\n    at packages/openpgp/dist/node/openpgp.js:Message.decrypt",
+    "fingerprint": "ee89f5e121cdacd3d080b3d862834fe49f992112"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "node:20.11.1-alpine3.19",
+      "node": "v20.11.1"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-openpgp-prod:c4c45f7961f2",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 8353,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-openpgp-dev:004888a1484e, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T15:20:17.762Z",
+      "ms": 1,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T15:20:17.765Z",
+      "ms": 6251,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-openpgp-prod:c4c45f7961f2 for node:20.11.1-alpine3.19"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T15:20:24.017Z",
+      "ms": 1795,
+      "ok": true,
+      "detail": "mch_ea9ea882c2f1280e0e76, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T15:20:25.813Z",
+      "ms": 1210,
+      "ok": true,
+      "detail": "0 rows in 0 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T15:20:27.023Z",
+      "ms": 272,
+      "ok": true,
+      "detail": "POST /webhooks/orders 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T15:20:27.296Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint ee89f5e121cdacd3d080b3d862834fe49f992112"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T15:20:27.296Z",
+      "ms": 330,
+      "ok": true,
+      "detail": "pnt_5f2a249bdd895bc03c8c"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T15:20:27.837Z",
+      "ms": 8353,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-openpgp-dev:004888a1484e, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T15:20:41.919Z",
+      "ms": 2542,
+      "ok": true,
+      "detail": "fix check in mch_fb0aa3f2385be371dcf2: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 208,
+    "min": 171,
+    "max": 236,
+    "values": [
+      171,
+      173,
+      229,
+      175,
+      236,
+      233,
+      208
+    ]
+  },
+  "reset": {
+    "median": 201,
+    "min": 164,
+    "max": 255,
+    "values": [
+      178,
+      164,
+      197,
+      204,
+      255,
+      209,
+      201
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "upstream.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 2515,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 986
+        },
+        {
+          "step": "health",
+          "ms": 570
+        },
+        {
+          "step": "seed",
+          "ms": 172
+        },
+        {
+          "step": "trigger",
+          "ms": 632,
+          "status": 200,
+          "detail": "POST /webhooks/orders 200"
+        }
+      ]
+    }
+  }
+}

@@ -136,18 +136,28 @@ BUGFORK_CONSOLE_ORIGIN=http://localhost:5173
 ENV
 ```
 
-For Umami, change the image line in `~/bugfork.env` to `BUGFORK_APP_IMAGE=<HOST_IP>:5000/capsule-umami`
-and add the following settings before starting the service.
+For Umami, replace the image line in `~/bugfork.env` with these settings before starting the service. Bundles that
+record a Postgres image need the image map: without an entry for it, nothing boots.
 
 ```ini
+BUGFORK_REPLAY_IMAGES={"postgres:17.12-trixie":"<HOST_IP>:5000/capsule-umami"}
+BUGFORK_DEV_IMAGE=<HOST_IP>:5000/capsule-umami:<commit>-bookworm
 BUGFORK_RESTART_CMD=capsule-restart
 BUGFORK_HEALTH_TIMEOUT_SEC=180
 BUGFORK_PREWARM_COMMITS=559e3c607c23d2c72d9bd4f6481bda428255323c
 ```
 
+- In a file that a shell also reads (`. ~/bugfork.env`), put the JSON in single quotes.
+- `BUGFORK_DEV_IMAGE` is the developer's environment for the control run. Build it with
+  `--build-arg DB_BASE=postgres:17.12-bookworm` and push it as `localhost:5000/capsule-umami:<commit>-bookworm`.
+- The service keeps one unused disk of every configured image, so that the next import is short.
+- Every setting for matching, controls, bursts and the webhook: [packages/service/README.md](../packages/service/README.md).
+
 | Variable | Default | |
 |---|---|---|
-| `BUGFORK_APP_IMAGE` | none | without a tag, `:<bundle.app.commit>` is added |
+| `BUGFORK_REPLAY_IMAGES` | none | JSON from a recorded image to the replay image that stands for it |
+| `BUGFORK_DEV_IMAGE` | none | the developer's environment, for the control run |
+| `BUGFORK_APP_IMAGE` | none | used when no recorded image chooses one; without a tag, `:<bundle.app.commit>` is added |
 | `BUGFORK_INGEST_SECRET` | none | the same value the SDK signs with |
 | `BUGFORK_TOKEN` | none | bearer token for the API; `serve` will not start without it |
 | `BUGFORK_HOST` / `BUGFORK_PORT` | `127.0.0.1` / `8787` | |
@@ -155,7 +165,7 @@ BUGFORK_PREWARM_COMMITS=559e3c607c23d2c72d9bd4f6481bda428255323c
 | `BUGFORK_DATA_DIR` | `./.bugfork-data` | set it, so that the CLI and the service see the same data |
 | `BUGFORK_TTL_DAYS` | `7` | |
 | `BUGFORK_APP_PORT` | `8080` | |
-| `BUGFORK_CPUS` / `BUGFORK_MEMORY_GIB` | `2` / `2` | per machine |
+| `BUGFORK_CPUS` / `BUGFORK_MEMORY_GIB` | `2` / `2` | per machine, when the bundle does not record production's size |
 | `BUGFORK_SOURCE_AFTER_CAPTURE` | `remove` | `remove`, `stop` or `keep` |
 | `BUGFORK_HEALTH_TIMEOUT_SEC` | `60` | |
 | `BUGFORK_SWEEP_SEC` | `60` | TTL sweep interval |
@@ -229,4 +239,14 @@ apps/umami-capsule/scripts/trigger.sh dev
    `POST /api/forks/<machineId>/verify` answers `passed: false, reproduced: true` on an unpatched
    fork, and `passed: true` once the fix is applied.
 4. The app's in-memory state survives: a replay in a fork returns the same fingerprint.
-5. `vx machine list`, `vx disk list`, `vx point list` after `bugfork purge`: nothing of the capsule is left.
+5. `vx machine list`, `vx disk list`, `vx point list`, `vx network list` after `bugfork purge`: nothing of the capsule is
+   left. One disk per configured image stays on purpose.
+
+`live-check.ts` does most of this by itself and also checks isolation, sizes and timings. `image-check.ts` checks the
+kept images, and `live-bug.ts` takes one bug from [apps/bugs](../apps/bugs/README.md) through the whole flow:
+
+```bash
+set -a; . ~/bugfork.env; set +a
+npx tsx infra/live-check.ts <bundle.json>
+BUGFORK_REGISTRY=<HOST_IP>:5000 npx tsx infra/live-bug.ts payload
+```

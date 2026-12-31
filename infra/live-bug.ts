@@ -14,8 +14,8 @@ import { waitHealthy } from "../packages/service/src/guest.ts";
 import { BugforkService } from "../packages/service/src/service.ts";
 import { virtaxVm } from "../packages/service/src/vm.ts";
 
-/** `recorded` is what the bundle says production ran; an operator maps it to the replay image. */
-interface Env { image: string; recorded: string; docker?: string[]; memoryMiB?: number }
+/** `recorded` is what the bundle says production ran; an operator maps it to the replay image. Without it there is one image. */
+interface Env { image: string; recorded?: string; docker?: string[]; memoryMiB?: number }
 const [name, count = "5"] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const keep = process.argv.includes("--keep");
 const dir = new URL(`../apps/bugs/${name}/`, import.meta.url);
@@ -37,7 +37,8 @@ const images = { prod: publish(bug.prod.image), dev: publish(bug.dev.image) };
 const config = {
   ...loadConfig(),
   ...(keep ? {} : { dataDir: mkdtempSync(join(tmpdir(), "bugfork-bug-")) }),
-  replayImages: new Map([[bug.prod.recorded, images.prod], ...(bug.needsVm ? [] : [[bug.dev.recorded, images.dev] as const])]),
+  replayImages: new Map((["prod", "dev"] as const).flatMap((role) => (bug[role].recorded ? [[bug[role].recorded, images[role]] as const] : []))),
+  appImage: images.prod,
   devImage: images.dev,
   ...(bug.dev.memoryMiB ? { devMemoryMiB: bug.dev.memoryMiB, maxMemoryMiB: Math.max(4096, bug.dev.memoryMiB) } : {}),
 };

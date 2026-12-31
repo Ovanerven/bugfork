@@ -1,0 +1,216 @@
+{
+  "bug": "payload",
+  "at": "2026-12-31T15:23:24.305Z",
+  "error": {
+    "name": "Error",
+    "message": "[redacted]",
+    "stack": "Error\n    at packages/payload/dist/config/orderable/fractional-indexing.js:generateKeyBetween\n    at packages/payload/dist/config/orderable/fractional-indexing.js:generateNKeysBetween\n    at packages/payload/dist/config/orderable/index.js:reorderHandler\n    at packages/payload/dist/utilities/handleEndpoints.js:handleEndpoints\n    at server.mjs:Server.<anonymous>",
+    "fingerprint": "cc34d65ce174f309036d7c4f4351a4d6dd112187"
+  },
+  "environment": {
+    "services": [
+      {
+        "name": "postgres",
+        "image": "postgres:17.12-bookworm",
+        "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+        "facts": {
+          "collation": "en_US.utf8",
+          "ctype": "en_US.utf8",
+          "encoding": "UTF8",
+          "timezone": "Etc/UTC"
+        }
+      }
+    ],
+    "app": {
+      "image": "bugfork-payload:3.72.0",
+      "node": "22.24.0",
+      "os": "Debian GNU/Linux 12 (bookworm)"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/bugfork-payload-3.72.0:adb9636dfea8",
+    "services": [
+      "postgres:17.12-bookworm"
+    ],
+    "cpus": 2,
+    "memoryMiB": 1024,
+    "notes": [
+      "The recorded app image bugfork-payload:3.72.0 is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 26475,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/bugfork-payload-3.72.0-dev:57c33e1ea62f, 2 CPUs, 1024 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T15:22:03.646Z",
+      "ms": 1,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T15:22:03.649Z",
+      "ms": 35208,
+      "ok": true,
+      "detail": "<registry>/bugs/bugfork-payload-3.72.0:adb9636dfea8 for postgres:17.12-bookworm"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T15:22:38.858Z",
+      "ms": 1887,
+      "ok": true,
+      "detail": "mch_81bd5969aaf37fefe204, 2 CPU, 1024 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T15:22:40.746Z",
+      "ms": 3565,
+      "ok": true,
+      "detail": "3 rows in 1 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T15:22:44.312Z",
+      "ms": 118,
+      "ok": true,
+      "detail": "POST /api/tasks/1/move 500"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T15:22:44.430Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint cc34d65ce174f309036d7c4f4351a4d6dd112187"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T15:22:44.431Z",
+      "ms": 628,
+      "ok": true,
+      "detail": "pnt_6d80cc12946e1d0ee927"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T15:22:45.311Z",
+      "ms": 26475,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/bugfork-payload-3.72.0-dev:57c33e1ea62f, 2 CPUs, 1024 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T15:23:17.259Z",
+      "ms": 3162,
+      "ok": false,
+      "detail": "fix check in mch_49d57dd1674bfe9d4ec7: failed, HTTP 500, same error"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T15:23:20.752Z",
+      "ms": 3286,
+      "ok": true,
+      "detail": "fix check in mch_e4779ea2872b9e46f34b: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 202,
+    "min": 183,
+    "max": 221,
+    "values": [
+      218,
+      183,
+      204,
+      185,
+      202,
+      194,
+      221
+    ]
+  },
+  "reset": {
+    "median": 231,
+    "min": 175,
+    "max": 255,
+    "values": [
+      244,
+      201,
+      231,
+      175,
+      255,
+      187,
+      251
+    ]
+  },
+  "replayInFork": {
+    "status": 500,
+    "reproduced": true
+  },
+  "fixes": {
+    "upstream.patch": {
+      "passed": false,
+      "status": 500,
+      "ms": 3162,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 2273
+        },
+        {
+          "step": "health",
+          "ms": 108
+        },
+        {
+          "step": "seed",
+          "ms": 153
+        },
+        {
+          "step": "trigger",
+          "ms": 200,
+          "status": 500,
+          "detail": "POST /api/tasks/1/move 500"
+        }
+      ]
+    },
+    "fix.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 3269,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 2435
+        },
+        {
+          "step": "health",
+          "ms": 92
+        },
+        {
+          "step": "seed",
+          "ms": 161
+        },
+        {
+          "step": "trigger",
+          "ms": 117,
+          "status": 200,
+          "detail": "POST /api/tasks/1/move 200"
+        }
+      ]
+    }
+  }
+}

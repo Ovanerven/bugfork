@@ -1,6 +1,29 @@
 # Measured results
 
-All numbers come from individual runs on 30 Dec 2026. Setup: Virtax 0.1.28, nested KVM on a boxd VM, x86-64. The raw log is [infra/killtest/RESULTS.md](../infra/killtest/RESULTS.md). The demo (`npm run demo`) does not use these numbers. Its timings are simulated.
+Setup for everything here: Virtax 0.1.28, nested KVM on one boxd VM (4 vCPU, 16 GiB), x86-64. Tables say when and how often they were measured. The raw log of 30 Dec 2026 is [infra/killtest/RESULTS.md](../infra/killtest/RESULTS.md). More bugs: [BUGS.md](BUGS.md). The demo (`npm run demo`) does not use these numbers. Its timings are simulated.
+
+## Current code: isolation, fork and reset
+
+Measured 31 Dec 2026 with service code 4f05cec, the recorded Umami bundle and a 2 vCPU / 2 GiB capsule VM. Each machine now has its own network, which is made before the machine. Script: [infra/live-check.ts](../infra/live-check.ts).
+
+| | Median | Range | Runs |
+| --- | ---: | ---: | ---: |
+| Fork | 521 ms | 444 to 1,061 ms | 7 |
+| Reset | 418 ms | 266 to 465 ms | 7 |
+
+| Check | Result |
+| --- | --- |
+| Another fork of the same capsule connects to a listener in a fork | Timeout |
+| A source machine connects to it | Timeout |
+| A fork of another capsule connects to it | Timeout |
+| The fork itself connects to it (control) | Connected |
+| A fork connects to 1.1.1.1:443, and to example.com | Timeout, name not found |
+| Fork after the source machine and its network are gone | Same failure |
+| Networks | One per machine, none left after resets and purge |
+| Size | 2 CPUs and 1,969 MiB seen by the guest, for a matched 2 CPUs and 2,048 MiB |
+| What does the bug need? | `environment`: the developer's image answered 200 |
+
+**Image import.** Virtax imports an image again when no disk of it is left. The service therefore keeps one disk of each configured image (since e594a93). Single runs, the Payload image: import 35.2 s without a kept disk and 51 ms with one. The control run on the developer's image went from 26.5 s to 5.6 s. With the 3.7 GB Umami image that control took 128.6 s before and 13.2 s after. Script: [infra/image-check.ts](../infra/image-check.ts).
 
 ## Bug: Umami 3.4.1, issue #4739
 
@@ -12,6 +35,8 @@ Umami 3.4.1 accepts the browser timezone `America/Buenos_Aires`. The Postgres 17
 | Development, Debian 12 | `postgres:17.12-bookworm` | 200 | Not reproduced |
 
 ## Bundle to point
+
+Single runs, 30 Dec 2026.
 
 | Step | First run (ms) | Warm cache (ms) | Note |
 | --- | ---: | ---: | --- |
@@ -26,6 +51,8 @@ Umami 3.4.1 accepts the browser timezone `America/Buenos_Aires`. The Postgres 17
 A cold image import takes about 72 s. This occurs on the first import after the worker starts. Cached imports took 38 to 44 ms. With a warm cache, one capsule went from ingest to point in about 11 s. Set `BUGFORK_PREWARM_COMMITS` to import the image when the service starts.
 
 ## Machine size
+
+Single runs, 30 Dec 2026, before each machine had its own network. The fork and reset times above replace these.
 
 | Capsule VM | boxd host | Verify (includes Next.js rebuild) | Fork | Reset |
 | --- | --- | ---: | ---: | ---: |
@@ -56,7 +83,7 @@ Before the Umami run, a kill test checked the Virtax primitives with `node:22-al
 
 - Replay sends only the trigger request to the running process. It does not load edits.
 - Verify restarts the app with the edited code, seeds again and replays the trail and the trigger.
-- Only the trigger response sets the result. It passes with a 2xx or 3xx response and without the original fingerprint. A 4xx fails, unless you tell verify to expect that status. The runs on this page used an older rule that also passed a 4xx.
+- Only the trigger response sets the result. It passes with a 2xx or 3xx response and without the original fingerprint. A 4xx fails, unless you tell verify to expect that status. The runs of 30 Dec used an older rule that also passed a 4xx.
 - A patch that maps only `America/Buenos_Aires` passed verify. Seven other names still failed on this database. A pass on the reported value does not prove that the class of bug is fixed. Check the response content and run broader tests before you ship.
 
 ## Same bug class in other projects
