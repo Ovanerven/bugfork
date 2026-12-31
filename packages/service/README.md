@@ -21,6 +21,28 @@ bugfork serve | reproduce <bundle.json> [--replace] | list | show <id> | open <i
         fork <id> | reset <machineId> | purge --subject <hashedId> | sweep
 ```
 
+## Environment match
+
+The replay VM is chosen from `environment` in the bundle. The record's `matched` says what it really got, and its `notes` say where that differs from what was recorded.
+
+| Variable | Default | |
+| --- | --- | --- |
+| `BUGFORK_REPLAY_IMAGES` | none | JSON object from a recorded image to a replay image: `{"postgres:17.12-trixie":"10.0.0.2:5000/umami-trixie"}` |
+| `BUGFORK_APP_IMAGE` | none | used only when no recorded image chooses one |
+| `BUGFORK_CPUS`, `BUGFORK_MEMORY_GIB` | `2`, `2` | size when production's was not recorded, used as set |
+| `BUGFORK_MAX_CPUS` | `4` | limit on a recorded CPU count, at most 64 |
+| `BUGFORK_MIN_MEMORY_MIB`, `BUGFORK_MAX_MEMORY_MIB` | `512`, `4096` | limits on recorded memory |
+
+- One replay image holds the app and its services. Every recorded service image must be in the map, and all must lead to the same replay image, or nothing boots. Matching is on the exact string.
+- A recorded app image takes part when it is in the map. When it is not, a note says so.
+- Only images you configured are booted, never a reference from a bundle. A reference without a tag or digest gets `:<bundle.app.commit>`.
+- A fraction of a CPU is rounded up, then CPUs and memory are held within the limits.
+- **Memory:** production's limit was for the app alone, but the replay VM holds the kernel, the app and its services. It boots with the recorded size and no more, so memory is tighter than in production.
+- The architecture is the replay image's. When it differs from the recorded one, a note says so.
+- One service process serves one app: the app port, restart command and image map are per process.
+
+`BUGFORK_PREWARM_COMMITS` (comma-separated) makes `serve` import every configured image for those commits at startup.
+
 ## HTTP API
 
 `POST /api/ingest` is authenticated by `x-capsule-signature`. Everything else needs `Authorization: Bearer $BUGFORK_TOKEN`. `x-capsule-actor` optionally names the caller in the audit log. Errors are `{error}`.

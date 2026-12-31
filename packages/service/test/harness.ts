@@ -16,8 +16,9 @@ export const SECRET = "dev-secret";
 export const TOKEN = "api-token";
 
 export const fixture = (): BundleV1 => JSON.parse(readFileSync(new URL("../fixtures/ledgerly-bundle.json", import.meta.url), "utf8"));
-export const signed = (change: (bundle: BundleV1) => void): BundleV1 => {
-  const bundle = fixture();
+export const umami = (): BundleV1 => JSON.parse(readFileSync(new URL("../fixtures/umami-bundle.json", import.meta.url), "utf8"));
+export const signed = (change: (bundle: BundleV1) => void, from = fixture): BundleV1 => {
+  const bundle = from();
   change(bundle);
   bundle.signature = sign(bundle, SECRET);
   return bundle;
@@ -32,7 +33,8 @@ export interface Options {
 export async function harness(options: Options = {}) {
   const dir = mkdtempSync(join(tmpdir(), "capsule-"));
   const seen: { machine: string; request: GuestRequest }[] = [];
-  const bug = buggyApp(() => fixture().error);
+  // Fails with the error of the ingested bundle whose trigger this is.
+  const bug = buggyApp(({ url }) => service.list().find((r) => r.bundle.trigger.path === new URL(url).pathname)?.bundle.error);
   const app: FakeApp = {
     request(request, machine) {
       seen.push({ machine, request });

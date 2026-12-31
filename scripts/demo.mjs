@@ -25,7 +25,7 @@ const service = fork("packages/service/bin/bugfork.js", ["serve", "--fake"], {
   env: {
     PATH: process.env.PATH,
     BUGFORK_HOST: host, BUGFORK_PORT: String(apiPort),
-    BUGFORK_DATA_DIR: dir, BUGFORK_APP_IMAGE: "registry.invalid/umami:3.4.1",
+    BUGFORK_DATA_DIR: dir, BUGFORK_REPLAY_IMAGES: '{"postgres:17.12-trixie":"registry.invalid/umami:3.4.1"}',
     BUGFORK_INGEST_SECRET: key, BUGFORK_TOKEN: token,
   },
 });

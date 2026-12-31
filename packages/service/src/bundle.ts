@@ -6,6 +6,23 @@ const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v ===
 const request = (v: unknown): v is RequestRecord =>
   object(v) && METHODS.has(v.method as string) && typeof v.path === "string" && v.path.startsWith("/") && object(v.query) && object(v.headers);
 
+const optionalText = (v: unknown) => v === undefined || typeof v === "string";
+const optionalSize = (v: unknown) => v === undefined || (Number.isFinite(v) && (v as number) > 0);
+
+function invalidEnvironment(v: unknown): string | undefined {
+  if (v === undefined) return undefined;
+  if (!object(v)) return "environment must be an object";
+  if (!Array.isArray(v.services) || !v.services.every((s) => object(s) && typeof s.name === "string" && optionalText(s.image))) {
+    return "environment.services must be a list of objects with a string name and an optional string image";
+  }
+  if (v.app !== undefined && !(object(v.app) && optionalText(v.app.image))) return "environment.app must be an object, its image a string";
+  const m = v.machine;
+  if (m !== undefined && !(object(m) && optionalSize(m.cpus) && optionalSize(m.memoryMiB) && [undefined, "x64", "arm64"].includes(m.arch as string))) {
+    return "environment.machine needs positive numbers for cpus and memoryMiB, and x64 or arm64 for arch";
+  }
+  return undefined;
+}
+
 /** What is wrong with the shape of a bundle, or undefined when it can be replayed. */
 export function invalidBundle(v: unknown): string | undefined {
   if (!object(v) || v.version !== 1) return "not a version 1 bundle";
@@ -18,7 +35,7 @@ export function invalidBundle(v: unknown): string | undefined {
   if (!object(v.state) || !object(v.state.tables)) return "state";
   if (!object(v.redaction) || !object(v.trace)) return "redaction/trace";
   if (!Array.isArray(v.subjects) || !v.subjects.every((s) => typeof s === "string")) return "subjects";
-  return undefined;
+  return invalidEnvironment(v.environment);
 }
 
 /** What is left of a record once its data had to go: who, when and which error name, and nothing captured. */
@@ -39,5 +56,6 @@ export function scrub(record: CapsuleRecord, keepSubjects = false): void {
     signature: "",
   };
   record.status = "expired";
+  delete record.matched; // Names the images the bundle recorded.
   record.timeline = record.timeline.map(({ detail: _detail, ...step }) => step);
 }

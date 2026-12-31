@@ -6,6 +6,7 @@ import { verify } from "@bugfork/sdk";
 import { invalidBundle, scrub } from "./bundle.ts";
 import type { Config } from "./config.ts";
 import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
+import { matchEnvironment, tagged } from "./match.ts";
 import { Gone, Store, type Stored } from "./store.ts";
 import type { AppImage, ExecResult, Shell, Vm } from "./vm.ts";
 
@@ -125,11 +126,24 @@ export class BugforkService {
     return job;
   }
 
-  private imageReference(bundle: BundleV1): string {
-    const image = this.config.appImage;
-    if (!image) throw new Error("BUGFORK_APP_IMAGE is not set");
-    const tagged = image.includes("@") || image.slice(image.lastIndexOf("/") + 1).includes(":");
-    return tagged ? image : `${image}:${bundle.app.commit}`;
+  /**
+   * Imports the operator's images for these commits and drops the disks again: the worker keeps the layers, so the
+   * first capsule after a host (re)start does not pay the full import (measured: 72 s cold, 44 ms warm for the
+   * 3.7 GB Umami image). One at a time, because the images are gigabytes.
+   */
+  async prewarm(commits: string[]): Promise<void> {
+    const { appImage, replayImages, registryCredential } = this.config;
+    const operator = [...replayImages.values(), ...(appImage ? [appImage] : [])];
+    for (const reference of new Set(operator.flatMap((image) => commits.map((commit) => tagged(image, commit))))) {
+      const started = Date.now();
+      try {
+        const vm = await this.vm();
+        await vm.discardImage(await vm.image(reference, registryCredential));
+        console.log(`prewarmed ${reference} in ${Date.now() - started} ms`);
+      } catch (error) {
+        console.error(`prewarm ${reference}: ${brief(error)}`);
+      }
+    }
   }
 
   private async step<T>(
@@ -171,11 +185,20 @@ export class BugforkService {
     let pointId: string | undefined;
     let unused: AppImage | undefined;
     try {
-      const image = await this.step(id, "image", "building", progress, async (note) => {
-        const reference = this.imageReference(bundle);
-        note(reference);
+      const { image, match } = await this.step(id, "image", "building", progress, async (note) => {
+        const match = matchEnvironment(bundle, this.config);
+        const app = bundle.environment?.app?.image;
+        const why = match.services.join(", ") || (app && this.config.replayImages.has(app) ? app : "BUGFORK_APP_IMAGE");
+        note(`${match.image} for ${why}`);
         vm = await this.vm();
-        return (unused = await vm.image(reference, this.config.registryCredential));
+        const image = (unused = await vm.image(match.image, this.config.registryCredential));
+        const arch = bundle.environment?.machine?.arch;
+        if (arch) {
+          // The cluster boots the image's architecture: it cannot be chosen here, only compared.
+          const has = (await vm.architecture(image))?.replace("x86-64", "x64");
+          if (has !== arch) (match.notes ??= []).push(has ? `Production ran on ${arch}, this VM runs on ${has}.` : `Production ran on ${arch}. This VM's architecture was not checked.`);
+        }
+        return { image, match };
       });
       // Known only to this machine and this run; never the ingest secret or the API token.
       const token = randomBytes(24).toString("hex");
@@ -183,16 +206,19 @@ export class BugforkService {
         machineId = await vm!.create({
           name: `${id}-source`,
           image,
-          cpus: this.config.cpus,
-          memoryGiB: this.config.memoryGiB,
+          cpus: match.cpus,
+          memoryMiB: match.memoryMiB,
           env: { CAPSULE_MODE: "replay", CAPSULE_TOKEN: token, CAPSULE_CLOCK: bundle.createdAt },
           labels: { capsule: id, role: "source" },
         });
         unused = undefined; // The machine boots from it, and removing the machine removes it.
         this.store.update(id, (s) => void (s.internal.sourceMachineId = machineId!));
         await vm!.waitRunning(machineId);
-        this.store.update(id, (s) => void (s.internal.replayToken = token));
-        note(`${machineId}, egress off`);
+        this.store.update(id, (s) => {
+          s.internal.replayToken = token;
+          s.record.matched = match;
+        });
+        note(`${machineId}, ${match.cpus} CPU, ${match.memoryMiB} MiB, egress off`);
       });
       const source = machineId!;
       await this.step(id, "seed", "seeding", progress, async (note) => {

@@ -5,11 +5,18 @@ export interface Config {
   ttlDays: number;
   ingestSecret?: string;
   apiToken?: string;
-  /** Image reference; the bundle's commit is appended as the tag when it has none. */
+  /** Replay image when no recorded image chooses one; the bundle's commit is appended as the tag when it has none. */
   appImage?: string;
   appPort: number;
+  /** Recorded service or app image to the replay image that stands for it. */
+  replayImages: Map<string, string>;
+  /** Size of the replay machine when production's was not recorded. */
   cpus: number;
   memoryGiB: number;
+  /** Limits on a recorded size. */
+  maxCpus: number;
+  maxMemoryMiB: number;
+  minMemoryMiB: number;
   host: string;
   port: number;
   consoleOrigins: string[];
@@ -31,10 +38,37 @@ function number(env: NodeJS.ProcessEnv, name: string, fallback: number): number 
   return value;
 }
 
+/** The cluster takes whole processors, at most 64. */
+function processors(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
+  const value = number(env, name, fallback);
+  if (!Number.isInteger(value) || value > 64) throw new Error(`${name} must be a whole number from 1 to 64`);
+  return value;
+}
+
+function replayImages(raw: string | undefined): Map<string, string> {
+  if (!raw) return new Map();
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    value = undefined;
+  }
+  const entries = value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : undefined;
+  if (!entries?.every((e): e is [string, string] => !!e[0] && typeof e[1] === "string" && !!e[1])) {
+    throw new Error('BUGFORK_REPLAY_IMAGES must be a JSON object of image references, such as {"postgres:17.12-trixie":"10.0.0.2:5000/umami-trixie"}');
+  }
+  return new Map(entries);
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const after = env.BUGFORK_SOURCE_AFTER_CAPTURE || "remove";
   if (after !== "remove" && after !== "stop" && after !== "keep") {
     throw new Error("BUGFORK_SOURCE_AFTER_CAPTURE must be remove, stop or keep");
+  }
+  const maxMemoryMiB = number(env, "BUGFORK_MAX_MEMORY_MIB", 4096);
+  const minMemoryMiB = number(env, "BUGFORK_MIN_MEMORY_MIB", 512);
+  if (!Number.isInteger(minMemoryMiB) || !Number.isInteger(maxMemoryMiB) || minMemoryMiB > maxMemoryMiB) {
+    throw new Error("BUGFORK_MIN_MEMORY_MIB and BUGFORK_MAX_MEMORY_MIB must be whole numbers, the minimum not above the maximum");
   }
   return {
     dataDir: resolve(env.BUGFORK_DATA_DIR || ".bugfork-data"),
@@ -44,8 +78,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ...(env.BUGFORK_APP_IMAGE ? { appImage: env.BUGFORK_APP_IMAGE } : {}),
     ...(env.BUGFORK_REGISTRY_CREDENTIAL ? { registryCredential: env.BUGFORK_REGISTRY_CREDENTIAL } : {}),
     appPort: number(env, "BUGFORK_APP_PORT", 8080),
-    cpus: number(env, "BUGFORK_CPUS", 2),
+    replayImages: replayImages(env.BUGFORK_REPLAY_IMAGES),
+    cpus: processors(env, "BUGFORK_CPUS", 2),
     memoryGiB: number(env, "BUGFORK_MEMORY_GIB", 2),
+    maxCpus: processors(env, "BUGFORK_MAX_CPUS", 4),
+    maxMemoryMiB,
+    minMemoryMiB,
     host: env.BUGFORK_HOST || "127.0.0.1",
     port: number(env, "BUGFORK_PORT", 8787),
     consoleOrigins: (env.BUGFORK_CONSOLE_ORIGIN || "http://localhost:5173").split(",").map((o) => o.trim().replace(/\/$/, "")),

@@ -1,5 +1,5 @@
 // Every Virtax call the service makes is in this file. Timings and behaviour are tuned here.
-import { connect, GiB, type Client, type Device, type DiskId, type NetworkId, type OciImage, type OciPoint, type Process } from "virtax";
+import { connect, MiB, type Client, type Device, type DiskId, type NetworkId, type OciImage, type OciPoint, type Process } from "virtax";
 
 /** On a machine's network, naming the machine, so that removing the machine finds it again, also on a retry. */
 const MACHINE_LABEL = "bugfork-machine";
@@ -14,7 +14,7 @@ export interface BootOptions {
   name: string;
   image: AppImage;
   cpus: number;
-  memoryGiB: number;
+  memoryMiB: number;
   env: Record<string, string>;
   labels: Record<string, string>;
 }
@@ -24,6 +24,8 @@ export type Shell = Process;
 
 export interface Vm {
   image(reference: string, credential?: string): Promise<AppImage>;
+  /** The architecture a machine from this image has ("x86-64" or "arm64"), when the cluster knows it. */
+  architecture(image: AppImage): Promise<string | undefined>;
   /** Removes the disk of an image no machine was made from. */
   discardImage(image: AppImage): Promise<void>;
   /** Makes a machine with egress off, alone on a new network. Answers once the cluster took it; see {@link Vm.waitRunning}. */
@@ -93,6 +95,10 @@ class VirtaxVm implements Vm {
     });
   }
 
+  async architecture(image: AppImage): Promise<string | undefined> {
+    return (await this.client.disk.get(image.disk)).architecture;
+  }
+
   async discardImage(image: AppImage): Promise<void> {
     await unlessMissing(() => this.client.disk.remove(image.disk));
   }
@@ -103,7 +109,7 @@ class VirtaxVm implements Vm {
         name: o.name,
         labels: o.labels,
         cpus: o.cpus,
-        memory: GiB(o.memoryGiB),
+        memory: MiB(o.memoryMiB),
         from: o.image,
         env: o.env,
         devices: [this.client.machine.device.net({ name: "main", network, egress: false })],

@@ -21,8 +21,8 @@ const USAGE = `bugfork <command>
   sweep                                expire capsules past their TTL
 
 --fake uses a simulated cluster (virtax/testing): nothing is booted.
-Settings (environment): VIRTAX_API, VIRTAX_API_KEY, BUGFORK_APP_IMAGE, BUGFORK_INGEST_SECRET,
-BUGFORK_TOKEN, BUGFORK_DATA_DIR, BUGFORK_TTL_DAYS. All of them: infra/bootstrap-host.md.`;
+Settings (environment): VIRTAX_API, VIRTAX_API_KEY, BUGFORK_APP_IMAGE, BUGFORK_REPLAY_IMAGES,
+BUGFORK_INGEST_SECRET, BUGFORK_TOKEN, BUGFORK_DATA_DIR, BUGFORK_TTL_DAYS. More: infra/bootstrap-host.md.`;
 
 async function serviceFor(config: Config, fake: boolean): Promise<{ service: BugforkService; stop: () => Promise<void> }> {
   if (!fake) {
@@ -105,19 +105,11 @@ async function main(argv: string[]): Promise<number> {
     process.send?.("listening");
     console.log(`Bugfork service on http://${config.host}:${config.port} (data in ${service.config.dataDir})`);
     if (!config.ingestSecret) console.log(red("BUGFORK_INGEST_SECRET is not set: ingest is refused"));
-    if (!service.config.appImage) console.log(red("BUGFORK_APP_IMAGE is not set: reproduce will fail"));
-    // Warm the worker's image cache for the commits production runs, so the first capsule after a host
-    // (re)start does not pay the full image import (measured: 72 s cold, 44 ms warm for the 3.7 GB Umami image).
-    for (const commit of (process.env.BUGFORK_PREWARM_COMMITS ?? "").split(",").map((c) => c.trim()).filter(Boolean)) {
-      const image = service.config.appImage;
-      if (!image || values.fake) break;
-      const started = Date.now();
-      void service.vm()
-        .then((vm) => vm.image(`${image}:${commit}`, service.config.registryCredential))
-        .then((made) => service.vm().then((vm) => vm.discardImage(made)))
-        .then(() => console.log(`prewarmed ${image}:${commit} in ${Date.now() - started} ms`))
-        .catch((error) => console.error(`prewarm ${commit}: ${error.message}`));
+    if (!service.config.appImage && !service.config.replayImages.size) {
+      console.log(red("Neither BUGFORK_APP_IMAGE nor BUGFORK_REPLAY_IMAGES is set: reproduce will fail"));
     }
+    const commits = (process.env.BUGFORK_PREWARM_COMMITS ?? "").split(",").map((c) => c.trim()).filter(Boolean);
+    if (!values.fake) void service.prewarm(commits);
     const sweep = () => void service.sweep().catch((error) => console.error(`sweep: ${error.message}`));
     sweep();
     const timer = setInterval(sweep, config.sweepSec * 1000);

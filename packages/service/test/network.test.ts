@@ -83,7 +83,7 @@ describe("one network per machine", () => {
     h = await harness();
     const vm = await h.service.vm();
     const image = await vm.image("registry.invalid/app:1");
-    await vm.create({ name: "a".repeat(128), image, cpus: 1, memoryGiB: 1, env: {}, labels: {} });
+    await vm.create({ name: "a".repeat(128), image, cpus: 1, memoryMiB: 1024, env: {}, labels: {} });
     expect(h.networks()[0]!.name).toBe(`bugfork-${"a".repeat(120)}`);
   });
 });

@@ -122,11 +122,11 @@ describe("reproduce", () => {
 
   it("uses a configured image reference as it is when it has a tag", async () => {
     h = await harness({ env: { BUGFORK_APP_IMAGE: "10.0.0.2:5000/ledgerly:demo" } });
-    expect((await h.captured()).timeline[1]!.detail).toBe("10.0.0.2:5000/ledgerly:demo");
+    expect((await h.captured()).timeline[1]!.detail).toBe("10.0.0.2:5000/ledgerly:demo for BUGFORK_APP_IMAGE");
   });
 
   it("tags an untagged image with the bundle's commit", async () => {
     h = await harness({ env: { BUGFORK_APP_IMAGE: "10.0.0.2:5000/ledgerly" } });
-    expect((await h.captured()).timeline[1]!.detail).toBe("10.0.0.2:5000/ledgerly:a1b2c3d");
+    expect((await h.captured()).timeline[1]!.detail).toBe("10.0.0.2:5000/ledgerly:a1b2c3d for BUGFORK_APP_IMAGE");
   });
 });
