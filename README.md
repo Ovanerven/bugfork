@@ -2,15 +2,15 @@
 
 <img src="assets/banner.png" alt="Three bug-shaped machines: a saved bug forks into two copies, one still failing and one fixed" width="100%">
 
-Bugfork rebuilds a production error in a Virtax microVM. Your coding agent then forks that microVM, fixes the bug and verifies the fix.
+When a request fails in production, Bugfork captures a small, redacted record of it and reproduces the same error in a Virtax microVM. Your coding agent then forks that VM, fixes the bug and replays the request to check the fix.
 
 ## How it works
 
-1. **A customer gets an error.** The SDK in your app makes a bundle. A bundle is a signed, redacted JSON record of the failure. It contains the failing request, the earlier requests of that session, the related database rows, the commit and the database image.
-2. **A microVM rebuilds the exact state.** The service boots the same build on Virtax with egress off. It seeds the rows and replays the requests. When the error fingerprint matches, it saves a point. A point holds the processes, memory and disks of the microVM at the moment of the error.
-3. **Your coding agent forks it, fixes it and verifies it.** A fork is a new microVM that starts from the point. The agent uses MCP tools to read code, run commands and query the live database in the fork. Verify restarts the app with the edited code and replays the error. Reset makes a new fork from the same point.
+1. **Capture the failure.** The SDK in your app sends a bundle: a signed, redacted JSON record of the failure. It contains the failing request, up to 20 earlier requests from that session, the database rows you select, the commit and the database image. Production is never snapshotted.
+2. **Reproduce it.** Bugfork boots the replay image you built for your app in a Virtax microVM with no network egress. It loads the rows and replays the requests. Only if the same error appears does it save a point: the memory, processes and disks of the microVM right after the error.
+3. **Fix it in a fork.** A fork is a new microVM that starts from the point. Your coding agent uses MCP tools to read code, run commands and query the live database in its fork. Verify restarts the app with the edited code and replays the requests. Reset gives the agent a new fork from the same point.
 
-A capsule is the service record for one bundle: its timeline, its point and its forks. Production is never snapshotted.
+A capsule is the service record for one bundle: its timeline, its point and its forks.
 
 ## Example: Umami issue #4739
 
