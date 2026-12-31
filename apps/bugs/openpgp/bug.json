@@ -1,0 +1,5 @@
+{
+  "status": 500,
+  "prod": { "image": "bugfork-openpgp:prod" },
+  "dev": { "image": "bugfork-openpgp:dev" }
+}
