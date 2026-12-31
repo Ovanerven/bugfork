@@ -3,6 +3,10 @@ import { connect, MiB, type Client, type Device, type DiskId, type NetworkId, ty
 
 /** On a machine's network, naming the machine, so that removing the machine finds it again, also on a retry. */
 const MACHINE_LABEL = "bugfork-machine";
+/** Its value until the machine exists. A process that dies in between leaves a network that says so. */
+const NO_MACHINE = "none-yet";
+/** Longer than any create or fork may take. */
+const STRAY_MS = 30 * 60_000;
 
 export interface ExecResult {
   code: number;
@@ -41,6 +45,8 @@ export interface Vm {
   /** Stops the machine and removes it with its disks and network. What is gone already is fine. */
   remove(machineId: string): Promise<void>;
   removePoint(pointId: string): Promise<void>;
+  /** Removes networks that a dead process made and never gave to a machine. */
+  removeStrayNetworks(now?: number): Promise<void>;
   shell(machineId: string, size: { columns: number; rows: number }): Promise<Shell>;
   close(): Promise<void>;
 }
@@ -74,7 +80,7 @@ class VirtaxVm implements Vm {
   // Machines on one network reach each other whatever their egress rules say, so each machine gets its own. `make`
   // adds to `undo` what it makes; after a failure that is all removed, newest first, and the network last.
   private async alone(name: string, make: (network: NetworkId, undo: (() => Promise<unknown>)[]) => Promise<string>): Promise<string> {
-    const network = (await this.client.network.create({ name: `bugfork-${name}`.slice(0, 128) })).id;
+    const network = (await this.client.network.create({ name: `bugfork-${name}`.slice(0, 128), labels: { [MACHINE_LABEL]: NO_MACHINE } })).id;
     const undo: (() => Promise<unknown>)[] = [() => this.client.network.remove(network)];
     try {
       return await make(network, undo);
@@ -203,6 +209,18 @@ class VirtaxVm implements Vm {
 
   async removePoint(id: string): Promise<void> {
     await unlessMissing(() => this.client.point.remove(id as never));
+  }
+
+  async removeStrayNetworks(now = Date.now()): Promise<void> {
+    for (const network of await this.client.network.list({ labels: { [MACHINE_LABEL]: NO_MACHINE } })) {
+      if (now - network.made.getTime() < STRAY_MS) continue;
+      try {
+        await unlessMissing(() => this.client.network.remove(network.id));
+      } catch (error) {
+        // In use after all: the cluster keeps a network that still has a machine.
+        if (failureClass(error) !== "conflict") throw error;
+      }
+    }
   }
 
   shell(id: string, size: { columns: number; rows: number }): Promise<Shell> {

@@ -10,12 +10,18 @@ import { chooseFork, openPullRequest, prCommand, remoteSource, titleFor, type Pu
 import { fixture } from "./harness.ts";
 
 let root: string;
+/** Its own temporary directory: the tests list it, and another checkout may run them at the same time. */
+const temporary = mkdtempSync(join(tmpdir(), "bugfork-pr-test-"));
 beforeAll(() => {
+  vi.stubEnv("TMPDIR", temporary);
   // The developer's own git settings stay out of these tests.
   vi.stubEnv("GIT_CONFIG_GLOBAL", "/dev/null");
   vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
 });
-afterAll(() => void vi.unstubAllEnvs());
+afterAll(() => {
+  vi.unstubAllEnvs();
+  rmSync(temporary, { recursive: true, force: true });
+});
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });

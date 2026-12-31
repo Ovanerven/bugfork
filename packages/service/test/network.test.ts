@@ -156,6 +156,28 @@ describe("networks Bugfork did not make for a machine", () => {
   });
 });
 
+describe("a network whose process died before its machine was made", () => {
+  it("is removed once it is old enough, unless a machine is on it", async () => {
+    h = await harness();
+    const client = await direct();
+    const labels = { "bugfork-machine": "none-yet" };
+    await client.network.create({ name: "stray", labels });
+    const used = await client.network.create({ name: "used", labels });
+    const foreign = await client.network.create({ name: "theirs" });
+    await client.machine.create({
+      name: "on-it",
+      from: await client.image.oci("registry.invalid/app:1"),
+      devices: [client.machine.device.net({ name: "main", network: used.id, egress: false })],
+    });
+    const vm = await h.service.vm();
+    await h.service.resume();
+    expect(h.networks()).toHaveLength(3); // One may be in the middle of being made.
+    await vm.removeStrayNetworks(Date.now() + 31 * 60_000);
+    expect(h.networks().map((n) => n.id).sort()).toEqual([used.id, foreign.id].sort());
+    await client.close();
+  });
+});
+
 describe("a network that cannot be removed", () => {
   it("is kept as a failure by purge and removed by the next one", async () => {
     const record = await capturedCapsule();

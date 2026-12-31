@@ -79,7 +79,7 @@ A repeat's bundle is never written to disk. Only its id and hashed subjects are 
 
 `BUGFORK_MAX_REBUILDS` (default `2`) is how many reproductions one process runs at once. The rest wait in arrival order with status `received`.
 
-`serve` picks up after a process that died, at start and on every sweep: a capsule that was only received is started again, an interrupted one becomes `failed` and its machine is removed, a captured one keeps its point and gets its control runs again if they had not ended. A machine whose id was not yet saved when the process died is not found by this.
+`serve` picks up after a process that died, at start and on every sweep: a capsule that was only received is started again, an interrupted one becomes `failed` and its machine is removed, a captured one keeps its point and gets its control runs again if they had not ended. A network made for a machine that never came is removed after 30 minutes. A machine whose id was not yet saved when the process died is not found by this.
 
 `reproduce` of a repeat says which capsule took it and exits 1; `--replace` runs it anyway.
 
@@ -124,7 +124,7 @@ The token a seed needs is kept beside each record on disk, never in an API answe
 
 ## Webhook
 
-Set `BUGFORK_WEBHOOK_URL` to be told once when a capsule is captured. `BUGFORK_CONSOLE_URL` adds a link to the capsule, `BUGFORK_WEBHOOK_SECRET` signs the request. A Slack incoming webhook URL works as it is.
+Set `BUGFORK_WEBHOOK_URL` to be told once per capsule, after its control runs, so that the message can name the verdict. Repeats send nothing. `BUGFORK_CONSOLE_URL` adds a link to the capsule, `BUGFORK_WEBHOOK_SECRET` signs the request. A Slack incoming webhook URL works as it is.
 
 ```json
 {

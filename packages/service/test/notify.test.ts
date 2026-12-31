@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import type { CapsuleRecord } from "@bugfork/contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { message, notify, signature, webhookFrom, type Webhook } from "../src/notify.ts";
-import { fixture } from "./harness.ts";
+import { fixture, harness, signed } from "./harness.ts";
 
 const closers: (() => void)[] = [];
 afterEach(() => {
@@ -130,5 +130,31 @@ describe("notify", () => {
     await notify({ url: hung.url }, record(), { ...fast, timeoutMs: 100 });
     expect(log.mock.calls.map((c) => c[0].replace(/^.*\(/, ""))).toEqual(["HTTP 400)", "network error)", "network error)", "timeout)"]);
     expect(JSON.stringify(log.mock.calls)).not.toContain("secretpart");
+  });
+});
+
+describe("the service", () => {
+  it("tells once, after the control runs, with the verdict; a repeat tells nothing", async () => {
+    const { got, url } = await receiver();
+    const walked = new Set<string>();
+    const h = await harness({
+      env: { BUGFORK_WEBHOOK_URL: url },
+      app: {
+        request(request, machine) {
+          if (request.role === "trail") walked.add(machine);
+          return request.role === "trigger" && !walked.has(machine) ? { status: 200 } : undefined;
+        },
+      },
+    });
+    try {
+      const { id } = await h.captured();
+      expect(got.map((g) => JSON.parse(g.body).metadata.event_payload)).toMatchObject([{ id, verdict: "history", occurrences: 1 }]);
+      expect((await h.ingest(signed((b) => (b.id = "cap_repeat")))).body.id).toBe(id);
+      await h.service.drain();
+      expect(h.service.show(id).occurrences!.count).toBe(2);
+      expect(got).toHaveLength(1);
+    } finally {
+      await h.close();
+    }
   });
 });

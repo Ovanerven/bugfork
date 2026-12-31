@@ -304,6 +304,7 @@ export class BugforkService {
       recoveries.push(job);
     }
     await Promise.all(recoveries);
+    await (await this.vm()).removeStrayNetworks();
   }
 
   private async recover(id: string): Promise<void> {

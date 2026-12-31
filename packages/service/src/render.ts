@@ -52,7 +52,7 @@ export function renderRecord(record: CapsuleRecord): string {
     `  error    ${bundle.error.name}${bundle.error.message ? `: ${bundle.error.message}` : ""}`,
     `  trail    ${bundle.trail.length} requests, then ${bundle.trigger.method} ${bundle.trigger.path}`,
     `  redacted kept ${bundle.redaction.kept.length}, pseudonymised ${bundle.redaction.pseudonymised.length}, dropped ${bundle.redaction.dropped.length}`,
-    ...(occurrences ? [`  seen     ${occurrences.count} times, first ${occurrences.firstAt}, last ${occurrences.lastAt}`] : []),
+    ...(occurrences ? [`  seen     ${occurrences.count}x, first ${occurrences.firstAt}, last ${occurrences.lastAt}`] : []),
     ...(matched
       ? [
           `  matched  ${matched.image}, ${matched.cpus} CPUs, ${matched.memoryMiB} MiB`,
