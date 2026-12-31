@@ -5,7 +5,8 @@
   --line: #30383c;
   --muted: #a4b0b7;
   --ink: #f0f4f4;
-  --accent: #c1ee91;
+  --accent: #8fc0ff;
+  --ok: #c1ee91;
   --fail: #ff9a89;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -35,14 +36,14 @@ header {
   background: var(--rail); min-height: 74px; padding: 0 2rem;
   justify-content: space-between; border-bottom: 1px solid var(--line);
 }
-.brand { font-size: 1.27rem; font-weight: 650; letter-spacing: -.025em }
+.brand .name { color: var(--ink); margin-top: 6px }
 .connection { font-size: .9rem; color: var(--muted); gap: 1.4rem }
 #demo { color: #e8c18c }
 #status::before, .state::before {
   content: ""; height: .48rem; width: .48rem; flex-shrink: 0;
   background: currentColor; border-radius: 50%;
 }
-.good, .kept h3 { color: var(--accent) }
+.good, .kept h3 { color: var(--ok) }
 .bad, .dropped h3, .failure .duration { color: var(--fail) }
 .neutral, .pseudonymised h3 { color: #a4ccff }
 .workspace { display: grid; grid-template-columns: clamp(284px, 22vw, 372px) minmax(0, 1fr); min-height: calc(100dvh - 74px) }
@@ -53,7 +54,7 @@ aside h2 { font-size: 1.12rem; margin: 0 1rem 1.15rem }
 #list { display: grid; gap: .65rem }
 #list a { padding: 1rem; border: 1px solid transparent; border-radius: 12px; min-width: 0 }
 #list a:hover { background: #222b2e }
-#list a[aria-current] { background: #242f30; border-color: #435751 }
+#list a[aria-current] { background: #1f2a38; border-color: #3d5573 }
 #list a div { justify-content: space-between; flex-wrap: wrap }
 #list a div:last-child { color: var(--muted); font-size: .82rem }
 #list strong { font-size: 1.05rem }
@@ -81,7 +82,7 @@ h1 { margin: .9rem 0 .75rem; font-weight: 600; font-size: clamp(1.9rem, 2.45vw, 
 }
 .steps time { color: var(--muted); font-size: .94rem }
 .node {
-  width: 1.65rem; height: 1.65rem; display: grid; place-items: center; color: var(--accent);
+  width: 1.65rem; height: 1.65rem; display: grid; place-items: center; color: var(--ok);
   border: 1px solid #6c945e; background: #203125; border-radius: 50%;
 }
 .steps li:not(:last-child) .node::after {
@@ -143,7 +144,7 @@ pre { overflow: auto; padding: 1.5rem; border-radius: 12px; background: #0c0f10;
   header { min-height: 64px; padding: 0 1.15rem }
   .connection { display: grid; justify-items: end; gap: 0; text-align: right }
   .brand { gap: .5rem }
-  .brand svg { width: 28px }
+  .brand svg:first-child { width: 28px }
   main, aside { padding: 1.15rem }
   .identity { gap: .55rem 1rem; font-size: .85rem }
   h1 { font-size: clamp(1.4rem, 5.6vw, 1.9rem) }

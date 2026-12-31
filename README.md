@@ -1,9 +1,6 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/bugfork-logo-dark.svg">
-  <img src="assets/bugfork-logo-light.svg" alt="Bugfork" height="72">
-</picture>
-
 # Bugfork
+
+<img src="assets/banner.png" alt="Three bug-shaped machines: a saved bug forks into two copies, one still failing and one fixed" width="100%">
 
 Bugfork rebuilds a production error in a Virtax microVM. Your coding agent then forks that microVM, fixes the bug and verifies the fix.
 
