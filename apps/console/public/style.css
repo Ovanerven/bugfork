@@ -29,7 +29,7 @@ svg[viewBox="0 0 24 24"] {
   stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: inherit;
 }
 header, .brand, .connection, #status, .state, .metadata, .identity, #list a div,
-.section-title, .verdict, .action, h2, h3, .events strong {
+.section-title, .verdict, .action, h2, h3, .events strong, .result, .facts, .matched {
   display: flex; align-items: center; gap: .65rem;
 }
 header {
@@ -66,6 +66,26 @@ main { width: 100%; max-width: 1430px; margin: 0 auto; padding: clamp(2rem, 3.2v
 h1 { margin: .9rem 0 .75rem; font-weight: 600; font-size: clamp(1.9rem, 2.45vw, 2.85rem); line-height: 1.18; letter-spacing: -.035em }
 .metadata { flex-wrap: wrap; gap: .5rem 1.7rem; font-size: .98rem; color: var(--muted) }
 .metadata code { color: var(--ink) }
+.compare { margin: 0 0 1.1rem; padding: 1.1rem 1.25rem; background: var(--rail); border: 1px solid #3d5573; border-radius: 12px }
+.compare h2 { display: block; font-size: clamp(1.25rem, 1.7vw, 1.7rem); line-height: 1.25; margin-bottom: .9rem; text-wrap: balance }
+.sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem }
+.side { padding: .8rem 1rem; border: 1px solid var(--line); border-top: 3px solid currentColor; border-radius: 8px; background: var(--bg); min-width: 0 }
+.side h3 { color: var(--muted); font-size: .92rem; font-weight: 550; margin-bottom: .35rem }
+.result { margin: 0; flex-wrap: wrap; gap: .2rem .65rem; font-size: clamp(1.2rem, 1.6vw, 1.5rem) }
+.result svg[viewBox] { stroke-width: 3 }
+.result span { font-family: var(--mono); color: var(--ink) }
+.facts, .matched { flex-wrap: wrap; gap: .15rem 1rem; margin: .45rem 0 0; font-size: .88rem; color: var(--muted) }
+.facts code, .matched code { color: var(--ink) }
+.matched { margin-top: .75rem }
+.compare.plain { padding: 0; border: 0; background: none }
+.plain .matched { margin: 0 }
+.small, .extra { margin: .45rem 0 0; font-size: .85rem; color: var(--muted) }
+.extra { margin-top: .75rem; font-size: .92rem }
+.extra strong { color: var(--ink) }
+.notes { margin-top: .75rem; font-size: .9rem; color: #e8c18c }
+.notes li::before { content: "Note: "; font-weight: 600 }
+.seen { color: #e8c18c }
+#list .seen { display: block; margin: -.7rem 0 .7rem; font-size: .82rem }
 #tabs { display: flex; border-bottom: 1px solid var(--line); gap: clamp(1.5rem, 2.6vw, 3rem); margin: 2.15rem 0 2.2rem }
 #tabs:empty { display: none }
 #tabs a { padding: .8rem 0 1rem; color: var(--muted); font-weight: 550; border-bottom: 2px solid transparent; margin-bottom: -1px }
@@ -114,6 +134,10 @@ pre { overflow: auto; padding: 1.5rem; border-radius: 12px; background: #0c0f10;
 .events strong { text-transform: capitalize; font-weight: 550 }
 @media (min-width: 1191px) and (max-height: 920px) {
   main { padding-top: 1.6rem }
+  h1 { margin: .5rem 0; font-size: 2rem }
+  .compare { padding: .85rem 1rem; margin-bottom: .75rem }
+  .compare h2 { margin-bottom: .6rem }
+  .side { padding: .55rem .85rem }
   #tabs { margin: 1.1rem 0 1.5rem }
   .steps li { min-height: 6.6vh }
   .detail { padding: .3rem 0 }
@@ -147,6 +171,8 @@ pre { overflow: auto; padding: 1.5rem; border-radius: 12px; background: #0c0f10;
   .brand svg:first-child { width: 28px }
   main, aside { padding: 1.15rem }
   .identity { gap: .55rem 1rem; font-size: .85rem }
+  .compare { padding: .85rem }
+  .compare.plain { padding: 0 }
   h1 { font-size: clamp(1.4rem, 5.6vw, 1.9rem) }
   .metadata { gap: .4rem 1rem; font-size: .9rem }
   .metadata > code { width: 100% }

@@ -1,4 +1,5 @@
 import type { AuditEntry, CapsuleRecord, TimelineStep } from "@bugfork/contract";
+import { comparison, esc, seen } from "./compare.js";
 
 type Snapshot = { capsules: CapsuleRecord[]; audit: AuditEntry[]; demo: boolean };
 const tabs = { timeline: "Timeline", redaction: "Redaction", bundle: "Bundle", activity: "Forks & audit" };
@@ -16,8 +17,6 @@ const symbols = {
 const icon = (name: keyof typeof symbols) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${symbols[name]}"/></svg>`;
 const el = (id: string) => document.getElementById(id)!;
-const esc = (s: unknown) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
-  .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 const time = (at: string) => `<time title="${esc(at)}">${esc(at.slice(11, 19))}</time>`;
 const date = (at: string) => esc(at.slice(0, 10));
 const link = (id: string, tab: Tab) => "#" + encodeURIComponent(id) + "/" + tab;
@@ -51,7 +50,7 @@ function timeline(record: CapsuleRecord) {
       let detail = step.detail ?? "";
       if (fix) detail = detail.replace(/^fix check in [^:]+: /, "");
       else if (step.step === "verify" && match) detail = observed.slice(0, 10) + "…";
-      else if (step.step === "replay") detail = compactPath(detail).replace(/ (\d{3})$/, " · HTTP $1");
+      else if (step.step === "replay") detail = compactPath(detail).replace(/(?: · HTTP)? (\d{3})$/, " · HTTP $1");
       return `
       <li class="${ok ? "" : "failure"}">
         ${time(step.startedAt)}
@@ -115,6 +114,7 @@ function draw() {
   render("list", records.map(r => `<a href="${link(r.id, tab)}" ${r === record ? 'aria-current="page"' : ""}>
     <div><strong>${esc(r.bundle.app.name)}</strong>${status(r)}</div>
     <span class="error-name" title="${esc(r.bundle.error.name)}">${esc(r.bundle.error.name)}</span>
+    ${seen(r)}
     <div><code title="${esc(r.id)}">${esc(r.id.slice(0, 12))}…</code>${time(r.bundle.createdAt)}</div>
   </a>`).join(""));
   if (!record) {
@@ -127,9 +127,11 @@ function draw() {
   render("issue", `
     <div class="identity"><code>${esc(record.id)}</code>${status(record)}</div>
     <h1>${esc(b.error.name)}</h1>
+    ${comparison(record)}
     <div class="metadata"><code title="${esc(b.trigger.path)}">${esc(b.trigger.method)} ${esc(compactPath(b.trigger.path))}</code>
       <span>${esc(b.app.name)} @ <code>${esc(b.app.commit.slice(0, 8))}</code></span>
       <span>${date(b.createdAt)} ${time(b.createdAt)} UTC</span>
+      ${seen(record, true)}
       ${b.trigger.query.timezone ? `<span>Timezone <code>${esc(b.trigger.query.timezone)}</code></span>` : ""}
       ${b.environment?.services.map(s => s.image ? `<span>Image <code>${esc(s.image)}</code></span>` : "").join("") ?? ""}
     </div>`);

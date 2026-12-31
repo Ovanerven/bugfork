@@ -7,6 +7,7 @@ const assets = new Map([
   ["/style.css", ["../public/style.css", "text/css"]],
   ["/icon.svg", ["../public/icon.svg", "image/svg+xml"]],
   ["/client.js", ["./client.js", "text/javascript"]],
+  ["/compare.js", ["./compare.js", "text/javascript"]],
 ] as const);
 
 export function consoleServer(backend: BugforkBackend, demo = false) {
