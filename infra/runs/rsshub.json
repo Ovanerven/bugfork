@@ -1,0 +1,168 @@
+{
+  "bug": "rsshub",
+  "at": "2026-12-31T15:32:57.072Z",
+  "error": {
+    "name": "RangeError",
+    "message": "[redacted]",
+    "stack": "RangeError\n    at lib/utils/parse-js.ts:parseScriptSource\n    at lib/utils/evaluate-script.ts:parseProgram\n    at lib/utils/evaluate-script.ts:targetPath\n    at lib/utils/evaluate-script.ts:evaluateScriptData",
+    "fingerprint": "0f048f0d80d6b8930b4683380216398d8edb5ab0"
+  },
+  "environment": {
+    "services": [],
+    "app": {
+      "image": "capsule-rsshub:f99e982c",
+      "node": "24.15.0"
+    },
+    "machine": {
+      "cpus": 2,
+      "memoryMiB": 1969,
+      "arch": "x64"
+    }
+  },
+  "trail": 0,
+  "status": "captured",
+  "matched": {
+    "image": "<registry>/bugs/capsule-rsshub-f99e982c:60df65f4402a",
+    "services": [],
+    "cpus": 2,
+    "memoryMiB": 1969,
+    "notes": [
+      "The app and its services share this VM's memory."
+    ]
+  },
+  "needs": {
+    "verdict": "environment",
+    "controls": [
+      {
+        "name": "dev-environment",
+        "reproduced": false,
+        "status": 200,
+        "ms": 17872,
+        "detail": "HTTP 200, not reproduced on <registry>/bugs/capsule-rsshub-f99e982c:60df65f4402a, 2 CPUs, 8192 MiB"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "step": "ingest",
+      "startedAt": "2026-12-31T15:31:15.285Z",
+      "ms": 1,
+      "ok": true
+    },
+    {
+      "step": "image",
+      "startedAt": "2026-12-31T15:31:15.353Z",
+      "ms": 36744,
+      "ok": true,
+      "detail": "<registry>/bugs/capsule-rsshub-f99e982c:60df65f4402a for capsule-rsshub:f99e982c"
+    },
+    {
+      "step": "boot",
+      "startedAt": "2026-12-31T15:31:52.103Z",
+      "ms": 2179,
+      "ok": true,
+      "detail": "mch_89cc0729e902f4e9a0d7, 2 CPU, 1969 MiB, egress off"
+    },
+    {
+      "step": "seed",
+      "startedAt": "2026-12-31T15:31:54.283Z",
+      "ms": 13390,
+      "ok": true,
+      "detail": "1 rows in 1 tables"
+    },
+    {
+      "step": "replay",
+      "startedAt": "2026-12-31T15:32:07.674Z",
+      "ms": 461,
+      "ok": true,
+      "detail": "GET /hotukdeals/hottest 503"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T15:32:08.137Z",
+      "ms": 0,
+      "ok": true,
+      "detail": "same fingerprint 0f048f0d80d6b8930b4683380216398d8edb5ab0"
+    },
+    {
+      "step": "capture",
+      "startedAt": "2026-12-31T15:32:08.138Z",
+      "ms": 2872,
+      "ok": true,
+      "detail": "pnt_b809cf7c7a18bbcc88a6"
+    },
+    {
+      "step": "control",
+      "startedAt": "2026-12-31T15:32:11.334Z",
+      "ms": 17872,
+      "ok": true,
+      "detail": "dev-environment: HTTP 200, not reproduced on <registry>/bugs/capsule-rsshub-f99e982c:60df65f4402a, 2 CPUs, 8192 MiB"
+    },
+    {
+      "step": "verify",
+      "startedAt": "2026-12-31T15:32:39.040Z",
+      "ms": 17603,
+      "ok": true,
+      "detail": "fix check in mch_2f06d0c47e395e1567d1: passed, HTTP 200"
+    }
+  ],
+  "fork": {
+    "median": 316,
+    "min": 278,
+    "max": 1717,
+    "values": [
+      1717,
+      329,
+      316,
+      285,
+      284,
+      316,
+      278
+    ]
+  },
+  "reset": {
+    "median": 286,
+    "min": 238,
+    "max": 336,
+    "values": [
+      286,
+      282,
+      328,
+      262,
+      326,
+      238,
+      336
+    ]
+  },
+  "replayInFork": {
+    "status": 503,
+    "reproduced": true
+  },
+  "fixes": {
+    "upstream.patch": {
+      "passed": true,
+      "status": 200,
+      "ms": 17504,
+      "steps": [
+        {
+          "step": "restart",
+          "ms": 13410
+        },
+        {
+          "step": "health",
+          "ms": 136
+        },
+        {
+          "step": "seed",
+          "ms": 74
+        },
+        {
+          "step": "trigger",
+          "ms": 551,
+          "status": 200,
+          "detail": "GET /hotukdeals/hottest 200"
+        }
+      ]
+    }
+  }
+}

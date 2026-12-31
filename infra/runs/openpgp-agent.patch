@@ -1,0 +1,49 @@
+diff --git a/packages/openpgp/dist/node/openpgp.js b/packages/openpgp/dist/node/openpgp.js
+index 698f5ce..fadaf36 100644
+--- a/packages/openpgp/dist/node/openpgp.js
++++ b/packages/openpgp/dist/node/openpgp.js
+@@ -12515,8 +12515,17 @@ async function encrypt$1(data, n, e) {
+  * @async
+  */
+ async function decrypt$1(data, n, e, d, p, q, u, randomPayload) {
+-  if (util.getNodeCrypto()) {
+-    return nodeDecrypt$1(data, n, e, d, p, q, u, randomPayload);
++  // Node 18.19.1, 20.11.1 and 21.6.2 disabled PKCS#1 v1.5 private decryption (CVE-2023-46809),
++  // so fall back to the JS implementation when native decryption fails.
++  // With `randomPayload`, always use the JS implementation: returning the random payload because
++  // native decryption is unsupported would hide the failure, and telling the two cases apart
++  // by error type would undermine constant-time processing.
++  if (util.getNodeCrypto() && !randomPayload) {
++    try {
++      return await nodeDecrypt$1(data, n, e, d, p, q, u);
++    } catch (err) {
++      util.printDebugError(err);
++    }
+   }
+   return bnDecrypt(data, n, e, d, p, q, u, randomPayload);
+ }
+@@ -12818,7 +12827,7 @@ async function bnEncrypt(data, n, e) {
+   return data.modExp(e, n).toUint8Array('be', n.byteLength());
+ }
+ 
+-async function nodeDecrypt$1(data, n, e, d, p, q, u, randomPayload) {
++async function nodeDecrypt$1(data, n, e, d, p, q, u) {
+   const { default: BN } = await Promise.resolve().then(function () { return bn$1; });
+ 
+   const pBNum = new BN(p);
+@@ -12849,14 +12858,7 @@ async function nodeDecrypt$1(data, n, e, d, p, q, u, randomPayload) {
+     });
+     key = { key: pem, padding: nodeCrypto$6.constants.RSA_PKCS1_PADDING };
+   }
+-  try {
+-    return new Uint8Array(nodeCrypto$6.privateDecrypt(key, data));
+-  } catch (err) {
+-    if (randomPayload) {
+-      return randomPayload;
+-    }
+-    throw new Error('Decryption error');
+-  }
++  return new Uint8Array(nodeCrypto$6.privateDecrypt(key, data));
+ }
+ 
+ async function bnDecrypt(data, n, e, d, p, q, u, randomPayload) {

@@ -17,6 +17,7 @@ Cause: oxc-parser 0.150.0 raw transfer reserves one 6 GiB ArrayBuffer, which Lin
 
 The local check does not show the failure. Docker on the test Mac runs with `vm.overcommit_memory=1`.
 It checks that the request and a hand-made bundle (`local-bundle.json`) work. The failure needs a 2 GiB VM.
+On Virtax it fails with 2 GiB and works with 8 GiB, from the same image: see [docs/BUGS.md](../../../docs/BUGS.md).
 
 ## Real and ours
 
@@ -25,5 +26,5 @@ Ours: `bugfork.ts` and `integration.patch`, which record the web page the route 
 Ours: the web page. It is synthetic, served by `bug.mjs` outside replay mode. Nothing calls hotukdeals.com.
 RSSHub is AGPL-3.0; its source is downloaded during the build, not committed here.
 
-Would a container be enough? Not on a host with `vm.overcommit_memory=1`: a memory limit does not cause this failure.
+Would a container be enough? No: a container limited to 768 MB on a 16 GB Linux host (`vm.overcommit_memory=0`) answered 200.
 The machine's RAM and the kernel's overcommit setting do.

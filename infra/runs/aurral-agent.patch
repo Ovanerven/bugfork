@@ -1,0 +1,33 @@
+diff --git a/backend/services/wrapped/topPlays.ts b/backend/services/wrapped/topPlays.ts
+index 7e0ecbf..416c2e6 100644
+--- a/backend/services/wrapped/topPlays.ts
++++ b/backend/services/wrapped/topPlays.ts
+@@ -29,6 +29,19 @@ const WEEKDAY_INDEX: Record<string, number> = {
+ 
+ const known = (mbid: string | null | undefined) => (mbid && MBID_PATTERN.test(mbid) ? mbid : null);
+ 
++// With an empty or unrecognised TZ, Node can report a zone such as "Etc/Unknown"
++// that Intl.DateTimeFormat then refuses to accept.
++function serverTimeZone() {
++  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
++  if (!timeZone) return "UTC";
++  try {
++    new Intl.DateTimeFormat("en-US", { timeZone });
++    return timeZone;
++  } catch {
++    return "UTC";
++  }
++}
++
+ function rangeStart(now: number, range: ProfileRange) {
+   if (range === "all") return 0;
+   if (range === "6m") return now - SIX_MONTHS_DAYS * DAY_MS;
+@@ -325,7 +338,7 @@ function computeObscurity(
+ function collectTop(userId: number, now: number, range: ProfileRange = "30d") {
+   const period = {
+     year: new Date(now).getUTCFullYear(),
+-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
++    timeZone: serverTimeZone(),
+     start: rangeStart(now, range),
+     end: now,
+   };

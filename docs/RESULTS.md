@@ -4,12 +4,16 @@ Setup for everything here: Virtax 0.1.28, nested KVM on one boxd VM (4 vCPU, 16 
 
 ## Current code: isolation, fork and reset
 
-Measured 31 Dec 2026 with service code 4f05cec, the recorded Umami bundle and a 2 vCPU / 2 GiB capsule VM. Each machine now has its own network, which is made before the machine. Script: [infra/live-check.ts](../infra/live-check.ts).
+Measured 31 Dec 2026 with the recorded Umami bundle and a 2 vCPU / 2 GiB capsule VM. Each machine now has its own network, which is made before the machine. Script: [infra/live-check.ts](../infra/live-check.ts).
 
-| | Median | Range | Runs |
-| --- | ---: | ---: | ---: |
-| Fork | 521 ms | 444 to 1,061 ms | 7 |
-| Reset | 418 ms | 266 to 465 ms | 7 |
+| | Median | Range | Runs | Service code |
+| --- | ---: | ---: | ---: | --- |
+| Fork | 521 ms | 444 to 1,061 ms | 7 | 4f05cec |
+| Fork | 563 ms | 469 to 836 ms | 7 | e594a93 |
+| Reset | 418 ms | 266 to 465 ms | 7 | 4f05cec |
+| Reset | 734 ms | 628 to 775 ms | 7 | e594a93 |
+
+We did not look into why the second set of resets was slower.
 
 | Check | Result |
 | --- | --- |
@@ -24,6 +28,30 @@ Measured 31 Dec 2026 with service code 4f05cec, the recorded Umami bundle and a 
 | What does the bug need? | `environment`: the developer's image answered 200 |
 
 **Image import.** Virtax imports an image again when no disk of it is left. The service therefore keeps one disk of each configured image (since e594a93). Single runs, the Payload image: import 35.2 s without a kept disk and 51 ms with one. The control run on the developer's image went from 26.5 s to 5.6 s. With the 3.7 GB Umami image that control took 128.6 s before and 13.2 s after. Script: [infra/image-check.ts](../infra/image-check.ts).
+
+**Bursts, purges and crashes.** Checked with the OpenPGP.js bundle and code e594a93. Script: [infra/crash-check.ts](../infra/crash-check.ts).
+
+| Check | Result |
+| --- | --- |
+| 25 equal errors at once | One capsule, one point, 25 occurrences |
+| Purge while a control run has its machine | No machine, point, network or unkept disk left |
+| Kill the service during a rebuild, then start it again | The capsule is marked as failed, and its machine, network and disk are removed |
+
+## A failure that needs earlier requests: Ledgerly
+
+Ledgerly is our own sample app. Its preview page fails only after an earlier request filled a cache in memory. Measured 31 Dec 2026 on a 2 vCPU / 1 GiB capsule VM, two capsules from one recorded failure.
+
+| | Result |
+| --- | --- |
+| Rebuild | Same fingerprint, both times |
+| Verdict | `history`: without the earlier requests, the same request answered 200 |
+| Ingest to point | 9.9 s and 6.5 s |
+| Extra point for that control run | 2,384 ms and 395 ms, included above |
+| Fork | Median 227 ms, 199 to 253 ms, 7 runs |
+| Reset | Median 211 ms, 190 to 271 ms, 7 runs |
+| Replay in a fork | 500, same fingerprint |
+| Same rows, app restarted, trigger only | 200. The failure is in the memory of the process, and the fork keeps it. |
+| Verify with the fix | Passed, 200, 1.7 s |
 
 ## Bug: Umami 3.4.1, issue #4739
 
