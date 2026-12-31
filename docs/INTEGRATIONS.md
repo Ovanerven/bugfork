@@ -26,20 +26,44 @@ Register scoped row providers with `bugfork.state()`. Your replay image must sup
 
 Get session and subject IDs from trusted authentication. Without a `sessionKey` resolver, each request is isolated and the bundle has no request trail.
 
+### Start with Sentry
+
+Keep Sentry. Add the Bugfork middleware and hand Sentry the `beforeSend` hook.
+
+```ts
+import { hono } from "@bugfork/sdk/hono"; // or { express } from "@bugfork/sdk/express"
+import { beforeSend } from "@bugfork/sdk/sentry";
+
+Sentry.init({ dsn: process.env.SENTRY_DSN, beforeSend: beforeSend(bugfork) });
+const hooks = hono(bugfork, { sessionKey: c => c.get("userId"), subjectIds: c => [c.get("userId")] });
+app.use("*", hooks.middleware); // Express: app.use(express.json(), hooks.middleware)
+```
+
+A Sentry event from a request gets `tags.capsule_id`. What you can rely on:
+
+- The request, the error and the earlier requests are fixed when the capture starts. With Sentry that is when `beforeSend` runs, shortly after the failure.
+- Rows are read right after that. A write in between can show up in them.
+- The customer's response does not wait for the capture, except on serverless (`VERCEL` or `AWS_LAMBDA_FUNCTION_NAME` set). The HTTP adapters take `waitUntil` to avoid that.
+- Captures still running when the process dies are lost. Call `await bugfork.flush()` on shutdown.
+- An error outside a request is reported to `onError` and nothing is sent.
+- At most 4 captures run at once (`maxConcurrent`) and each fingerprint makes at most 5 bundles a minute (`maxPerMinute`). The service's repeat count is the number of bundles it got, not the number of customers.
+- Each provider gets 2 seconds (`providerTimeoutMs`). One that fails contributes no rows.
+- `environment.machine` (CPUs, memory, architecture) is filled automatically in Node from cgroup v2, then v1, then the host. What cannot be known is left out.
+
 ### Adapters
 
 | Adapter | Import | Status |
 | --- | --- | --- |
 | Next.js | `@bugfork/sdk/next` | Used in the real Umami run on Virtax |
-| Hono | `@bugfork/sdk/hono` | Used by the Ledgerly example, unit tests |
+| Hono | `@bugfork/sdk/hono` | Used by the Ledgerly example, tests |
 | Express | `@bugfork/sdk/express` | Runnable example, unit tests |
-| Sentry | `@bugfork/sdk/sentry` | Unit tests only |
+| Sentry | `@bugfork/sdk/sentry` | Tests on Hono and Express apps; one manual Express check with `@sentry/node` 11.30.0 |
 | PostHog | `@bugfork/sdk/posthog` | Unit tests only |
 | Cloudflare Workers | `@bugfork/sdk/cloudflare` | Unit tests only |
 | AWS Lambda | `@bugfork/sdk/lambda` | Unit tests only |
 | OpenTelemetry | `@bugfork/sdk/otel` | Unit tests only |
 
-**Hono.** Install after authentication and before the routes.
+**Hono.** Install after authentication and before the routes. `onError` answers without waiting for the capture.
 
 ```ts
 import { hono } from "@bugfork/sdk/hono";
@@ -68,12 +92,9 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
 };
 ```
 
-**Sentry, PostHog, Cloudflare Workers, AWS Lambda, OpenTelemetry.**
+**PostHog, Cloudflare Workers, AWS Lambda, OpenTelemetry.**
 
 ```ts
-import { beforeSend } from "@bugfork/sdk/sentry";
-Sentry.init({ beforeSend: beforeSend(bugfork) });
-
 import { wrapCaptureException } from "@bugfork/sdk/posthog";
 const captureException = wrapCaptureException(bugfork, posthog);
 
@@ -81,13 +102,16 @@ import { withBugfork as worker } from "@bugfork/sdk/cloudflare";
 export default { fetch: worker(bugfork, handleFetch) };
 
 import { withBugfork as lambda } from "@bugfork/sdk/lambda";
-export const handler = lambda(bugfork, handleInvocation);
+export const handler = lambda(bugfork, handleInvocation, (event, ctx) => ({
+  sessionKey: event.userId,
+  trigger: requestFrom(event), // method, path, query, headers, body, at
+}));
 
 import { BugforkSpanProcessor } from "@bugfork/sdk/otel";
 const provider = new NodeTracerProvider({ spanProcessors: [new BugforkSpanProcessor(bugfork)] });
 ```
 
-Workers need `nodejs_compat`. Sentry, PostHog, Lambda and OpenTelemetry use a synthetic exception trigger by default. To replay the real HTTP request, give a context factory as the last argument.
+Workers need `nodejs_compat`. Like Sentry, PostHog and OpenTelemetry use the request of an HTTP adapter, or a context factory given as the last argument. Lambda needs the factory. Sentry beside Next.js has no request to use, so capture with the Next.js adapter there.
 
 ## MCP server
 

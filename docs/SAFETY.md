@@ -13,6 +13,7 @@ Only a signed, redacted bundle leaves the app. The service takes the point insid
 - Direct identifiers become deterministic fakes. Pseudonyms still need access controls.
 - Error messages become `[redacted]` unless you allow `error.message`.
 - Review allowlists, paths, metadata and the redaction report before you enable delivery.
+- Without a request to describe, or with data it cannot read, the SDK sends nothing and reports to `onError`.
 
 ## Payment data and secrets
 
