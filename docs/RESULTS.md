@@ -56,7 +56,7 @@ Before the Umami run, a kill test checked the Virtax primitives with `node:22-al
 
 - Replay sends only the trigger request to the running process. It does not load edits.
 - Verify restarts the app with the edited code, seeds again and replays the trail and the trigger.
-- Only the trigger response sets the result. Any response below 500 without the original fingerprint passes. A 4xx also passes.
+- Only the trigger response sets the result. It passes with a 2xx or 3xx response and without the original fingerprint. A 4xx fails, unless you tell verify to expect that status. The runs on this page used an older rule that also passed a 4xx.
 - A patch that maps only `America/Buenos_Aires` passed verify. Seven other names still failed on this database. A pass on the reported value does not prove that the class of bug is fixed. Check the response content and run broader tests before you ship.
 
 ## Same bug class in other projects

@@ -12,8 +12,9 @@ import type { Vm } from "./vm.ts";
 
 type Control = NonNullable<CapsuleRecord["needs"]>["controls"][number];
 
-/** Evidence that the failure does not appear. Another server error is none: the app may only be broken in another way. */
-const absent = (c: Control) => !c.reproduced && c.status < 500;
+const worked = (status: number) => status >= 200 && status < 400;
+/** Evidence that the failure does not appear: the request worked, by the same rule as verify. A 4xx or another server error may only mean that the app never got as far. */
+const absent = (c: Control) => !c.reproduced && worked(c.status);
 
 /**
  * "environment" when the developer's environment does not show the failure, else "history" when the failure is gone
@@ -157,7 +158,7 @@ export class Controls {
       try {
         const got = await run(keep);
         const reproduced = got.headers[REPLAY.fingerprintHeader] === bundle.error.fingerprint;
-        const other = !reproduced && got.status >= 500 ? " (another server error: not evidence)" : "";
+        const other = !reproduced && !worked(got.status) ? " (the request did not work either: not evidence)" : "";
         detail = `HTTP ${got.status}, ${reproduced ? "" : "not "}reproduced ${where}${other}`;
         result = { name, reproduced, status: got.status, ms: Math.round(performance.now() - since), detail };
       } catch (error) {

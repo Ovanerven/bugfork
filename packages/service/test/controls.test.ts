@@ -142,12 +142,14 @@ describe("control runs", () => {
     await world({ env: withDev, answers: { dev: { status: 503 }, "no-history": { status: 502 } } });
     await h.captured();
     expect(needs()).toMatchObject({ verdict: "not-isolated", controls: [{ status: 503, reproduced: false }, { status: 502 }] });
-    expect(needs()!.controls[0]!.detail).toContain("another server error: not evidence");
+    expect(needs()!.controls[0]!.detail).toContain("the request did not work either: not evidence");
   });
 
-  it("counts an answer below 500 without the error, such as a 404", () => {
+  it("counts only a request that worked: a 404 may mean the app never got as far", () => {
     const control = { name: "no-history" as const, reproduced: false, ms: 1 };
-    expect(verdict([{ ...control, status: 404 }])).toBe("history");
+    expect(verdict([{ ...control, status: 404 }])).toBe("not-isolated");
+    expect(verdict([{ ...control, name: "dev-environment", status: 404 }])).toBe("not-isolated");
+    expect(verdict([{ ...control, status: 302 }])).toBe("history");
     expect(verdict([{ ...control, status: 500 }])).toBe("not-isolated");
   });
 

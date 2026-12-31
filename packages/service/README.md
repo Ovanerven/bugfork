@@ -59,7 +59,7 @@ After a capsule is captured, up to two control runs look for the same error agai
 | `BUGFORK_DEV_IMAGE` | none | the developer's environment; without a tag or digest it gets `:<bundle.app.commit>` |
 | `BUGFORK_DEV_CPUS`, `BUGFORK_DEV_MEMORY_MIB` | the matched size | size of the developer's machine; set them when the cause is the size |
 
-`needs.verdict` comes from the controls that finished. A control shows that the failure is absent only when the original fingerprint did not come back and the status is below 500.
+`needs.verdict` comes from the controls that finished. A control shows that the failure is absent only when the original fingerprint did not come back and the request answered 2xx or 3xx, the same rule as verify.
 
 1. `environment`: `dev-environment` shows it is absent. This also wins when both do, because that run had the whole history and still worked.
 2. `history`: otherwise, `no-history` shows it is absent.
