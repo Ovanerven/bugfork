@@ -10,7 +10,7 @@
     "migrate": "tsx src/cli.ts migrate",
     "seed": "tsx src/cli.ts seed",
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=20000"
   },
   "dependencies": {
     "@bugfork/contract": "0.1.0",

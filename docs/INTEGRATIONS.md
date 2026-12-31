@@ -146,3 +146,18 @@ env_vars = ["BUGFORK_API", "BUGFORK_TOKEN"]
 Example prompt:
 
 > Use only the capsule tools. Find the Umami bugfork, fork it and replay the failing chart request. Check the live database, fix the cause and test sibling cases. Run capsule_verify, show me the diff and leave the fork open.
+
+## Webhook
+
+Set `BUGFORK_WEBHOOK_URL` on the service to tell the team when a capsule is captured. A Slack incoming webhook URL works as it is. `BUGFORK_CONSOLE_URL` adds a link to the capsule. `BUGFORK_WEBHOOK_SECRET` signs each message, for your own receiver. The format is in the [service README](../packages/service/README.md#webhook).
+
+## Pull request
+
+When `capsule_verify` has passed and the fork is still open, run this in your clone of the app:
+
+```sh
+bugfork pr <capsule> --dry-run   # shows the files, title and body, pushes nothing
+bugfork pr <capsule>
+```
+
+It uses your own `git` and `gh` logins and refuses a diff that changed after verify. A person reviews and merges. Options are in the [service README](../packages/service/README.md#pull-request).

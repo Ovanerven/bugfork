@@ -36,4 +36,11 @@ Only a signed, redacted bundle leaves the app. The service takes the point insid
 - The audit log records actor, time, capsule and operation: open, fork, command, write, reset and purge. Protect that log.
 - Treat tool output from the agent as untrusted.
 
+## Pull requests and webhooks
+
+- `bugfork pr` runs outside the VM, with the person's own login. It takes only the diff that passed verify, runs no hooks and nothing else from the checkout, and never merges.
+- The diff is untrusted. Symlinks, submodules, paths outside the app, `.gitattributes` and `.gitmodules` are refused. CI files need `--allow-ci`.
+- An agent can change anything inside its fork, also the tools that produce the diff. Review the pull request as you would any other.
+- The webhook URL comes only from the operator's environment. The message holds the capsule id, app, error name, verdict, count and console link, and nothing else from the bundle.
+
 Details: [SDK redaction policy](../packages/sdk/README.md#default-v1), [service API and CLI](../packages/service/README.md).

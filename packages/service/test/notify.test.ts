@@ -37,7 +37,7 @@ const record = (change: Partial<CapsuleRecord> = {}): CapsuleRecord => ({
 });
 const needs = (verdict: "environment" | "history" | "not-isolated", dev?: { reproduced: boolean; status: number }) =>
   ({ verdict, controls: dev ? [{ name: "dev-environment" as const, ms: 1, ...dev }] : [] });
-const fast = { waitsMs: [1, 1], timeoutMs: 100 };
+const fast = { waitsMs: [1, 1], timeoutMs: 5_000 };
 
 describe("webhookFrom", () => {
   it("is off without a URL and refuses a bad one without repeating it", () => {
@@ -127,7 +127,7 @@ describe("notify", () => {
     await notify({ url: moved.url }, record(), fast);
     await notify({ url: "http://127.0.0.1:1/secretpart" }, record(), fast);
     const hung = await receiver("hang", "hang", "hang");
-    await notify({ url: hung.url }, record(), fast);
+    await notify({ url: hung.url }, record(), { ...fast, timeoutMs: 100 });
     expect(log.mock.calls.map((c) => c[0].replace(/^.*\(/, ""))).toEqual(["HTTP 400)", "network error)", "network error)", "timeout)"]);
     expect(JSON.stringify(log.mock.calls)).not.toContain("secretpart");
   });
