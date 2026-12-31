@@ -1,0 +1,14 @@
+{
+  "issue": "https://github.com/immich-app/immich/issues/15686",
+  "title": "After deleting some photos, the Albums page stops working",
+  "cause": "One album holds only photos that are in the trash, so the query returns no numbers for it",
+  "kind": "What is in the database",
+  "status": 500,
+  "control": "control.mjs",
+  "prod": {
+    "image": "bugfork-immich-empty-album:prod"
+  },
+  "dev": {
+    "image": "bugfork-immich-empty-album:prod"
+  }
+}

@@ -1,0 +1,30 @@
+diff --git a/dist/services/album.service.js b/dist/services/album.service.js
+index ef20d10..50c0aaa 100644
+--- a/dist/services/album.service.js
++++ b/dist/services/album.service.js
+@@ -50,9 +50,9 @@ let AlbumService = class AlbumService extends base_service_1.BaseService {
+             return {
+                 ...(0, album_dto_1.mapAlbumWithoutAssets)(album),
+                 sharedLinks: undefined,
+-                startDate: albumMetadata[album.id].startDate ?? undefined,
+-                endDate: albumMetadata[album.id].endDate ?? undefined,
+-                assetCount: albumMetadata[album.id].assetCount,
++                startDate: albumMetadata[album.id]?.startDate ?? undefined,
++                endDate: albumMetadata[album.id]?.endDate ?? undefined,
++                assetCount: albumMetadata[album.id]?.assetCount ?? 0,
+                 lastModifiedAssetTimestamp: lastModifiedAsset?.updatedAt,
+             };
+         }));
+@@ -66,9 +66,9 @@ let AlbumService = class AlbumService extends base_service_1.BaseService {
+         const lastModifiedAsset = await this.assetRepository.getLastUpdatedAssetForAlbumId(album.id);
+         return {
+             ...(0, album_dto_1.mapAlbum)(album, withAssets, auth),
+-            startDate: albumMetadataForIds.startDate ?? undefined,
+-            endDate: albumMetadataForIds.endDate ?? undefined,
+-            assetCount: albumMetadataForIds.assetCount,
++            startDate: albumMetadataForIds?.startDate ?? undefined,
++            endDate: albumMetadataForIds?.endDate ?? undefined,
++            assetCount: albumMetadataForIds?.assetCount ?? 0,
+             lastModifiedAssetTimestamp: lastModifiedAsset?.updatedAt,
+         };
+     }

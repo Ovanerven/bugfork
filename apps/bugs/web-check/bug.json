@@ -1,0 +1,14 @@
+{
+  "issue": "https://github.com/Lissy93/web-check/issues/157",
+  "title": "Behind a Traefik proxy, every page answers 500",
+  "cause": "The proxy adds `X-Forwarded-Port`, and the server puts that port after a host that already has one",
+  "kind": "A header from the proxy",
+  "status": 500,
+  "control": "control.mjs",
+  "prod": {
+    "image": "bugfork-web-check:prod"
+  },
+  "dev": {
+    "image": "bugfork-web-check:prod"
+  }
+}
