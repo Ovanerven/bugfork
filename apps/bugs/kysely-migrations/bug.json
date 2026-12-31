@@ -1,0 +1,15 @@
+{
+  "issue": "https://github.com/kysely-org/kysely/issues/843",
+  "title": "The first deployment works, every later one fails",
+  "cause": "The production database ignores `-` and `.` when it sorts names, so it returns the migrations in another order",
+  "kind": "Database sort order",
+  "status": 500,
+  "prod": {
+    "image": "bugfork-kysely-migrations:prod",
+    "recorded": "postgres:17.12-bookworm"
+  },
+  "dev": {
+    "image": "bugfork-kysely-migrations:dev",
+    "recorded": "postgres:17.12-alpine"
+  }
+}

@@ -3,13 +3,14 @@ import { readFileSync } from "node:fs";
 import http from "node:http";
 import { createHook, replayed } from "./hook.mjs";
 
-/** `keep` lists the request fields and `settings` the environment variables that a bundle may hold. */
-export function hook({ name, keep = [], settings = [] }) {
+/** `keep` lists the request fields and `settings` the environment variables that a bundle may hold. `extend` adds more. */
+export function hook({ name, keep = [], settings = [], extend }) {
   const bugfork = createHook({ name, runtime: "node" + process.versions.node.split(".")[0] },
     { keep: ["error.message", "headers.content-type", ...keep, ...settings.map((s) => "config." + s)] });
   bugfork.config(() => Object.fromEntries(settings.flatMap((s) => (s in process.env ? [[s, process.env[s]]] : []))));
   const os = /^PRETTY_NAME="?([^"\n]*)/m.exec(readFileSync("/etc/os-release", "utf8"))?.[1];
   bugfork.environment(() => ({ services: [], app: { image: process.env.APP_IMAGE, node: process.versions.node, os } }));
+  extend?.(bugfork);
   return bugfork;
 }
 

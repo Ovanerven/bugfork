@@ -17,7 +17,7 @@ import type { Vm } from "../../../packages/service/src/vm.ts";
 const name = process.argv[2]!;
 const dir = new URL(`../${name}/`, import.meta.url);
 /** Images and extra `docker run` arguments of the two environments. */
-const bug = JSON.parse(readFileSync(new URL("bug.json", dir), "utf8")) as { status: number; needsVm?: boolean; history?: boolean; prod: Env; dev: Env };
+const bug = JSON.parse(readFileSync(new URL("bug.json", dir), "utf8")) as { status: number; needsVm?: boolean; history?: boolean; control?: string; prod: Env; dev: Env };
 interface Env { image: string; docker?: string[] }
 
 const docker = (args: string[], input?: string) => {
@@ -100,10 +100,12 @@ try {
     assert.equal(failed.status, bug.status);
     assert.equal(failed.headers["x-capsule-fingerprint"], bundle.error.fingerprint);
 
-    // With "history" the environment is the same, and what is missing is the earlier requests.
+    // With "history" or "control" the environment is the same, and the control changes the requests or the rows.
     if (bug.history) assert.ok(bundle.trail.length, "the bundle has no earlier requests");
+    const other = bug.history ? { ...bundle, trail: [] }
+      : bug.control ? ((await import(new URL(bug.control, dir).href)).default as (b: BundleV1) => BundleV1)(structuredClone(bundle)) : bundle;
     await boot("dev", bug.dev, isolated(bundle.createdAt));
-    assert.ok((await replay("dev", bug.history ? { ...bundle, trail: [] } : bundle)).status < 400, bug.history ? "it also fails without the earlier requests" : "the development environment also fails");
+    assert.ok((await replay("dev", other)).status < 400, "the control also fails");
 
     if (existsSync(new URL("upstream.patch", dir))) {
       const upstream = await patched("upstream.patch", bundle);

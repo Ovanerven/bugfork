@@ -1,0 +1,17 @@
+{
+  "issue": "https://github.com/lobehub/lobehub/issues/7518",
+  "title": "Every page is an error 500 for visitors from Chile",
+  "cause": "Chile got a new time zone in 2025, and an older Node version does not know it",
+  "kind": "Time zone data",
+  "status": 500,
+  "prod": {
+    "image": "bugfork-lobehub-timezone:prod",
+    "recorded": "bugfork-lobehub-timezone:prod",
+    "node": "node:22.14.0-alpine"
+  },
+  "dev": {
+    "image": "bugfork-lobehub-timezone:dev",
+    "recorded": "bugfork-lobehub-timezone:dev",
+    "node": "node:22.16.0-alpine"
+  }
+}

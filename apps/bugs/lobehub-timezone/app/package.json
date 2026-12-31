@@ -1,0 +1,10 @@
+{
+  "name": "chat-page",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/functions": "2.0.0",
+    "countries-and-timezones": "3.8.0"
+  }
+}
