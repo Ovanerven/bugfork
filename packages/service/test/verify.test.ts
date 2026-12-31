@@ -72,6 +72,64 @@ describe("verify", () => {
     expect(await h.service.verify(machineId)).toMatchObject({ passed: false, reproduced: false, status: 500 });
   });
 
+  /** A fork whose trigger answers what `next` holds, after the capture. */
+  async function answering() {
+    const next: { status?: number; fingerprint?: string } = {};
+    const made = await forked({
+      app: {
+        request: (r) => (r.role === "trigger" && next.status
+          ? { status: next.status, headers: { "x-capsule-fingerprint": next.fingerprint ?? "" } }
+          : undefined),
+      },
+    });
+    const verify = (body?: unknown) => h.api("POST", `/api/forks/${made.machineId}/verify`, body);
+    const detail = () => h.service.store.readAudit().at(-1)!.detail;
+    return { ...made, next, verify, detail };
+  }
+
+  it("does not pass a 404, and says what it needs", async () => {
+    const { record, machineId, next, verify, detail } = await answering();
+    next.status = 404;
+    const { body } = await verify();
+    expect(body).toMatchObject({ passed: false, reproduced: false, status: 404 });
+    expect(body).not.toHaveProperty("expectStatus");
+    expect(detail()).toBe(`verify ${machineId} failed, HTTP 404, needs 2xx or 3xx`);
+    expect(h.service.show(record.id).timeline.at(-1)).toMatchObject({ ok: false, detail: `fix check in ${machineId}: failed, HTTP 404, needs 2xx or 3xx` });
+  });
+
+  it("passes a 302, also with an empty object as the body", async () => {
+    const { next, verify } = await answering();
+    next.status = 302;
+    expect((await verify()).body).toMatchObject({ passed: true, status: 302 });
+    expect((await verify({})).body).toMatchObject({ passed: true, status: 302 });
+  });
+
+  it("passes only the expected status when one is given, and shows that it was", async () => {
+    const { record, machineId, next, verify, detail } = await answering();
+    next.status = 409;
+    expect((await verify({ expectStatus: 409 })).body).toMatchObject({ passed: true, status: 409, expectStatus: 409 });
+    expect(detail()).toBe(`verify ${machineId} passed, HTTP 409 (expected 409)`);
+    expect(h.service.show(record.id).timeline.at(-1)).toMatchObject({ ok: true, detail: `fix check in ${machineId}: passed, HTTP 409 (expected 409)` });
+    for (const status of [200, 500]) {
+      next.status = status;
+      expect((await verify({ expectStatus: 409 })).body).toMatchObject({ passed: false, status, expectStatus: 409 });
+    }
+    next.status = 409;
+    next.fingerprint = fixture().error.fingerprint;
+    expect((await verify({ expectStatus: 409 })).body).toMatchObject({ passed: false, reproduced: true, status: 409 });
+    expect(detail()).toBe(`verify ${machineId} failed, HTTP 409 (expected 409), same error`);
+  });
+
+  it("answers 400 to a bad expectStatus or body before anything runs", async () => {
+    const { verify } = await answering();
+    const before = h.seen.length;
+    const audited = h.service.store.readAudit().length;
+    for (const expectStatus of [199, 500, 409.5, "409", null]) expect((await verify({ expectStatus })).status).toBe(400);
+    for (const body of ["nope", "[409]"]) expect((await verify(body)).status).toBe(400);
+    expect(h.seen).toHaveLength(before);
+    expect(h.service.store.readAudit()).toHaveLength(audited);
+  });
+
   it("says why when the app does not come back", async () => {
     const { app, options } = patchable();
     const { record, machineId } = await forked(options);

@@ -32,7 +32,7 @@ bugfork serve | reproduce <bundle.json> [--replace] | list | show <id> | open <i
 | `POST /api/forks/:m/exec` `{argv, timeoutSec?}` | `{code, stdout, stderr}` |
 | `GET /api/forks/:m/files?path=`, `PUT` `{path, content}` | `{content}`, `{ok}` |
 | `POST /api/forks/:m/replay` | `{status, fingerprint?, reproduced, body}` |
-| `POST /api/forks/:m/verify` | `{passed, reproduced, fingerprint?, status, ms, steps}` |
+| `POST /api/forks/:m/verify` `{expectStatus?}`, body optional | `{passed, reproduced, fingerprint?, status, expectStatus?, ms, steps}` |
 | `POST /api/forks/:m/apply` `{patch}` | `{ok}`, or 409 when it does not apply |
 | `POST /api/forks/:m/reset` | `{machineId, ms}` |
 | `GET /api/forks/:m/diff` | `{patch}` |
@@ -42,7 +42,7 @@ bugfork serve | reproduce <bundle.json> [--replace] | list | show <id> | open <i
 ## Replay, verify, reset
 
 - **replay** sends only the trigger to the app as it runs, with the memory of the failing moment. It does not load edited code.
-- **verify** checks a fix. It restarts the app (`BUGFORK_RESTART_CMD`, default `ledgerly-restart`), waits for health, seeds the bundle's state, then replays the trail and the trigger. `passed` means the trigger answered below 500 without the original fingerprint. It changes the fork's database and memory.
+- **verify** checks a fix. It restarts the app (`BUGFORK_RESTART_CMD`, default `ledgerly-restart`), waits for health, seeds the bundle's state, then replays the trail and the trigger. `passed` means the trigger answered 2xx or 3xx without the original fingerprint. When the right answer really is a 4xx, send `expectStatus` (200 to 499): the trigger must then answer exactly that, still without the fingerprint, and the answer, audit log and timeline name it. It changes the fork's database and memory.
 - **reset** replaces the fork with a new one from the point. Edits are gone; take `diff` first and `apply` it to keep them.
 
 The token a seed needs is kept beside each record on disk, never in an API answer, and is deleted when the capsule expires or is purged.

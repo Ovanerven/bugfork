@@ -7,7 +7,7 @@ import { failureClass } from "./vm.ts";
 const BODY_LIMIT = 5 * 1024 * 1024;
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
-async function json(request: IncomingMessage): Promise<Record<string, unknown>> {
+async function json(request: IncomingMessage, optional = false): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
@@ -15,6 +15,7 @@ async function json(request: IncomingMessage): Promise<Record<string, unknown>> 
     if (size > BODY_LIMIT) throw new ServiceError(413, "body too large");
     chunks.push(chunk as Buffer);
   }
+  if (optional && !size) return {};
   let value: unknown;
   try {
     value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -67,7 +68,10 @@ export function createApp(service: BugforkService): Server {
     }],
     ["POST", /^\/api\/forks\/([^/]+)\/replay$/, ([machine], _r, _u, actor) => service.replay(machine!, actor)],
     ["POST", /^\/api\/forks\/([^/]+)\/reset$/, ([machine], _r, _u, actor) => service.reset(machine!, actor)],
-    ["POST", /^\/api\/forks\/([^/]+)\/verify$/, ([machine], _r, _u, actor) => service.verify(machine!, actor)],
+    ["POST", /^\/api\/forks\/([^/]+)\/verify$/, async ([machine], request, _u, actor) => {
+      const { expectStatus } = await json(request, true);
+      return service.verify(machine!, actor, expectStatus as number | undefined);
+    }],
     ["POST", /^\/api\/forks\/([^/]+)\/apply$/, async ([machine], request, _u, actor) => {
       const { patch } = await json(request);
       if (typeof patch !== "string") throw new ServiceError(400, "patch must be a string");

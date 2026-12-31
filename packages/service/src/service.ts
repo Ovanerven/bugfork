@@ -23,11 +23,13 @@ export interface VerifyStep {
   detail?: string;
 }
 export interface Verification {
-  /** The trigger answered below 500 and without the original fingerprint. */
+  /** The trigger answered 2xx or 3xx, or exactly `expectStatus` when given, and without the original fingerprint. */
   passed: boolean;
   reproduced: boolean;
   fingerprint?: string;
   status: number;
+  /** Only when the caller named it, so that a reviewer sees the default was changed. */
+  expectStatus?: number;
   ms: number;
   steps: VerifyStep[];
 }
@@ -378,7 +380,12 @@ export class BugforkService {
    * The real check of a fix: restarts the app in the fork so that it runs the code on disk, seeds the captured state
    * again and replays the whole trail and the trigger. It changes the fork's database and memory.
    */
-  verify(machineId: string, actor?: string): Promise<Verification> {
+  verify(machineId: string, actor?: string, expectStatus?: number): Promise<Verification> {
+    // A 4xx is no fix unless the caller says it is the right answer: rejecting the customer also loses the error.
+    if (expectStatus !== undefined && !(Number.isInteger(expectStatus) && expectStatus >= 200 && expectStatus <= 499)) {
+      throw new ServiceError(400, "expectStatus must be an integer from 200 to 499");
+    }
+    const expected = expectStatus === undefined ? "" : ` (expected ${expectStatus})`;
     this.owner(machineId);
     // Locked by machine: two checks of one fork must not interleave, and other forks need not wait.
     return this.exclusive(machineId, async () => {
@@ -411,11 +418,21 @@ export class BugforkService {
         const got = await this.replayAll(vm, machineId, record.bundle, (step, ms, status, detail) => steps.push({ step, ms, status, detail }));
         const fingerprint = got.headers[REPLAY.fingerprintHeader];
         const reproduced = fingerprint === record.bundle.error.fingerprint;
-        passed = got.status < 500 && !reproduced;
-        outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${reproduced ? ", same error" : ""}`;
-        return { passed, reproduced, ...(fingerprint ? { fingerprint } : {}), status: got.status, ms: elapsed(since), steps };
+        const answered = expectStatus === undefined ? got.status >= 200 && got.status < 400 : got.status === expectStatus;
+        passed = answered && !reproduced;
+        const needs = !expected && !reproduced && got.status >= 400 && got.status < 500 ? ", needs 2xx or 3xx" : "";
+        outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${expected}${reproduced ? ", same error" : needs}`;
+        return {
+          passed,
+          reproduced,
+          ...(fingerprint ? { fingerprint } : {}),
+          status: got.status,
+          ...(expectStatus === undefined ? {} : { expectStatus }),
+          ms: elapsed(since),
+          steps,
+        };
       } catch (error) {
-        outcome = brief(error);
+        outcome = `${brief(error)}${expected}`;
         throw error;
       } finally {
         this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `verify ${machineId} ${outcome}` });
