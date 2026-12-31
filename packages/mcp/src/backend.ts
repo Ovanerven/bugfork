@@ -8,7 +8,7 @@ type Machine = { machineId: string };
 type Result = { code: number; stdout: string; stderr: string };
 type Replay = { status: number; fingerprint?: string; reproduced: boolean; body: unknown };
 export type Verification = {
-  /** The trigger answered below 500 and without the original fingerprint. */
+  /** The trigger answered 2xx or 3xx and without the original fingerprint. */
   passed: boolean;
   reproduced: boolean;
   fingerprint?: string;
@@ -197,7 +197,7 @@ export class FakeBackend implements BugforkBackend {
     const source = vm.files.get(sourcePath)!;
     this.loaded.set(id, source);
     const got = this.answer(source);
-    const passed = got.status < 500 && !got.reproduced;
+    const passed = got.status >= 200 && got.status < 400 && !got.reproduced;
     const { trail, trigger } = this.record.bundle;
     this.log.push({ at: new Date().toISOString(), actor: vm.by, action: "exec", capsuleId: this.record.id,
       detail: `verify ${id} ${passed ? "passed" : "failed"}` });

@@ -112,10 +112,13 @@ env_vars = ["BUGFORK_API", "BUGFORK_TOKEN"]
 
 **Tools.** `capsule_list`, `capsule_show`, `capsule_fork`, `capsule_replay`, `capsule_exec`, `capsule_read`, `capsule_write`, `capsule_apply`, `capsule_verify`, `capsule_reset`, `capsule_diff`, `capsule_close`. Descriptions are in the [MCP README](../packages/mcp/README.md).
 
+- `capsule_show` starts with what the bug needs: `summary`, `needs`, `matched` and the recorded environment.
 - `capsule_reset` keeps your edits by default. Send `keep_changes: false` for a clean fork.
-- Save the `capsule_diff` output before `capsule_close`.
+- `capsule_verify` passes only when the trigger answers 2xx or 3xx without the original error.
+- After it passes, leave the fork open and run `bugfork pr <id>`. It opens a pull request from exactly the diff that passed. Any edit after that needs a new `capsule_verify`. No MCP tool opens the pull request.
+- `capsule_close` removes the fork and its verified diff.
 - With `--fake`, the MCP server uses its own built-in Ledgerly example. It does not connect to the demo service.
 
 Example prompt:
 
-> Use only the capsule tools. Find the Umami bugfork, fork it and replay the failing chart request. Check the live database, fix the cause and test sibling cases. Run capsule_verify, show me the diff and close the fork.
+> Use only the capsule tools. Find the Umami bugfork, fork it and replay the failing chart request. Check the live database, fix the cause and test sibling cases. Run capsule_verify, show me the diff and leave the fork open.

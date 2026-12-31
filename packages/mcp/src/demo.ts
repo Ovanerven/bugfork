@@ -56,6 +56,15 @@ export function demoCapsule(): CapsuleRecord {
   return {
     id, status: "captured", pointId: "pt_demo_7f3b1a", reproducedFingerprint: fingerprint,
     expiresAt: at(7 * 86400_000), forks: [],
+    occurrences: { count: 3, firstAt: at(-5 * 3600_000), lastAt: at(-10) },
+    matched: { image: "ledgerly:a1b2c3d", services: [], cpus: 2, memoryMiB: 4096 },
+    needs: {
+      verdict: "history",
+      controls: [
+        { name: "dev-environment", reproduced: true, status: 500, ms: 410 },
+        { name: "no-history", reproduced: false, status: 200, ms: 96 },
+      ],
+    },
     timeline: [
       step("ingest", 14, "Redacted bundle received"),
       step("image", 1248, "ledgerly @ a1b2c3d"),
@@ -64,6 +73,8 @@ export function demoCapsule(): CapsuleRecord {
       step("replay", 86, "3 requests · Pro → Starter · HTTP 500"),
       step("verify", 3, "InvoiceTotalNegativeError"),
       step("capture", 128, "pt_demo_7f3b1a"),
+      step("control", 410, "Developer environment: HTTP 500, same error"),
+      step("control", 96, "Without the earlier requests: HTTP 200"),
     ],
     bundle: {
       version: 1, id, createdAt: at(0),
@@ -84,6 +95,10 @@ export function demoCapsule(): CapsuleRecord {
         kept: ["state.tables.tenants[].currency", "state.tables.subscriptions[].plan", "state.tables.coupons[].percent", "state.flags.proration", "trail[].body.plan"],
         pseudonymised: ["state.tables.tenants[].email", "state.tables.tenants[].name"],
         dropped: ["trigger.headers.authorization", "trigger.headers.cookie", "state.tables.tenants[].card.pan", "state.tables.tenants[].card.cvv"],
+      },
+      environment: {
+        services: [], app: { image: "ledgerly:a1b2c3d" },
+        machine: { cpus: 2, memoryMiB: 4096, arch: "x64" },
       },
       trace: { source: "sentry", id: "demo-3f9be1" }, subjects: [], signature: "demo-unsigned",
     },

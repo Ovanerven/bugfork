@@ -3,6 +3,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, expect, it, vi } from "vitest";
 import { FakeBackend, HttpBackend } from "../src/backend.js";
 import { createServer } from "../src/server.js";
+import { summary } from "../src/summary.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -166,4 +167,59 @@ it("adapts the HTTP routes, escaping ids and file paths, with a bearer header an
   request.mockResolvedValueOnce(Response.json({ error: "expired" }, { status: 410 }));
   await expect(api.show("a/b")).rejects.toThrow("410: expired");
   expect(request.mock.calls.at(-1)?.[0]).toContain("a%2Fb");
+});
+
+it("says what the bug needs, in the list and first in show", async () => {
+  const { client, call } = await setup();
+  expect(JSON.parse(await call("list"))[0]).toMatchObject({ occurrences: 3, verdict: "history" });
+  const show = JSON.parse(await call("show"));
+  expect(show.summary).toBe("Fails only after the 2 earlier requests (HTTP 500); without them it works (HTTP 200): " +
+    "look at the state they leave behind. The developer's environment gives the same error (HTTP 500).");
+  expect(show).toMatchObject({ needs: { verdict: "history" }, occurrences: { count: 3 }, matched: { cpus: 2 },
+    environment: { machine: { cpus: 2, memoryMiB: 4096 } } });
+  expect(client.getInstructions()).toContain("bugfork pr <id>");
+  const tools = (await client.listTools()).tools;
+  expect(tools.find(t => t.name === "capsule_close")!.description).toContain("verified diff in the fork is gone");
+  expect(tools.map(t => t.name).filter(n => /pr$|pull/.test(n))).toEqual([]);
+  await client.close();
+});
+
+it("leaves out what a record does not have", async () => {
+  const { client, backend, id, call } = await setup();
+  const record = await backend.show(id);
+  delete record.needs;
+  delete record.occurrences;
+  vi.spyOn(backend, "show").mockResolvedValue(record);
+  vi.spyOn(backend, "list").mockResolvedValue([record]);
+  expect(JSON.parse(await call("show"))).not.toHaveProperty("summary");
+  const [listed] = JSON.parse(await call("list"));
+  expect(listed).not.toHaveProperty("verdict");
+  expect(listed).not.toHaveProperty("occurrences");
+  await client.close();
+});
+
+it("states each verdict only as far as the controls show", async () => {
+  const record = await new FakeBackend().list().then(all => all[0]!);
+  const run = (verdict: "environment" | "history" | "not-isolated", controls: [string, boolean, number][]) => summary({
+    ...record, needs: { verdict, controls: controls.map(([name, reproduced, status]) =>
+      ({ name: name as "no-history", reproduced, status, ms: 1 })) },
+  });
+  expect(run("environment", [["dev-environment", false, 200]]))
+    .toBe("Fails in production's environment (HTTP 500), works in the developer's (HTTP 200): look at the environment, not only the code.");
+  const other = run("environment", [["dev-environment", false, 404]]);
+  expect(other).toContain("different result (HTTP 404)");
+  expect(other).not.toContain("works");
+  expect(run("environment", [])).toBe("Fails in production's environment (HTTP 500).");
+  expect(run("history", [])).toBe("Fails after the 2 earlier requests (HTTP 500).");
+  expect(run("history", [["no-history", false, 422]])).toContain("the result is different (HTTP 422)");
+  expect(run("not-isolated", [["dev-environment", true, 500], ["no-history", true, 500]])).toContain("every control run");
+  expect(run("not-isolated", [])).toBe("The cause was not isolated.");
+});
+
+it("does not pass a fix that answers 4xx", async () => {
+  const { client, backend, call } = await setup();
+  await call("fork");
+  vi.spyOn(backend as unknown as { answer(): unknown }, "answer").mockReturnValue({ status: 404, reproduced: false, body: {} });
+  expect(JSON.parse(await call("verify"))).toMatchObject({ passed: false, status: 404 });
+  await client.close();
 });

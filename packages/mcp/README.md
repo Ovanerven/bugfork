@@ -48,27 +48,41 @@ All tools except `capsule_list` take a capsule `id`. The current machine is priv
 
 | Tool | Purpose |
 | --- | --- |
-| `capsule_list` | Find capsule ids by app, error and status. |
-| `capsule_show` | Read the error, trail summary, state row counts, redaction report and timeline. |
+| `capsule_list` | Find capsule ids by app, error and status, with the occurrence count and verdict when known. |
+| `capsule_show` | Read first what the bug needs: `summary`, `needs`, `matched`, `environment` and `occurrences`. Then the error, trail summary, state row counts, redaction report and timeline. |
 | `capsule_fork` | Create or reuse an agent fork of a captured point. |
 | `capsule_replay` | Resend only the trigger to the running app, to see the failure. It does not load edits. |
 | `capsule_exec` | Run an `argv` array with optional `timeoutSec` (1–600). Output clips at 8,000 characters per stream. |
 | `capsule_read` | Read the complete file at `path`. |
 | `capsule_write` | Replace `path` with the full `content`, then verify. |
-| `capsule_verify` | The real pass/fail check. Restart the app on the current code, seed again, replay the trail and the trigger. `passed` means the trigger answered below 500 without the original error. |
+| `capsule_verify` | The real pass/fail check. Restart the app on the current code, seed again, replay the trail and the trigger. `passed` means the trigger answered 2xx or 3xx without the original error. |
 | `capsule_apply` | Apply a unified diff (`patch`) to /app with `git apply`. |
 | `capsule_reset` | New fork at the original failing moment. Changes are carried over by default; `keep_changes: false` discards them. Subsequent calls use the new machine id automatically. |
-| `capsule_diff` | Retrieve the /app patch against the captured commit. Save it before closing. |
-| `capsule_close` | Destroy the current fork and forget the mapping. |
+| `capsule_diff` | Retrieve the /app patch against the captured commit. |
+| `capsule_close` | Destroy the current fork and forget the mapping. The fork's verified diff is gone afterwards. |
 
-Use `capsule_close` before ending the session. A new process starts with no mappings. The service manages TTL cleanup.
+A new process starts with no mappings. The service manages TTL cleanup.
 
-The loop: fork, replay (see the failure), inspect the live state with `capsule_exec`, edit, verify. If it fails, edit again or reset (clean, or carrying the changes). When it passes, take the diff.
+## What the bug needs
+
+After the failure is reproduced, the service runs it again under other conditions. `needs.verdict` says what it depends on, and `summary` puts that in one sentence.
+
+| Verdict | Meaning |
+| --- | --- |
+| `environment` | The same error did not appear in the developer's environment. Look at the environment, not only the code. |
+| `history` | It depends on the earlier requests. Look at the state they leave behind. |
+| `not-isolated` | The cause was not isolated. |
+
+A record without control runs has no `summary`.
+
+The loop: read what the bug needs, fork, replay (see the failure), inspect the live state with `capsule_exec`, edit, verify. If it fails, edit again or reset (clean, or carrying the changes).
+
+When verify passes, show the diff, leave the fork open and run `bugfork pr <id>` yourself. It opens a pull request from exactly the diff that passed. Any edit after that needs a new `capsule_verify`. No tool opens the pull request: a person decides. Use `capsule_close` when you are done with the fork.
 
 Verify changes the fork's database and memory. Reset brings the failing moment back.
 
 ## Synthetic walkthrough
 
-Ask the client to list capsules, show the Ledgerly error, fork it and replay the 500. Read `/app/src/billing.js`. In the demo, insert `priceCache.delete(tenant.id);` after `tenant.plan = plan;` and change `const factor = 100;` to `const factor = 10 ** exponents[tenant.currency];`. Write the file, verify (passed), save the diff and close.
+Ask the client to list capsules, show the Ledgerly error, fork it and replay the 500. The demo says it fails only after the earlier requests. Read `/app/src/billing.js`. In the demo, insert `priceCache.delete(tenant.id);` after `tenant.plan = plan;` and change `const factor = 100;` to `const factor = 10 ** exponents[tenant.currency];`. Write the file, verify (passed) and read the diff. The demo has no pull request to open, so close the fork.
 
-The fake recognizes this specific edit. Like a real process, its replay runs the old code until verify. It simulates `pwd`, `ls`, `cat` and an offline `curl` and never runs supplied code. Its fixture, timings and signature placeholder are illustrative. Separate fake processes have separate state. Use the same HTTP service for the console and MCP server to watch real activity.
+The fake recognizes this specific edit. Like a real process, its replay runs the old code until verify. It simulates `pwd`, `ls`, `cat` and an offline `curl` and never runs supplied code. Its fixture, control runs, timings and signature placeholder are illustrative. Separate fake processes have separate state. Use the same HTTP service for the console and MCP server to watch real activity.
