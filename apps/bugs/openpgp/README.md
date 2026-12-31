@@ -9,7 +9,7 @@ Fix (openpgp 5.11.1): https://github.com/openpgpjs/openpgpjs/compare/v5.11.0...v
 Run it from the repo root (the shared image first, see ../README.md):
 
     apps/bugs/openpgp/build.sh
-    node --experimental-transform-types apps/bugs/shared/e2e.ts openpgp
+    npx tsx apps/bugs/shared/e2e.ts openpgp
 
 Production and replay run `node:20.11.1-alpine3.19`, development `node:20.11.0-alpine3.19`. The code is the same.
 

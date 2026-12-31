@@ -18,7 +18,7 @@ Each folder adds one app to Bugfork:
 npm ci
 docker build -f apps/bugs/shared/Dockerfile -t bugfork-replay .
 apps/bugs/<name>/build.sh
-node apps/bugs/shared/e2e.ts <name>
+npx tsx apps/bugs/shared/e2e.ts <name>
 ```
 
 We commit build scripts and patches, not upstream source. Each project keeps its own licence.

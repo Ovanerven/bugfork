@@ -1,4 +1,4 @@
-// Local check of one bug, without Virtax: node apps/bugs/shared/e2e.ts <name>
+// Local check of one bug, without Virtax: npx tsx apps/bugs/shared/e2e.ts <name>
 // 1. production container: trigger.mjs makes the request fail and the SDK writes a bundle
 // 2. replay container, no network: seed, trail and trigger give the same fingerprint
 // 3. development container: the same bundle does not fail
