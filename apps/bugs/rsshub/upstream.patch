@@ -1,0 +1,33 @@
+diff --git a/lib/utils/parse-js.ts b/lib/utils/parse-js.ts
+index 6d2e06d588ca..2961ff9d606f 100644
+--- a/lib/utils/parse-js.ts
++++ b/lib/utils/parse-js.ts
+@@ -1,11 +1,27 @@
+ import { type OxcError, parseSync, type Program, rawTransferSupported } from 'oxc-parser';
+ 
++let canUseRawTransfer = rawTransferSupported();
++
+ export const parseScriptSource = (source: string): { program: Program; errors: OxcError[] } => {
++    if (canUseRawTransfer) {
++        try {
++            const { program, errors } = parseSync('script.js', source, {
++                lang: 'js',
++                sourceType: 'script',
++                preserveParens: false,
++                experimentalRawTransfer: true,
++            } as never);
++            return { program, errors };
++        } catch {
++            canUseRawTransfer = false;
++        }
++    }
++
+     const { program, errors } = parseSync('script.js', source, {
+         lang: 'js',
+         sourceType: 'script',
+         preserveParens: false,
+-        experimentalRawTransfer: rawTransferSupported(),
++        experimentalRawTransfer: false,
+     } as never);
+     return { program, errors };
+ };

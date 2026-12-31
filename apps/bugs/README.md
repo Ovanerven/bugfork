@@ -12,6 +12,9 @@ Each folder adds one app to Bugfork:
 | `bug.json` | The production and the development image, the image name a bundle records for each, and the status of the failure |
 | `upstream.patch` | The project's own fix, to compare with. Never in the image. |
 
+A bug whose failure cannot happen in a local container sets `"needsVm": true` in `bug.json` and adds `local-bundle.json`,
+made by hand. The local check then only shows that the request and the replay path work.
+
 `shared/` holds the rest: the process supervisor with the replay contract, `capsule-restart`, the SDK bundled as one file, and the local check.
 
 ```bash

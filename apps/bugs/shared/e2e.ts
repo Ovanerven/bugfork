@@ -4,6 +4,8 @@
 // 3. development container: the same bundle does not fail
 // 4. fix.patch, or else upstream.patch, + capsule-restart in the replay container: seed, trail and trigger pass.
 //    With both, upstream.patch is tried first and has to fail: the README of that bug says why.
+// With "needsVm" in bug.json the failure cannot happen in a local container. Then this only checks, with the
+// bundle made by hand in local-bundle.json, that its request passes in all three containers and after the patch.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -14,7 +16,7 @@ import type { Vm } from "../../../packages/service/src/vm.ts";
 const name = process.argv[2]!;
 const dir = new URL(`../${name}/`, import.meta.url);
 /** Images and extra `docker run` arguments of the two environments. */
-const bug = JSON.parse(readFileSync(new URL("bug.json", dir), "utf8")) as { status: number; prod: Env; dev: Env };
+const bug = JSON.parse(readFileSync(new URL("bug.json", dir), "utf8")) as { status: number; needsVm?: boolean; prod: Env; dev: Env };
 interface Env { image: string; docker?: string[] }
 
 const docker = (args: string[], input?: string) => {
@@ -57,29 +59,8 @@ try {
   must(["exec", container("prod"), "sh", "-c", "rm -f /captures/*"]);
   const fired = spawnSync(process.execPath, [new URL("trigger.mjs", dir).pathname, `http://127.0.0.1:${port}`], { encoding: "utf8" });
   console.log(fired.stdout.trim(), fired.stderr.trim());
-  assert.equal(fired.status, 0, "trigger.mjs failed");
-  await new Promise((r) => setTimeout(r, 1500));
-  const local = new URL(".local/", dir);
-  rmSync(local, { recursive: true, force: true });
-  mkdirSync(local, { recursive: true });
-  must(["cp", `${container("prod")}:/captures/.`, local.pathname]);
-  const files = readdirSync(local).filter((f) => f.startsWith("cap_"));
-  assert.equal(files.length, 1, `expected one bundle, got ${files.length}`);
-  const bundle = JSON.parse(readFileSync(new URL(files[0]!, local), "utf8")) as BundleV1;
-  writeFileSync(new URL("bundle.json", local), JSON.stringify(bundle, null, 2));
-  console.log(`bundle ${bundle.id}: ${bundle.error.name} ${bundle.error.fingerprint}, trail ${bundle.trail.length}`);
-  console.log(bundle.error.stack);
-
-  const isolated = ["--network", "none", "-e", "CAPSULE_MODE=replay", "-e", "CAPSULE_TOKEN=e2e-token", "-e", "CAPSULE_CLOCK=" + bundle.createdAt];
-  await boot("replay", bug.prod, isolated);
-  const failed = await replay("replay", bundle);
-  assert.equal(failed.status, bug.status);
-  assert.equal(failed.headers["x-capsule-fingerprint"], bundle.error.fingerprint);
-
-  await boot("dev", bug.dev, isolated);
-  assert.ok((await replay("dev", bundle)).status < 400, "the development environment also fails");
-
-  const patched = async (file: string) => {
+  const isolated = (at: string) => ["--network", "none", "-e", "CAPSULE_MODE=replay", "-e", "CAPSULE_TOKEN=e2e-token", "-e", "CAPSULE_CLOCK=" + at];
+  const patched = async (file: string, bundle: BundleV1) => {
     must(["exec", container("replay"), "git", "-C", "/app", "checkout", "-q", "."]);
     must(["exec", "-i", "-w", "/app", container("replay"), "git", "apply", "-"], readFileSync(new URL(file, dir), "utf8"));
     const from = performance.now();
@@ -88,10 +69,44 @@ try {
     return (await replay("replay", bundle)).status;
   };
   const own = existsSync(new URL("fix.patch", dir));
-  const upstream = await patched("upstream.patch");
-  assert.equal(upstream < 400, !own, `upstream.patch ended in HTTP ${upstream}`);
-  if (own) assert.ok(await patched("fix.patch") < 400, "fix.patch does not pass");
-  console.log("PASS");
+
+  if (bug.needsVm) {
+    const bundle = JSON.parse(readFileSync(new URL("local-bundle.json", dir), "utf8")) as BundleV1;
+    const live = await replayRequest(vm, container("prod"), 8080, "trigger", bundle.trigger);
+    assert.ok(live.status < 400, `the request fails in the local production container: HTTP ${live.status}`);
+    await boot("replay", bug.prod, isolated(bundle.createdAt));
+    assert.ok((await replay("replay", bundle)).status < 400, "replay of the hand-made bundle fails");
+    await boot("dev", bug.dev, isolated(bundle.createdAt));
+    assert.ok((await replay("dev", bundle)).status < 400, "the development environment fails");
+    assert.ok(await patched(own ? "fix.patch" : "upstream.patch", bundle) < 400, "the patched app fails");
+    console.log("PASS (local part only: the failure itself needs a VM)");
+  } else {
+    assert.equal(fired.status, 0, "trigger.mjs failed");
+    await new Promise((r) => setTimeout(r, 1500));
+    const local = new URL(".local/", dir);
+    rmSync(local, { recursive: true, force: true });
+    mkdirSync(local, { recursive: true });
+    must(["cp", `${container("prod")}:/captures/.`, local.pathname]);
+    const files = readdirSync(local).filter((f) => f.startsWith("cap_"));
+    assert.equal(files.length, 1, `expected one bundle, got ${files.length}`);
+    const bundle = JSON.parse(readFileSync(new URL(files[0]!, local), "utf8")) as BundleV1;
+    writeFileSync(new URL("bundle.json", local), JSON.stringify(bundle, null, 2));
+    console.log(`bundle ${bundle.id}: ${bundle.error.name} ${bundle.error.fingerprint}, trail ${bundle.trail.length}`);
+    console.log(bundle.error.stack);
+
+    await boot("replay", bug.prod, isolated(bundle.createdAt));
+    const failed = await replay("replay", bundle);
+    assert.equal(failed.status, bug.status);
+    assert.equal(failed.headers["x-capsule-fingerprint"], bundle.error.fingerprint);
+
+    await boot("dev", bug.dev, isolated(bundle.createdAt));
+    assert.ok((await replay("dev", bundle)).status < 400, "the development environment also fails");
+
+    const upstream = await patched("upstream.patch", bundle);
+    assert.equal(upstream < 400, !own, `upstream.patch ended in HTTP ${upstream}`);
+    if (own) assert.ok(await patched("fix.patch", bundle) < 400, "fix.patch does not pass");
+    console.log("PASS");
+  }
 } catch (error) {
   for (const role of roles) console.error(`--- ${role}\n` + docker(["exec", container(role), "tail", "-n", "30", "/var/log/capsule-app.log"]).stdout + docker(["logs", "--tail", "20", container(role)]).stderr);
   throw error;

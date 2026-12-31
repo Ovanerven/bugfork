@@ -1,0 +1,26 @@
+{
+  "id": "cap_local",
+  "createdAt": "2026-12-31T12:00:00.000Z",
+  "trigger": {
+    "method": "GET",
+    "path": "/hotukdeals/hottest",
+    "query": {},
+    "headers": {},
+    "body": null,
+    "at": "2026-12-31T12:00:00.000Z"
+  },
+  "trail": [],
+  "state": {
+    "tables": {
+      "upstream_responses": [
+        {
+          "url": "https://www.hotukdeals.com/",
+          "status": 200,
+          "body": "<!DOCTYPE html><html><body><script>window.__INITIAL_STATE__ = {\"widgets\": {\"hottestWidget\": {\"threads\": [{\"title\": \"Recorded deal\", \"mainImage\": {\"path\": \"threads/raw/c\", \"name\": \"3_1\"}, \"temperature\": 120, \"displayPrice\": \"£5.00\", \"url\": \"https://www.hotukdeals.com/deals/recorded-deal-3\"}]}}};</script></body></html>"
+        }
+      ]
+    },
+    "flags": {},
+    "config": {}
+  }
+}

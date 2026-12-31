@@ -1,0 +1,40 @@
+diff --git a/lib/app-bootstrap.tsx b/lib/app-bootstrap.tsx
+index 25468be68..20e3e288d 100644
+--- a/lib/app-bootstrap.tsx
++++ b/lib/app-bootstrap.tsx
+@@ -4,6 +4,7 @@ import { jsxRenderer } from 'hono/jsx-renderer';
+ import { trimTrailingSlash } from 'hono/trailing-slash';
+ 
+ import api from '@/api';
++import { bugforkMiddleware } from '@/bugfork';
+ import { errorHandler, notFoundHandler } from '@/errors';
+ import accessControl from '@/middleware/access-control';
+ import antiHotlink from '@/middleware/anti-hotlink';
+@@ -25,6 +26,7 @@ process.on('uncaughtException', (e) => {
+ 
+ const app = new Hono();
+ 
++app.use(bugforkMiddleware);
+ app.use(trimTrailingSlash());
+ app.use(compress());
+ 
+diff --git a/lib/errors/index.tsx b/lib/errors/index.tsx
+index 4366f574f..5adcce37b 100644
+--- a/lib/errors/index.tsx
++++ b/lib/errors/index.tsx
+@@ -2,6 +2,7 @@ import Honeybadger from '@honeybadger-io/js';
+ import type { ErrorHandler, NotFoundHandler } from 'hono';
+ import { routePath } from 'hono/route';
+ 
++import { captureError } from '@/bugfork';
+ import { config } from '@/config';
+ import { getDebugInfo, setDebugInfo } from '@/utils/debug-info';
+ import logger from '@/utils/logger';
+@@ -73,6 +74,7 @@ export const errorHandler: ErrorHandler = (error, ctx) => {
+             break;
+         default:
+             ctx.status(503);
++            captureError(error, ctx);
+             break;
+     }
+     logger.error(`Error in ${requestPath}: ${errorMessage}`);

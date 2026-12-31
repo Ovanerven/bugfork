@@ -1,0 +1,6 @@
+{
+  "status": 503,
+  "needsVm": true,
+  "prod": { "image": "capsule-rsshub:f99e982c", "memoryMiB": 2048 },
+  "dev": { "image": "capsule-rsshub:f99e982c", "memoryMiB": 8192 }
+}
