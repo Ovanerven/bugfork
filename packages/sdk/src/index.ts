@@ -1,6 +1,7 @@
 import type { BundleV1, RequestRecord } from "@bugfork/contract";
 import { ulid } from "ulid";
 import { errorName, fingerprint, frames, hashSubject, sign } from "./crypto.ts";
+import { machineFacts, type Machine } from "./machine.ts";
 import { Redactor, sensitive } from "./redaction.ts";
 import { Trails } from "./trail.ts";
 import type { Bugfork, BugforkOptions, CaptureContext, Provider, Row, Tables } from "./types.ts";
@@ -14,6 +15,7 @@ export function createBugfork(options: BugforkOptions): Bugfork {
   const trails = new Trails(options.maxTrail, options.maxSessions);
   const providers = new Map<string, Provider<Tables>>();
   let environment: Provider<BundleV1["environment"]> | undefined;
+  let machine: Machine | undefined;
   let flags: Provider<Row> = () => ({});
   let config: Provider<Row> = () => ({});
 
@@ -69,7 +71,8 @@ export function createBugfork(options: BugforkOptions): Bugfork {
       flags: await read(flags, value => redact.object(value, "state.flags")),
       config: await read(config, value => redact.object(value, "state.config")),
     };
-    let runtimeInfo: BundleV1["environment"];
+    machine ??= machineFacts();
+    let runtimeInfo: BundleV1["environment"] = Object.keys(machine).length ? { services: [], machine } : undefined;
     try {
       const info = await environment?.(ctx);
       if (info) {
@@ -85,7 +88,13 @@ export function createBugfork(options: BugforkOptions): Bugfork {
           const safeFacts = facts && redact.object(facts, path + ".facts") as Record<string, string>;
           return { name, ...fields, ...(safeFacts && { facts: safeFacts }) };
         });
-        runtimeInfo = { services, ...(info.app && { app: metadata.object(info.app, "environment.app") }) };
+        const { cpus, memoryMiB, arch } = { ...machine, ...info.machine };
+        const size = {
+          ...(Number(cpus) > 0 && { cpus: Number(cpus) }), ...(Number(memoryMiB) > 0 && { memoryMiB: Number(memoryMiB) }),
+          ...((arch === "x64" || arch === "arm64") && { arch }),
+        };
+        runtimeInfo = { services, ...(info.app && { app: metadata.object(info.app, "environment.app") }),
+          ...(Object.keys(size).length && { machine: size }) };
         redact.merge(metadata.report());
       }
     } catch (err) { report(err); }

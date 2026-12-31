@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { next } from "../src/adapters/next.ts";
 import { fingerprint, verify } from "../src/index.ts";
+import { machineFacts } from "../src/machine.ts";
 import { ctx, failure, options, sdk } from "./fixture.ts";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -26,18 +27,19 @@ it("captures Next metadata and signed public environment data without credential
   expect(verify(bundle, options.ingestSecret)).toBe(true);
   expect(bundle.trigger).toMatchObject({ path: "/stats", query: { timezone: "America/Buenos_Aires" }, headers: {}, body: null });
   expect(bundle.environment).toEqual({ services: [{ name: "postgres", image: "postgres:17.12-trixie",
-    version: "PostgreSQL 17.12", facts: { legacyTimezoneAliases: "absent" } }], app: { node: "22" } });
+    version: "PostgreSQL 17.12", facts: { legacyTimezoneAliases: "absent" } }], app: { node: "22" }, machine: machineFacts() });
   expect(JSON.stringify(bundle)).not.toMatch(/Bearer|private/);
 });
 
-it("omits a missing or failed environment provider without losing the capture", async () => {
+it("keeps only the machine with a missing or failed environment provider, without losing the capture", async () => {
   const onError = vi.fn();
   const c = sdk({ onError });
-  expect(await c.capture(failure(), ctx)).not.toHaveProperty("environment");
+  const machine = { services: [], machine: machineFacts() };
+  expect((await c.capture(failure(), ctx)).environment).toEqual(machine);
   c.environment(async () => { throw new Error("offline"); });
   const bundle = await c.capture(failure(), ctx);
   expect(onError).toHaveBeenCalledOnce();
-  expect(bundle).not.toHaveProperty("environment");
+  expect(bundle.environment).toEqual(machine);
   expect(verify(bundle, options.ingestSecret)).toBe(true);
 });
 
