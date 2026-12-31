@@ -85,6 +85,9 @@ const printable = (value: string) => value.replace(/[\u0000-\u001f\u007f-\u009f\
 /** A code span: no mentions, links, HTML or closing keywords can come out of a value. */
 const code = (value: string) => `\`${printable(value).replace(/`/g, "'").slice(0, 300) || "?"}\``;
 
+/** Without registry addresses: a pull request can be public, and those name the operator's private hosts. */
+const withoutRegistry = (value: string) => value.replace(/(?<![\w./-])(?:localhost(?::\d+)?|\[[\da-f:]+\](?::\d+)?|[\w-]+(?:\.[\w-]+)*:\d+|[\w-]+(?:\.[\w-]+)+)\/(?=[\w])/gi, "");
+
 /** The title is the commit message too, where "@name", "#1" and "GH-1" act on GitHub. */
 export function titleFor(record: CapsuleRecord): string {
   const { error, trigger } = record.bundle;
@@ -112,7 +115,7 @@ function bodyFor(record: CapsuleRecord, verified: VerifiedDiff, leftOut: PullReq
   const needs = verdict(record);
   return [
     `Bugfork reproduced ${code(error.name)} on ${code(`${trigger.method} ${trigger.path}`)} in a VM rebuilt from a redacted bundle (capsule ${code(record.id)}, same fingerprint ${code(error.fingerprint)}).`,
-    ...(matched ? [`The VM ran image ${code(matched.image)} with ${matched.cpus} CPUs and ${matched.memoryMiB} MiB.`, ...(matched.notes ?? []).map((n) => `- ${code(n)}`)] : []),
+    ...(matched ? [`The VM ran image ${code(withoutRegistry(matched.image))} with ${matched.cpus} CPUs and ${matched.memoryMiB} MiB.`, ...(matched.notes ?? []).map((n) => `- ${code(withoutRegistry(n))}`)] : []),
     ...(needs ? [needs] : []),
     "",
     "## What verify checked",

@@ -29,8 +29,8 @@ const bundle = {
   state: {
     tables: {
       tenants: [{ id: "ten_kobe", name: "Kobe Coffee", currency: "JPY" }],
-      subscriptions: [{ id: "sub_kobe", tenant_id: "ten_kobe", plan: "pro", period_start: "2026-12-15" }],
-      coupons: [{ id: "cpn_15", tenant_id: "ten_kobe", percent_off: 15 }],
+      subscriptions: [{ tenant_id: "ten_kobe", plan_id: "pro", period_start: "2026-12-15", period_end: "2027-01-15", previous_plan_id: null, changed_at: null }],
+      coupons: [{ tenant_id: "ten_kobe", percent_off: 15 }],
     },
     flags: {},
     config: {},

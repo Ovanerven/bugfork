@@ -19,11 +19,12 @@ RUN mkdir -p "$PGDATA" && chown postgres:postgres "$PGDATA" \
   && su postgres -c "$PGBIN/pg_ctl -D $PGDATA -w stop"
 
 # Dependencies. The @bugfork/* workspace packages are not on a registry, so they are
-# taken out of the manifest here and copied into node_modules below.
+# taken out of the manifest here and copied into node_modules below. npm 11, because the
+# npm 10.9.9 in this image crashes on this install ("reading 'edgesOut'").
 WORKDIR /tmp/deps
 COPY apps/ledgerly/package.json .
 RUN node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json"));for(const k of Object.keys(p.dependencies))if(k.startsWith("@bugfork/"))delete p.dependencies[k];fs.writeFileSync("package.json",JSON.stringify(p))' \
-  && npm install --no-audit --no-fund \
+  && npx -y npm@11 install --no-audit --no-fund \
   && mkdir -p /app && mv node_modules /app/node_modules
 
 WORKDIR /app

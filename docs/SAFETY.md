@@ -36,6 +36,10 @@ Only a signed, redacted bundle leaves the app. The service takes the point insid
 - The audit log records actor, time, capsule and operation: open, fork, command, write, reset and purge. Protect that log.
 - Treat tool output from the agent as untrusted.
 
+## Limits of redaction
+
+- The SDK drops every field with `pass`, `secret`, `token`, `key`, `auth`, `cookie`, `session` or `credential` in its name, also when the field is harmless. A request that needs such a field does not replay. This is on purpose, and `policy.keep` does not change it.
+
 ## Pull requests and webhooks
 
 - `bugfork pr` runs outside the VM, with the person's own login. It takes only the diff that passed verify, runs no hooks and nothing else from the checkout, and never merges.

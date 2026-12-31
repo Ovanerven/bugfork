@@ -63,15 +63,16 @@
       ],
       "subscriptions": [
         {
-          "id": "sub_kobe",
           "tenant_id": "ten_kobe",
-          "plan": "pro",
-          "period_start": "2026-12-15"
+          "plan_id": "pro",
+          "period_start": "2026-12-15",
+          "period_end": "2027-01-15",
+          "previous_plan_id": null,
+          "changed_at": null
         }
       ],
       "coupons": [
         {
-          "id": "cpn_15",
           "tenant_id": "ten_kobe",
           "percent_off": 15
         }
@@ -98,5 +99,5 @@
   "subjects": [
     "7061fe468c6794e3943126437f8308c892fd2dfb816be004930ddf5974af3aea"
   ],
-  "signature": "pD+cANWEhhBCxwgrPZufQ5GLrFr4mPLjjc86wj8ICkE="
+  "signature": "qnmk8sLGNmudHR5my+mi6YUCdnEP3ax+K5V3y2J7dWc="
 }

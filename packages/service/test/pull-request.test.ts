@@ -116,7 +116,7 @@ describe("openPullRequest", () => {
     put(w.repo, { "README.md": "half done\n", "notes.txt": "mine\n" });
     git(w.repo, "add", "notes.txt");
     const before = w.state();
-    w.record.matched = { image: "postgres:17-trixie", services: ["postgres"], cpus: 2, memoryMiB: 2048, notes: ["memory raised for the VM"] };
+    w.record.matched = { image: "10.1.2.3:5000/team/postgres:17-trixie", services: ["postgres"], cpus: 2, memoryMiB: 2048, notes: ["memory raised for the VM", "The recorded app image registry.corp.example/shop/app:1 and localhost:5000/b@sha256:ab did not choose, 1.5 CPUs."] };
     w.record.needs = { verdict: "environment", controls: [{ name: "dev-environment", reproduced: false, status: 200, ms: 1 }] };
     const made = await openPullRequest(w.input(patch));
 
@@ -131,9 +131,11 @@ describe("openPullRequest", () => {
     expect(git(w.origin, "log", "--format=%an <%ae>|%s", "main..".concat(branch)).trim()).toBe("Dev Person <dev@example.com>|Fix InvoiceTotalNegativeError in GET /api/invoice/preview");
     expect(w.ghCall()!.args).toEqual(["pr", "create", "--base=main", `--head=${branch}`, "--title=Fix InvoiceTotalNegativeError in GET /api/invoice/preview", "--body-file", "-"]);
     const { body } = w.ghCall()!;
-    for (const part of ["a VM rebuilt from a redacted bundle", w.record.bundle.error.fingerprint, "`postgres:17-trixie` with 2 CPUs and 2048 MiB", "`memory raised for the VM`", "did not appear in the developer's", "2 earlier requests and the failing request", "HTTP 200 without the original error", "2026-12-31T10:00:00.000Z", "Review it before you merge. Bugfork does not merge."]) {
+    for (const part of ["a VM rebuilt from a redacted bundle", w.record.bundle.error.fingerprint, "`team/postgres:17-trixie` with 2 CPUs and 2048 MiB", "`memory raised for the VM`", "did not appear in the developer's", "2 earlier requests and the failing request", "HTTP 200 without the original error", "2026-12-31T10:00:00.000Z", "Review it before you merge. Bugfork does not merge."]) {
       expect(body).toContain(part);
     }
+    expect(body).toContain("The recorded app image shop/app:1 and b@sha256:ab did not choose, 1.5 CPUs.");
+    expect(body).not.toMatch(/10\.1\.2\.3|corp|localhost/);
     expect(body).not.toContain("Left out");
     expect(w.state()).toBe(before);
     expect(scratch()).toEqual([]);
