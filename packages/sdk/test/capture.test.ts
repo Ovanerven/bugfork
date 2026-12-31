@@ -375,3 +375,11 @@ it("lets Sentry and PostHog inside Lambda use the invocation's request, and wait
   expect(onBundle).toHaveBeenCalledTimes(1);
   expect(client.captureException).toHaveBeenCalledOnce();
 });
+
+it("frees the capture slot when onBundle never returns", async () => {
+  const onError = vi.fn();
+  const bugfork = sdk({ onError, maxConcurrent: 1, providerTimeoutMs: 50, onBundle: () => new Promise(() => {}) });
+  expect(await bugfork.start(failure(), ctx)!.done).toBeDefined();
+  expect(String(onError.mock.calls[0]![0])).toContain("onBundle timed out");
+  expect(bugfork.start(failure(), ctx)).toBeDefined();
+});
