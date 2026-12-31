@@ -16,6 +16,7 @@ const pages = new AsyncLocalStorage<Page[]>();
 
 const bugfork = createHook({ name: 'rsshub', runtime: 'node24' }, { keep: ['upstream_responses.url', 'upstream_responses.body'] });
 bugfork.state('upstream', () => ({ upstream_responses: pages.getStore() ?? [] }));
+bugfork.environment(() => ({ services: [], app: { image: process.env.APP_IMAGE, node: process.versions.node } }));
 const hooks = hono(bugfork);
 
 const realFetch = globalThis.fetch;

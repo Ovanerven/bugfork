@@ -30,6 +30,6 @@ RUN git config --system --add safe.directory /app && git init -q -b main \
  && GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z \
     git -c user.name="Bugfork Build" -c user.email=build@example.com commit -q -m "RSSHub at f99e982c with the Bugfork hook" \
  && git status --porcelain
-ENV CAPSULE_COMMIT=f99e982c
+ENV CAPSULE_COMMIT=f99e982c APP_IMAGE=capsule-rsshub:f99e982c
 EXPOSE 8080
 CMD ["node","/opt/capsule/supervisor.mjs"]

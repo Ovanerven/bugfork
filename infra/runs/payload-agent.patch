@@ -1,0 +1,30 @@
+diff --git a/config.mjs b/config.mjs
+index 9e8dbb6..f7861dc 100644
+--- a/config.mjs
++++ b/config.mjs
+@@ -4,10 +4,25 @@ import { reportError } from "./bugfork.mjs";
+ 
+ const anyone = () => true;
+ 
++/**
++ * Payload's order keys ("Zz" < "a0" < "a1") must sort by byte. A column takes the database's
++ * collation by default, and a locale such as en_US puts "Zz" after "a1", which breaks reordering.
++ * Changing the collation keeps the keys and rebuilds the column's index; it happens only once.
++ * Any other collection made `orderable` needs the same for its order column.
++ */
++async function sortOrderKeysByByte(payload) {
++  const { rows: [column] } = await payload.db.pool.query(`
++    select c.collname as collation from pg_attribute a join pg_collation c on c.oid = a.attcollation
++    where a.attrelid = 'tasks'::regclass and a.attname = '_order'`);
++  if (column?.collation === "C") return;
++  await payload.db.pool.query('alter table tasks alter column "_order" type varchar collate "C"');
++}
++
+ export default buildConfig({
+   secret: process.env.PAYLOAD_SECRET,
+   telemetry: false,
+   db: postgresAdapter({ pool: { connectionString: process.env.DATABASE_URL } }),
++  onInit: sortOrderKeysByByte,
+   hooks: { afterError: [reportError] },
+   collections: [{
+     slug: "tasks",
