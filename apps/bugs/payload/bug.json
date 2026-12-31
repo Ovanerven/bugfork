@@ -1,5 +1,5 @@
 {
   "status": 500,
-  "prod": { "image": "bugfork-payload:3.72.0", "docker": [] },
-  "dev": { "image": "bugfork-payload:3.72.0-dev", "docker": [] }
+  "prod": { "image": "bugfork-payload:3.72.0", "recorded": "postgres:17.12-bookworm" },
+  "dev": { "image": "bugfork-payload:3.72.0-dev", "recorded": "postgres:17.12-alpine" }
 }

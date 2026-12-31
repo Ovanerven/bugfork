@@ -12,12 +12,13 @@ sorts text by language (glibc `en_US.utf8`) puts `Zz` after `a1`. Alpine compare
 
     docker build -f apps/bugs/shared/Dockerfile -t bugfork-replay .
     apps/bugs/payload/build.sh
-    node --import tsx apps/bugs/shared/e2e.ts payload
+    npx tsx apps/bugs/shared/e2e.ts payload
 
 **Two patches.** `upstream.patch` changes how new keys are written. Rows written before it keep
 their `Zz`, so the replay still fails and new cards can get a duplicate key. `fix.patch` is ours:
 the adapter compares order keys with `COLLATE "C"`, so old rows work too. It does not remove
 duplicates already stored, and the existing index does not serve these comparisons.
+Upstream knows this: a comment in its fix says old keys may sort wrongly, and to consider a migration.
 Also checked: Payload 3.97.0 on bookworm with rows `a0, a1, Zz` still returns 500 on the move.
 
 **State:** the task rows (`id`, `_order`) at the failure. Titles are dropped by redaction. The trail
