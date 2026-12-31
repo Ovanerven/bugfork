@@ -1,0 +1,24 @@
+# Real bugs
+
+Open-source bugs that need a certain production environment. Status and numbers: [docs/BUGS.md](../../docs/BUGS.md).
+
+Each folder adds one app to Bugfork:
+
+| File | What it is |
+| --- | --- |
+| `Dockerfile` | The app at the buggy version, in `/app` as a git repository with one commit. Build arguments select the environment. |
+| `bug.mjs` | How to start the app (`app: { command, port, ready, env }`), how to `seed` it, and optionally `before`, `after` and `headers` |
+| `trigger.mjs` | Makes the request fail against a base URL, as a user would |
+| `bug.json` | The production and the development image, and the status of the failure |
+| `upstream.patch` | The project's own fix, to compare with. Never in the image. |
+
+`shared/` holds the rest: the process supervisor with the replay contract, `capsule-restart`, the SDK bundled as one file, and the local check.
+
+```bash
+npm ci
+docker build -f apps/bugs/shared/Dockerfile -t bugfork-replay .
+apps/bugs/<name>/build.sh
+node apps/bugs/shared/e2e.ts <name>
+```
+
+We commit build scripts and patches, not upstream source. Each project keeps its own licence.
