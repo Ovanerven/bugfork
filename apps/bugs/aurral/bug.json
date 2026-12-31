@@ -1,0 +1,5 @@
+{
+  "status": 500,
+  "prod": { "image": "bugfork-aurral:prod" },
+  "dev": { "image": "bugfork-aurral:dev" }
+}

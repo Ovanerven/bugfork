@@ -1,0 +1,33 @@
+diff --git a/backend/services/serverTimeZone.ts b/backend/services/serverTimeZone.ts
+new file mode 100644
+index 0000000..9423f26
+--- /dev/null
++++ b/backend/services/serverTimeZone.ts
+@@ -0,0 +1,6 @@
++// Node reports "Etc/Unknown", which Intl rejects, when TZ is blank, and no name when TZ is
++// unrecognized. Dates are in UTC either way.
++export function serverTimeZone() {
++  const zone: string | undefined = Intl.DateTimeFormat().resolvedOptions().timeZone;
++  return !zone || zone === "Etc/Unknown" ? "UTC" : zone;
++}
+diff --git a/backend/services/wrapped/topPlays.ts b/backend/services/wrapped/topPlays.ts
+index 7e0ecbf..b62eda3 100644
+--- a/backend/services/wrapped/topPlays.ts
++++ b/backend/services/wrapped/topPlays.ts
+@@ -6,6 +6,7 @@ import { db } from "../../config/db-sqlite.ts";
+ import type { LibraryEntityGenresRow } from "../../db/rows.ts";
+ import type { TopPlays } from "../friendArt.ts";
+ import { getCachedArtistsByMbid } from "../providers/metadataProvider.ts";
++import { serverTimeZone } from "../serverTimeZone.ts";
+ import { enrichWrappedPlaysFromLibrary, readLocalWrappedHistory } from "./history.ts";
+ import { calculateWrapped, mergeWrappedPlays, wrappedKey, type WrappedPlay } from "./metrics.ts";
+ 
+@@ -325,7 +326,7 @@ function computeObscurity(
+ function collectTop(userId: number, now: number, range: ProfileRange = "30d") {
+   const period = {
+     year: new Date(now).getUTCFullYear(),
+-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
++    timeZone: serverTimeZone(),
+     start: rangeStart(now, range),
+     end: now,
+   };

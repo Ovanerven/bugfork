@@ -1,0 +1,21 @@
+diff --git a/backend/routes/api.ts b/backend/routes/api.ts
+index 3326fe3..a9e80e3 100644
+--- a/backend/routes/api.ts
++++ b/backend/routes/api.ts
+@@ -2,6 +2,7 @@ import { Hono, type ErrorHandler } from "hono";
+ import { bodyLimit } from "hono/body-limit";
+ import { HTTPException } from "hono/http-exception";
+ import type { AppEnv } from "../middleware/requestUser.ts";
++import { capture } from "../bugfork.ts";
+ import { apiEtag } from "../middleware/apiEtag.ts";
+ import { logger } from "../services/logger.ts";
+ import artists from "./artists/index.ts";
+@@ -112,7 +113,7 @@ export const api = new Hono<AppEnv>()
+ export const handleError: ErrorHandler<AppEnv> = (error, c) => {
+   if (error instanceof HTTPException) return c.json({ error: error.message }, error.status);
+   logger.error("system", "Request error:", error);
+-  return c.json({ error: "Internal server error" }, 500);
++  return capture(error, c);
+ };
+ 
+ api.onError(handleError);
