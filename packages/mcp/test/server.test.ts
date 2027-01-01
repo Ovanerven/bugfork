@@ -36,7 +36,10 @@ it("exposes the loop, shows a summary, repairs a fork, returns its diff and clos
   expect(JSON.stringify(show)).not.toContain("example.com");
   expect(await call("replay", {}, true)).toContain("capsule_fork");
   const first = await call("fork");
+  expect(JSON.parse(first).network).toMatch(/^none/);
   expect(await call("fork")).toBe(first);
+  // Another session's fork is not part of the failure.
+  expect(JSON.parse(await call("show")).timeline).toEqual(show.timeline);
   expect((await backend.show(id)).forks).toHaveLength(1);
   expect(JSON.parse(await call("replay"))).toMatchObject({ status: 500, reproduced: true, fingerprint: show.error.fingerprint });
   expect(JSON.parse(await call("exec", { argv: ["curl", "example.com"] })).code).not.toBe(0);

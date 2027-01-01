@@ -52,7 +52,7 @@ All tools except `capsule_list` take a capsule `id`. The current machine is priv
 | `capsule_show` | Read first what the bug needs: `summary`, `needs`, `matched`, `environment` and `occurrences`. Then the error, trail summary, state row counts, redaction report and timeline. |
 | `capsule_fork` | Create or reuse an agent fork of a captured point. |
 | `capsule_replay` | Resend only the trigger to the running app, to see the failure. It does not load edits. |
-| `capsule_exec` | Run an `argv` array with optional `timeoutSec` (1–600). Output clips at 8,000 characters per stream. |
+| `capsule_exec` | Run an `argv` array with optional `timeoutSec` (1–600, default 60). A fork has no network, so npm runs offline and says so at once. Output clips at 8,000 characters per stream. |
 | `capsule_read` | Read the complete file at `path`. |
 | `capsule_write` | Replace `path` with the full `content`, then verify. |
 | `capsule_verify` | The real pass/fail check. Restart the app on the current code, seed again, replay the trail and the trigger. `passed` means the trigger answered 2xx or 3xx without the original error. |

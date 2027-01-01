@@ -7,6 +7,8 @@ import { summary } from "./summary.js";
 const capsule = { id: z.string().min(1).describe("Capsule id from capsule_list, including cap_. Keep using this id after reset.") };
 const file = { ...capsule, path: z.string().min(1).describe("File in the fork, e.g. /app/src/billing.js") };
 
+const network = "none: nothing can be downloaded or installed here, and only local addresses answer";
+
 function result(value: unknown, isError = false): CallToolResult {
   const text = typeof value === "string" ? value : JSON.stringify(value);
   return { content: [{ type: "text", text }], ...(isError ? { isError } : {}) };
@@ -61,7 +63,10 @@ export function createServer(backend: BugforkBackend, actor = "mcp") {
       trail: trail.map(({ method, path, status }) => ({ method, path, status })),
       trigger: { method: trigger.method, path: trigger.path },
       rows: Object.fromEntries(Object.entries(state.tables).map(([name, rows]) => [name, rows.length])),
-      redaction, timeline: timeline.map(({ step, ms, ok, detail }) => ({ step, ms, ok, detail })),
+      redaction,
+      // How the capsule was made. Forks and fix checks of other sessions are not part of the failure.
+      timeline: timeline.filter(({ step, detail }) => !["fork", "reset"].includes(step) && !detail?.startsWith("fix check"))
+        .map(({ step, ms, ok, detail }) => ({ step, ms, ok, detail })),
     };
   }));
 
@@ -71,7 +76,7 @@ export function createServer(backend: BugforkBackend, actor = "mcp") {
   }, ({ id }) => run(id, async () => {
     const machineId = forks.get(id) ?? (await backend.fork(id, "agent", actor)).machineId;
     forks.set(id, machineId);
-    return { id, machineId };
+    return { id, machineId, network };
   }));
 
   server.registerTool("capsule_replay", {
@@ -80,7 +85,7 @@ export function createServer(backend: BugforkBackend, actor = "mcp") {
   }, ({ id }) => run(id, () => backend.replay(current(id))));
 
   server.registerTool("capsule_exec", {
-    description: "Run argv inside the fork, in /app, to locate code and inspect the live state (database, logs) at the failing moment. No implicit shell. Use capsule_read before editing.",
+    description: "Run argv inside the fork, in /app, to locate code and inspect the live state (database, logs) at the failing moment. No network: use only what is installed. Stops after timeoutSec, 60 by default. No implicit shell. Use capsule_read before editing.",
     inputSchema: { ...capsule, argv: z.array(z.string()).min(1), timeoutSec: z.number().int().positive().max(600).optional() },
   }, ({ id, argv, timeoutSec }) => run(id, async () => {
     const { code, stdout, stderr } = await backend.exec(current(id), argv, timeoutSec);

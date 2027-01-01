@@ -42,7 +42,7 @@ export interface Vm {
   /** Makes a machine with egress off, alone on a new network. Answers once the cluster took it; see {@link Vm.waitRunning}. */
   create(options: BootOptions): Promise<string>;
   waitRunning(machineId: string): Promise<void>;
-  exec(machineId: string, argv: string[], options?: { timeoutSec?: number; input?: string; cwd?: string }): Promise<ExecResult>;
+  exec(machineId: string, argv: string[], options?: { timeoutSec?: number; input?: string; cwd?: string; env?: Record<string, string> }): Promise<ExecResult>;
   readFile(machineId: string, path: string): Promise<string>;
   writeFile(machineId: string, path: string, content: string): Promise<void>;
   capture(machineId: string, name: string): Promise<string>;
@@ -154,13 +154,14 @@ class VirtaxVm implements Vm {
     await this.client.machine.until(id as never, "running", { signal: AbortSignal.timeout(WAIT_MS) });
   }
 
-  async exec(id: string, argv: string[], o: { timeoutSec?: number; input?: string; cwd?: string } = {}): Promise<ExecResult> {
+  async exec(id: string, argv: string[], o: { timeoutSec?: number; input?: string; cwd?: string; env?: Record<string, string> } = {}): Promise<ExecResult> {
     const timeout = o.timeoutSec ?? 60;
     const ran = await this.client.machine.exec(id as never, argv, {
       timeout,
       signal: AbortSignal.timeout((timeout + 15) * 1000),
       ...(o.input !== undefined ? { input: o.input } : {}),
       ...(o.cwd !== undefined ? { cwd: o.cwd } : {}),
+      ...(o.env !== undefined ? { env: o.env } : {}),
     });
     return { code: ran.code, stdout: text(ran.output), stderr: text(ran.errors) };
   }

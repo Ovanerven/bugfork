@@ -46,6 +46,8 @@ export interface Progress {
 
 const OUTPUT_LIMIT = 1_000_000;
 const APP_DIR = "/app";
+/** A fork has no network. Without this, npm and npx try the registry for over a minute before they say so. */
+const OFFLINE = { npm_config_offline: "true" };
 /** How long a capsule that failed still takes repeats: a broken one must not cost a machine per error, nor swallow a bug for good. */
 const FAILED_TAKES_REPEATS_MS = 10 * 60_000;
 /** After a reboot a pid can belong to another program, so an owner that did nothing for this long is taken for dead. */
@@ -604,8 +606,13 @@ export class BugforkService {
   async exec(machineId: string, argv: string[], timeoutSec?: number, actor?: string): Promise<ExecResult> {
     const { record, fork } = this.owner(machineId);
     this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} ${argv.join(" ").slice(0, 200)}` });
-    const ran = await (await this.vm()).exec(machineId, argv, { cwd: APP_DIR, timeoutSec: Math.min(timeoutSec ?? 60, 600) });
-    return { code: ran.code, stdout: ran.stdout.slice(0, OUTPUT_LIMIT), stderr: ran.stderr.slice(0, OUTPUT_LIMIT) };
+    const limit = Math.min(timeoutSec ?? 60, 600);
+    const vm = await this.vm();
+    const since = performance.now();
+    const ran = await vm.exec(machineId, argv, { cwd: APP_DIR, env: OFFLINE, timeoutSec: limit });
+    // The cluster stops the command but does not say so.
+    const stopped = ran.code !== 0 && elapsed(since) >= limit * 1000 ? `\n[stopped after ${limit} s]` : "";
+    return { code: ran.code, stdout: ran.stdout.slice(0, OUTPUT_LIMIT), stderr: ran.stderr.slice(0, OUTPUT_LIMIT) + stopped };
   }
 
   async read(machineId: string, path: string, actor?: string): Promise<{ content: string }> {
