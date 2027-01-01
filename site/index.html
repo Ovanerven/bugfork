@@ -144,9 +144,10 @@ $('runs').innerHTML = [['Run 1, 31 Dec', 548, 171], ['Run 2, 1 Jan, filmed', 596
 const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : Math.round(n / 1e3) + 'k';
 const bench = ({ measuredAt, model, runs }) => {
+  runs = runs.filter(r => r.arm === 'with' || r.arm === 'without'); // a third arm may come later
   const ok = runs.filter(r => !r.void), bad = runs.filter(r => r.void), names = [...new Set(ok.map(r => r.bug))];
   const side = (bug, arm) => { const r = ok.filter(r => r.bug === bug && r.arm === arm); return r.length && { n: r.length, solved: r.filter(x => x.solved).length, s: median(r.map(x => x.seconds)), t: median(r.map(x => x.inputTokens + x.outputTokens + x.cachedTokens)) }; };
-  const rows = names.map(bug => ({ bug, a: side(bug, 'without'), b: side(bug, 'with') })).filter(r => r.a && r.b);
+  const rows = names.map(bug => ({ bug, a: side(bug, 'without'), b: side(bug, 'with') })).filter(r => r.a?.n > 1 && r.b?.n > 1); // one run per side is a pilot, not a result
   if (!rows.length) return;
   const max = Math.max(...rows.flatMap(r => [r.a.s, r.b.s])), all = r => r.a.solved === r.a.n && r.b.solved === r.b.n, fair = rows.filter(all);
   const total = (k, x) => rows.reduce((n, r) => n + r[k][x], 0), count = f => fair.filter(f).length;
@@ -155,7 +156,7 @@ const bench = ({ measuredAt, model, runs }) => {
   $('bench-rows').innerHTML = rows.map(r => { const b = bugs.find(b => b.dir === r.bug), d = Math.round(r.b.s - r.a.s);
     return `<li><h3>${b ? `<a href="#${b.id}">${b.name}</a>` : esc(r.bug)}<span>${!all(r) ? 'Not always solved' : d ? `Bugfork ${clock(Math.abs(d))} ${d < 0 ? 'faster' : 'slower'}` : 'Same time'}</span></h3><span></span><span></span><span class="head">Time</span><span class="head">Tokens</span><span class="head">Solved</span>${line('Without', r.a)}${line('With', r.b)}</li>`; }).join('');
   const why = Object.entries(Object.groupBy(bad, r => r.voidReason || 'no reason given')).map(([k, v]) => `${k} (${v.length})`).join(', ');
-  $('bench-note').textContent = `Time and tokens are medians of all counted runs, also the ones that failed. Tokens are input, output and cached together. Model: ${model}. Measured ${String(measuredAt).slice(0, 10)}.${bad.length ? ` Runs left out: ${bad.length}. Reasons: ${why}.` : ''}`;
+  $('bench-note').textContent = `Time and tokens are medians of all counted runs, also the ones that failed. A run that reached the time or cost limit counts as not solved. Tokens are input, output and cached together. Model: ${model}. Measured ${String(measuredAt).slice(0, 10)}.${bad.length ? ` Runs left out: ${bad.length}. Reasons: ${why}.` : ''}`;
   $('bench').hidden = false; document.querySelector('nav [href="#bench"]').hidden = false;
 };
 fetch('results.json').then(r => r.ok ? r.json() : null).then(d => d && bench(d)).catch(() => {});
