@@ -4,7 +4,7 @@
 
 **You can't reproduce it. You don't have to.**
 
-A user gets an error that you never see on your own machine. Bugfork rebuilds the server it happened on in a [Virtax](https://virtax.dev) microVM, gets the same error again, and finds the line and often the value that causes it. Then your coding agent fixes it in a copy of that machine, and Bugfork checks the fix against the user's own request.
+A user gets an error that you never see on your own machine. Bugfork rebuilds the server it happened on in a [Virtax](https://virtax.dev) microVM, gets the same error again, and finds the line where it first shows up, and sometimes proves what causes it. Then your coding agent fixes it in a copy of that machine, and Bugfork checks the fix against the user's own request.
 
 [**See the 20 real bugs and play back the runs**](https://ovanerven.github.io/bugfork/)
 
@@ -39,7 +39,7 @@ The idea of isolating a cause by changing program state comes from delta debuggi
 We took 20 bugs from the issue trackers of open-source projects, among them Node.js, Datadog, Payload, Immich, Hono, NextAuth.js, OpenPGP.js and AWS Powertools. Each one depends on something outside the code: a Node version, a setting, the memory, an earlier request, or what is in the database.
 
 - **Same error again:** Bugfork rebuilt all 20 from their records.
-- **The line:** in the 19 bugs we diagnosed, it found a line in the app or its libraries where the failure starts.
+- **The line:** in the 19 bugs we diagnosed, it found the line in the app or its libraries where the error first shows up. For some, such as Hono #400, that line only throws the error and the cause is elsewhere.
 - **The cause:** for 5 of the 19, changing one value, or the memory, made the same paused request work. For most of the others the cause is the Node version, which is no variable. Bugfork then says which two versions it compared.
 - **The fix:** for all 20, a fix passed the check.
 
