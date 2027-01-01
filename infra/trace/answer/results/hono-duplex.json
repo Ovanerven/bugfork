@@ -1,0 +1,87 @@
+{
+ "name": "hono-duplex",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 11525,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-hono-duplex-dev:d28e6e118029, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 8332,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-hono-duplex-prod:82c5dcf14fb1 for bugfork-hono-duplex:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 1970,
+   "ok": true,
+   "detail": "mch_16dee24745b3b20da75c, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1148,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 178,
+   "ok": true,
+   "detail": "POST /account/sign-out 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 5ffbf3543824b65ceacaae816b7b13e2332bef1a"
+  },
+  {
+   "step": "capture",
+   "ms": 511,
+   "ok": true,
+   "detail": "pnt_ff048520e1a146275762"
+  },
+  {
+   "step": "control",
+   "ms": 11525,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-hono-duplex-dev:d28e6e118029, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2404,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/hono-duplex/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1698,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"signedOut\":\"laptop\"}"
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "name": "openpgp",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 11668,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-openpgp-dev:004888a1484e, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 73,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-openpgp-prod:c4c45f7961f2 for node:20.11.1-alpine3.19"
+  },
+  {
+   "step": "boot",
+   "ms": 1785,
+   "ok": true,
+   "detail": "mch_0ac96ae7abf2ad4b717e, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1920,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 317,
+   "ok": true,
+   "detail": "POST /webhooks/orders 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint ee89f5e121cdacd3d080b3d862834fe49f992112"
+  },
+  {
+   "step": "capture",
+   "ms": 648,
+   "ok": true,
+   "detail": "pnt_c8fe11a8747e5ca75659"
+  },
+  {
+   "step": "control",
+   "ms": 11668,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-openpgp-dev:004888a1484e, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 3708,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/openpgp/upstream.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 2515,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"ok\":true,\"order\":\"ord_1042\"}"
+  }
+ ]
+}

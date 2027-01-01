@@ -1,0 +1,8 @@
+diff --git a/src/lib/date.ts b/src/lib/date.ts
+--- a/src/lib/date.ts
++++ b/src/lib/date.ts
+@@ -108,3 +108,4 @@
+ const TIMEZONE_MAPPINGS: Record<string, string> = {
+   'Asia/Calcutta': 'Asia/Kolkata',
++  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+ };

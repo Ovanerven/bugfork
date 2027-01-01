@@ -1,0 +1,87 @@
+{
+ "name": "node-fetch",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 13214,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-fetch-dev:f049ccad5a32, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 6345,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-node-fetch-prod:ab662ebcf978 for bugfork-node-fetch:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 2021,
+   "ok": true,
+   "detail": "mch_277de986dc0c387560fc, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1142,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 183,
+   "ok": true,
+   "detail": "GET /collect 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 378e609f3be23b2faa4cf04c303bf03137257471"
+  },
+  {
+   "step": "capture",
+   "ms": 1544,
+   "ok": true,
+   "detail": "pnt_8450047bbbed8c6bb478"
+  },
+  {
+   "step": "control",
+   "ms": 13214,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-fetch-dev:f049ccad5a32, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2671,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/node-fetch/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 2047,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"pages\":4}"
+  }
+ ]
+}

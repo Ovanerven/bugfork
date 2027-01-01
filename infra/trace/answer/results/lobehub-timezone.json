@@ -1,0 +1,87 @@
+{
+ "name": "lobehub-timezone",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 9048,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-lobehub-timezone-dev:73606a402e04, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 5270,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-lobehub-timezone-prod:24a9925afdf2 for bugfork-lobehub-timezone:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 1822,
+   "ok": true,
+   "detail": "mch_35fad343f19a09ce9582, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 864,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 167,
+   "ok": true,
+   "detail": "GET / 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint a9ce09b3f35027287600d2f8373147d66c9e9415"
+  },
+  {
+   "step": "capture",
+   "ms": 425,
+   "ok": true,
+   "detail": "pnt_983aaea043b75c622747"
+  },
+  {
+   "step": "control",
+   "ms": 9048,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-lobehub-timezone-dev:73606a402e04, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2168,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/lobehub-timezone/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1259,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"theme\":\"light\"}"
+  }
+ ]
+}

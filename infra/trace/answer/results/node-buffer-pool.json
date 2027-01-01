@@ -1,0 +1,87 @@
+{
+ "name": "node-buffer-pool",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 10340,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-buffer-pool-dev:05b913b2b4a4, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 5719,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-node-buffer-pool-prod:3d7d4432e7be for bugfork-node-buffer-pool:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 1809,
+   "ok": true,
+   "detail": "mch_235ff2f8cdf26e3dcbfe, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1292,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 179,
+   "ok": true,
+   "detail": "POST /readings 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint cd8d272e773120b1c92fdeac4539f700ce4d6a1d"
+  },
+  {
+   "step": "capture",
+   "ms": 443,
+   "ok": true,
+   "detail": "pnt_5953a22b46b6c9befa60"
+  },
+  {
+   "step": "control",
+   "ms": 10340,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-buffer-pool-dev:05b913b2b4a4, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2135,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/node-buffer-pool/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1461,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"sensor\":\"roof\",\"average\":21.25}"
+  }
+ ]
+}

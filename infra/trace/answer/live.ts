@@ -1,6 +1,7 @@
 // Checks patches against saved failures on the host: npx tsx infra/trace/answer/live.ts <bug>...
 // For each: the repo's own patch, the ones Claude made in the benchmark, and the wrong ones in patches/.
 // "old" is the check as it was: no original error, and a status from 200 to 399.
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { loadConfig } from "../../../packages/service/src/config.ts";
@@ -37,6 +38,7 @@ for (const name of process.argv.slice(2)) {
     const { needs, timeline } = service.show(id);
     const reference = service.require(id).internal.reference;
     console.log(`\n## ${name}  ${needs?.verdict}  from ${reference?.from} ${reference?.why ?? ""}  ${timeline.filter((s) => s.step === "control").at(-1)?.ms} ms for the second answer`);
+    if (config.diagnose) console.log(`   diagnosis: ${timeline.find((s) => s.step === "diagnose")?.detail}`);
     console.log(`   ${reference?.answers?.map((a) => `${a.status} ${a.body.slice(0, 120)}`).join("\n   ")}`);
     for (const patch of patches(name)) {
       const { machineId } = await service.fork(id, "agent", "lab");
@@ -47,6 +49,11 @@ for (const name of process.argv.slice(2)) {
         const body = JSON.stringify((await service.replay(machineId, "lab")).body).slice(0, 120);
         results.push({ patch, old, passed: got.passed, status: got.status, ms: got.ms, answer: got.answer, body });
         console.log(`   ${patch.split("/").slice(-2).join("/")}  old ${old ? "pass" : "fail"}  new ${got.passed ? "pass" : "fail"}  HTTP ${got.status}  ${got.ms} ms\n      ${body}\n      ${got.answer?.message ?? "-"} ${got.answer?.leftOut?.join(", ") ?? ""}`);
+        // What a person does and sees, in a process of its own: CLI=1.
+        for (const more of process.env.CLI && !got.passed ? [[], ["--accept-answer"]] : []) {
+          const ran = spawnSync(process.execPath, ["packages/service/bin/bugfork.js", "verify", machineId, ...more], { cwd: root, encoding: "utf8", env: { ...process.env, BUGFORK_DATA_DIR: config.dataDir } });
+          console.log(`   CLI ${more.join("")} exit ${ran.status}\n${ran.stdout}${ran.stderr}`);
+        }
       } catch (error) {
         results.push({ patch, error: String(error).slice(0, 400) });
         console.log(`   ${patch} ERROR ${String(error).slice(0, 400)}`);

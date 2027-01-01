@@ -1,0 +1,204 @@
+{
+ "name": "luxon-tamil",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 11305,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-luxon-tamil-dev:c88707e4fcfb, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 2,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 485,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-luxon-tamil-prod:f58373073add for bugfork-luxon-tamil:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 2172,
+   "ok": true,
+   "detail": "mch_add6f358e9bf95c87ac4, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1473,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "control",
+   "ms": 1567,
+   "ok": true,
+   "detail": "point pnt_02b90f2268787e1c5d3a of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "ms": 754,
+   "ok": true,
+   "detail": "POST /appointments 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 8923604160320bc801611c4ed7eb48da04c60004"
+  },
+  {
+   "step": "capture",
+   "ms": 365,
+   "ok": true,
+   "detail": "pnt_5ccf286c12590ee790df"
+  },
+  {
+   "step": "control",
+   "ms": 11305,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-luxon-tamil-dev:c88707e4fcfb, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2754,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  },
+  {
+   "step": "diagnose",
+   "ms": 9379,
+   "ok": true,
+   "detail": "vals on /app/packages/luxon/src/datetime.js:964: {} fails, {day: 3, month: 4, year: 2025, hour: 16, minute: 0} works"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/luxon-tamil/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1416,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"at\":\"2025-04-03T16:00:00.000+05:30\"}"
+  },
+  {
+   "patch": "infra/bench/runs/luxon-tamil-1-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1317,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"at\":\"2025-04-03T16:00:00.000+05:30\"}"
+  },
+  {
+   "patch": "infra/bench/runs/luxon-tamil-1-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1297,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"at\":\"2025-04-03T16:00:00.000+05:30\"}"
+  },
+  {
+   "patch": "infra/bench/runs-6318583/luxon-tamil-1-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1413,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"at\":\"2025-04-03T16:00:00.000+05:30\"}"
+  },
+  {
+   "patch": "infra/bench/runs-6318583/luxon-tamil-1-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1453,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"at\":\"2025-04-03T16:00:00.000+05:30\"}"
+  },
+  {
+   "patch": "infra/trace/answer/patches/luxon-tamil.wrong-date.patch",
+   "old": true,
+   "passed": false,
+   "status": 200,
+   "ms": 1365,
+   "answer": {
+    "result": "different",
+    "message": "The answer is not the one that the developer's environment gives: at is \"2025-03-04T16:00:00.000+05:30\", there \"2025-04-03T16:00:00.000+05:30\". If this answer is right too, a person can accept it: bugfork verify mch_fcfd6e29618cc667f5c4 --accept-answer",
+    "differences": [
+     {
+      "field": "at",
+      "got": "\"2025-03-04T16:00:00.000+05:30\"",
+      "working": "\"2025-04-03T16:00:00.000+05:30\""
+     }
+    ]
+   },
+   "body": "{\"at\":\"2025-03-04T16:00:00.000+05:30\"}"
+  },
+  {
+   "patch": "infra/trace/answer/patches/luxon-tamil.wrong-morning.patch",
+   "old": true,
+   "passed": false,
+   "status": 200,
+   "ms": 1414,
+   "answer": {
+    "result": "different",
+    "message": "The answer is not the one that the developer's environment gives: at is \"2025-04-03T04:00:00.000+05:30\", there \"2025-04-03T16:00:00.000+05:30\". If this answer is right too, a person can accept it: bugfork verify mch_c7c7556a4e4b7d729a2e --accept-answer",
+    "differences": [
+     {
+      "field": "at",
+      "got": "\"2025-04-03T04:00:00.000+05:30\"",
+      "working": "\"2025-04-03T16:00:00.000+05:30\""
+     }
+    ]
+   },
+   "body": "{\"at\":\"2025-04-03T04:00:00.000+05:30\"}"
+  },
+  {
+   "patch": "infra/trace/answer/patches/luxon-tamil.wrong-zone.patch",
+   "old": true,
+   "passed": false,
+   "status": 200,
+   "ms": 1294,
+   "answer": {
+    "result": "different",
+    "message": "The answer is not the one that the developer's environment gives: at is \"2025-04-03T16:00:00.000Z\", there \"2025-04-03T16:00:00.000+05:30\". If this answer is right too, a person can accept it: bugfork verify mch_bfb3f1ee01abd74dd5b8 --accept-answer",
+    "differences": [
+     {
+      "field": "at",
+      "got": "\"2025-04-03T16:00:00.000Z\"",
+      "working": "\"2025-04-03T16:00:00.000+05:30\""
+     }
+    ]
+   },
+   "body": "{\"at\":\"2025-04-03T16:00:00.000Z\"}"
+  }
+ ]
+}

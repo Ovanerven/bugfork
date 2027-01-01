@@ -1,0 +1,135 @@
+{
+ "name": "dd-trace",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 14343,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-dd-trace-dev:0d069f9744a0, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 4,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 6319,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-dd-trace-prod:84888221e850 for bugfork-dd-trace:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 1839,
+   "ok": true,
+   "detail": "mch_a39a4b3b8716cc434881, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1577,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 200,
+   "ok": true,
+   "detail": "GET /price 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 6a8c9220d75319463e95c7c88df772f3cca26d55"
+  },
+  {
+   "step": "capture",
+   "ms": 815,
+   "ok": true,
+   "detail": "pnt_57b6b3b935abbca2fd00"
+  },
+  {
+   "step": "control",
+   "ms": 14343,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-dd-trace-dev:0d069f9744a0, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2654,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/dd-trace/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 2278,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"item\":\"mug\",\"cents\":1299}"
+  },
+  {
+   "patch": "infra/bench/runs/dd-trace-0-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 2044,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"item\":\"mug\",\"cents\":1299}"
+  },
+  {
+   "patch": "infra/bench/runs/dd-trace-0-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 2074,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"item\":\"mug\",\"cents\":1299}"
+  },
+  {
+   "patch": "infra/bench/runs-6318583/dd-trace-1-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 2308,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"item\":\"mug\",\"cents\":1299}"
+  },
+  {
+   "patch": "infra/bench/runs-6318583/dd-trace-1-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 2119,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"item\":\"mug\",\"cents\":1299}"
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "name": "umami",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 146235,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/capsule-umami:559e3c607c23d2c72d9bd4f6481bda428255323c-bookworm, 2 CPUs, 2048 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 47,
+   "ok": true,
+   "detail": "10.49.36.12:5000/capsule-umami:559e3c607c23d2c72d9bd4f6481bda428255323c for postgres:17.12-trixie"
+  },
+  {
+   "step": "boot",
+   "ms": 2623,
+   "ok": true,
+   "detail": "mch_30add21f91a1f1561c07, 2 CPU, 2048 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 9112,
+   "ok": true,
+   "detail": "3 rows in 3 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 2455,
+   "ok": true,
+   "detail": "GET /api/websites/c3e8a2f4-9d1b-4a67-b0c5-7f2e9a4d6b1e/pageviews 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint c14432716c367d479d0972fc79c23348d9eac8b8"
+  },
+  {
+   "step": "capture",
+   "ms": 1244,
+   "ok": true,
+   "detail": "pnt_c9dad44658e3f3d798de"
+  },
+  {
+   "step": "control",
+   "ms": 146235,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/capsule-umami:559e3c607c23d2c72d9bd4f6481bda428255323c-bookworm, 2 CPUs, 2048 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 10543,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/umami-capsule/patches/upstream-fix.patch",
+   "error": "Error: restart failed: exit 1: nter from Google Fonts.\nIf you are offline or behind a proxy, self-host the font with next/font/local, or set HTTP_PROXY/HTTPS_PROXY so Next.js can reach fonts.googleapis.com.\n\nImport trace:\n  Server Component:\n    [next]/internal/font/google/inter_2fe1ab3d.module.css\n    [next]/internal/font/google/inter_2fe1ab3d.js\n    ./src/app/layout.tsx\n\n\n    at ignore-listed fr"
+  },
+  {
+   "patch": "infra/trace/answer/patches/umami.narrow.patch",
+   "error": "Error: restart failed: exit 1: nter from Google Fonts.\nIf you are offline or behind a proxy, self-host the font with next/font/local, or set HTTP_PROXY/HTTPS_PROXY so Next.js can reach fonts.googleapis.com.\n\nImport trace:\n  Server Component:\n    [next]/internal/font/google/inter_2fe1ab3d.module.css\n    [next]/internal/font/google/inter_2fe1ab3d.js\n    ./src/app/layout.tsx\n\n\n    at ignore-listed fr"
+  },
+  {
+   "patch": "infra/trace/answer/patches/umami.wrong-zone.patch",
+   "error": "Error: restart failed: exit 1: nter from Google Fonts.\nIf you are offline or behind a proxy, self-host the font with next/font/local, or set HTTP_PROXY/HTTPS_PROXY so Next.js can reach fonts.googleapis.com.\n\nImport trace:\n  Server Component:\n    [next]/internal/font/google/inter_2fe1ab3d.module.css\n    [next]/internal/font/google/inter_2fe1ab3d.js\n    ./src/app/layout.tsx\n\n\n    at ignore-listed fr"
+  }
+ ]
+}

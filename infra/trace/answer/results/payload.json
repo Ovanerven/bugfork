@@ -1,0 +1,135 @@
+{
+ "name": "payload",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 26944,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-payload-3.72.0-dev:57c33e1ea62f, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 50,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-payload-3.72.0:adb9636dfea8 for postgres:17.12-bookworm"
+  },
+  {
+   "step": "boot",
+   "ms": 1833,
+   "ok": true,
+   "detail": "mch_1cba1d11d30f512e070c, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 3672,
+   "ok": true,
+   "detail": "3 rows in 1 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 109,
+   "ok": true,
+   "detail": "POST /api/tasks/1/move 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint cc34d65ce174f309036d7c4f4351a4d6dd112187"
+  },
+  {
+   "step": "capture",
+   "ms": 701,
+   "ok": true,
+   "detail": "pnt_bec7c0b38bfe1008a834"
+  },
+  {
+   "step": "control",
+   "ms": 26944,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-payload-3.72.0-dev:57c33e1ea62f, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 4043,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/payload/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 3069,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"orderValues\":[\"a1i\"],\"success\":true}"
+  },
+  {
+   "patch": "infra/bench/runs/payload-0-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 3094,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"orderValues\":[\"a1i\"],\"success\":true}"
+  },
+  {
+   "patch": "infra/bench/runs/payload-0-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 3039,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"orderValues\":[\"a1i\"],\"success\":true}"
+  },
+  {
+   "patch": "infra/bench/runs-6318583/payload-1-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 3195,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"orderValues\":[\"a1i\"],\"success\":true}"
+  },
+  {
+   "patch": "infra/bench/runs-6318583/payload-1-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 3102,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"orderValues\":[\"a1i\"],\"success\":true}"
+  }
+ ]
+}

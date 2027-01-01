@@ -1,0 +1,111 @@
+{
+ "name": "next-auth-empty-url",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 15567,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-dev:d5052b5c03a1, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 9932,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-prod:00adee8294f0 for bugfork-next-auth-empty-url:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 1776,
+   "ok": true,
+   "detail": "mch_3c48ca591be21d3a2b80, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1307,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 499,
+   "ok": true,
+   "detail": "GET /sign-in 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 85f9bddde2f3ecd050fb0bd0783c05b2412d7ea8"
+  },
+  {
+   "step": "capture",
+   "ms": 1561,
+   "ok": true,
+   "detail": "pnt_2090cef44575c4aefd5f"
+  },
+  {
+   "step": "control",
+   "ms": 15567,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-dev:d5052b5c03a1, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2518,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/next-auth-empty-url/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1855,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "\"Sign in\""
+  },
+  {
+   "patch": "infra/bench/runs/next-auth-empty-url-1-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1696,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "\"Sign in\""
+  },
+  {
+   "patch": "infra/bench/runs/next-auth-empty-url-1-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1968,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "\"Sign in\""
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "name": "node-locale-date",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 10667,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-locale-date-dev:697a573cfa13, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 7148,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-node-locale-date-prod:4bfa749ad12c for bugfork-node-locale-date:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 1813,
+   "ok": true,
+   "detail": "mch_3f0a2f2d78a6214dac37, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1472,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 252,
+   "ok": true,
+   "detail": "GET /report 500"
+  },
+  {
+   "step": "verify",
+   "ms": 1,
+   "ok": true,
+   "detail": "same fingerprint 0f246cc4d91c3f8e49d584419ba4286be3925066"
+  },
+  {
+   "step": "capture",
+   "ms": 433,
+   "ok": true,
+   "detail": "pnt_1d123c0a06f75621ec8c"
+  },
+  {
+   "step": "control",
+   "ms": 10667,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-locale-date-dev:697a573cfa13, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2626,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/node-locale-date/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 2631,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"start\":\"2022-11-13T15:00:00.000Z\"}"
+  }
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "name": "aurral",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 25898,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-aurral-dev:ac51797455e7, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 27,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-aurral-prod:f13182c2890a for aurral:3.4.1-compose"
+  },
+  {
+   "step": "boot",
+   "ms": 1842,
+   "ok": true,
+   "detail": "mch_97fdd24a9636024d7175, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 3510,
+   "ok": true,
+   "detail": "1 rows in 1 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 397,
+   "ok": true,
+   "detail": "GET /api/people/maya 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 581bd70a1a41882c14806bdb15060ef9aeb450c7"
+  },
+  {
+   "step": "capture",
+   "ms": 817,
+   "ok": true,
+   "detail": "pnt_1d9cf065de7a1be2dacb"
+  },
+  {
+   "step": "control",
+   "ms": 25898,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-aurral-dev:ac51797455e7, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 5000,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/aurral/upstream.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 5501,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"id\":1,\"username\":\"maya\",\"topPlays\":{\"artists\":[],\"albums\":[],\"tracks\":[],\"stats\":{\"plays\":0,\"minutes\":0,\"artists\":0,\"h"
+  },
+  {
+   "patch": "infra/bench/runs/aurral-0-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 5394,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"id\":1,\"username\":\"maya\",\"topPlays\":{\"artists\":[],\"albums\":[],\"tracks\":[],\"stats\":{\"plays\":0,\"minutes\":0,\"artists\":0,\"h"
+  },
+  {
+   "patch": "infra/bench/runs/aurral-0-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 5273,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"id\":1,\"username\":\"maya\",\"topPlays\":{\"artists\":[],\"albums\":[],\"tracks\":[],\"stats\":{\"plays\":0,\"minutes\":0,\"artists\":0,\"h"
+  },
+  {
+   "patch": "infra/bench/runs/aurral-1-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 5048,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"id\":1,\"username\":\"maya\",\"topPlays\":{\"artists\":[],\"albums\":[],\"tracks\":[],\"stats\":{\"plays\":0,\"minutes\":0,\"artists\":0,\"h"
+  },
+  {
+   "patch": "infra/bench/runs/aurral-1-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 4729,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"id\":1,\"username\":\"maya\",\"topPlays\":{\"artists\":[],\"albums\":[],\"tracks\":[],\"stats\":{\"plays\":0,\"minutes\":0,\"artists\":0,\"h"
+  },
+  {
+   "patch": "infra/bench/runs-6318583/aurral-1-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 4915,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"id\":1,\"username\":\"maya\",\"topPlays\":{\"artists\":[],\"albums\":[],\"tracks\":[],\"stats\":{\"plays\":0,\"minutes\":0,\"artists\":0,\"h"
+  },
+  {
+   "patch": "infra/bench/runs-6318583/aurral-1-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 4935,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"id\":1,\"username\":\"maya\",\"topPlays\":{\"artists\":[],\"albums\":[],\"tracks\":[],\"stats\":{\"plays\":0,\"minutes\":0,\"artists\":0,\"h"
+  }
+ ]
+}

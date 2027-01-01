@@ -1,0 +1,87 @@
+{
+ "name": "node-readline",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 10481,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-readline-dev:9608fb598d1e, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 6142,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-node-readline-prod:70333a0309c3 for bugfork-node-readline:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 1816,
+   "ok": true,
+   "detail": "mch_7115c816c15055219935, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1146,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 252,
+   "ok": true,
+   "detail": "POST /import 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 976b2490c71c614a181d648cbec215f92c5c430d"
+  },
+  {
+   "step": "capture",
+   "ms": 419,
+   "ok": true,
+   "detail": "pnt_5ad261c31226eaaf04c0"
+  },
+  {
+   "step": "control",
+   "ms": 10481,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-readline-dev:9608fb598d1e, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2191,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/node-readline/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1415,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"rows\":1200}"
+  }
+ ]
+}

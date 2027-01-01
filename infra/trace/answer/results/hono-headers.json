@@ -1,0 +1,123 @@
+{
+ "name": "hono-headers",
+ "needs": {
+  "verdict": "history",
+  "controls": [
+   {
+    "name": "no-history",
+    "reproduced": false,
+    "status": 200,
+    "ms": 922,
+    "detail": "HTTP 200, not reproduced without the earlier requests"
+   }
+  ]
+ },
+ "reference": {
+  "from": "no-history"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 35,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-hono-headers-prod:d37b32158aff for bugfork-hono-headers:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 1990,
+   "ok": true,
+   "detail": "mch_5d644c87f01462f2800f, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1242,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "control",
+   "ms": 740,
+   "ok": true,
+   "detail": "point pnt_72f936f81c67b64ba794 of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "ms": 963,
+   "ok": true,
+   "detail": "GET /badge.svg 200 | GET /badge.svg 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint d2be3cb53cbe799452e37a4d80e48143570b45a9"
+  },
+  {
+   "step": "capture",
+   "ms": 297,
+   "ok": true,
+   "detail": "pnt_e7574718116278d3472a"
+  },
+  {
+   "step": "control",
+   "ms": 922,
+   "ok": true,
+   "detail": "no-history: HTTP 200, not reproduced without the earlier requests"
+  },
+  {
+   "step": "control",
+   "ms": 2547,
+   "ok": true,
+   "detail": "asked no-history again, for the answer a fix has to give"
+  },
+  {
+   "step": "diagnose",
+   "ms": 8385,
+   "ok": true,
+   "detail": "starts at /app/node_modules/hono/dist/context.js:308"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/hono-headers/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1655,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the copy without the earlier requests gives."
+   },
+   "body": "\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"60\\\" height=\\\"20\\\"><text y=\\\"15\\\">up</text></svg>\""
+  },
+  {
+   "patch": "infra/bench/runs-6318583/hono-headers-1-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1805,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the copy without the earlier requests gives."
+   },
+   "body": "\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"60\\\" height=\\\"20\\\"><text y=\\\"15\\\">up</text></svg>\""
+  },
+  {
+   "patch": "infra/bench/runs-6318583/hono-headers-1-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1670,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the copy without the earlier requests gives."
+   },
+   "body": "\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"60\\\" height=\\\"20\\\"><text y=\\\"15\\\">up</text></svg>\""
+  }
+ ]
+}

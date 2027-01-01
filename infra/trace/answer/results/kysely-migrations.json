@@ -1,0 +1,87 @@
+{
+ "name": "kysely-migrations",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 17511,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-kysely-migrations-dev:a3245e0572d3, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 19659,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-kysely-migrations-prod:ebb750800b81 for postgres:17.12-bookworm"
+  },
+  {
+   "step": "boot",
+   "ms": 1818,
+   "ok": true,
+   "detail": "mch_faa5eb373fb7074b8916, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1581,
+   "ok": true,
+   "detail": "2 rows in 1 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 134,
+   "ok": true,
+   "detail": "POST /deploy 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 9f7973a4c0935cd6c72b6351a89901d851758a86"
+  },
+  {
+   "step": "capture",
+   "ms": 1695,
+   "ok": true,
+   "detail": "pnt_eb41e549d62716392f8e"
+  },
+  {
+   "step": "control",
+   "ms": 17511,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-kysely-migrations-dev:a3245e0572d3, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2836,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/kysely-migrations/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1765,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"applied\":0}"
+  }
+ ]
+}

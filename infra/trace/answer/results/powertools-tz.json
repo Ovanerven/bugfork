@@ -1,0 +1,111 @@
+{
+ "name": "powertools-tz",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 9662,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-powertools-tz-dev:83e5333ab100, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 4742,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-powertools-tz-prod:a802992ba02e for bugfork-powertools-tz:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 1849,
+   "ok": true,
+   "detail": "mch_bb5e9be3eb61eb1d60d3, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1206,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 238,
+   "ok": true,
+   "detail": "POST /orders 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint b47d76587e24ce56f246bf0002e3ffea006bf57b"
+  },
+  {
+   "step": "capture",
+   "ms": 440,
+   "ok": true,
+   "detail": "pnt_52f839333d54f4336a54"
+  },
+  {
+   "step": "control",
+   "ms": 9662,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-powertools-tz-dev:83e5333ab100, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2672,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/powertools-tz/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 2083,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"accepted\":true}"
+  },
+  {
+   "patch": "infra/bench/runs-6318583/powertools-tz-1-with.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1955,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"accepted\":true}"
+  },
+  {
+   "patch": "infra/bench/runs-6318583/powertools-tz-1-without.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1953,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"accepted\":true}"
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "name": "node-tls-ipv6",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 10008,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-tls-ipv6-dev:0a9ab129740f, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "reference": {
+  "from": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 7719,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-node-tls-ipv6-prod:f60d360e4b54 for bugfork-node-tls-ipv6:prod"
+  },
+  {
+   "step": "boot",
+   "ms": 1810,
+   "ok": true,
+   "detail": "mch_f299891e2987b2b7bad9, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "ms": 1081,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "ms": 157,
+   "ok": true,
+   "detail": "GET /stock 500"
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint e8b00f4c443da7193cd053d5d5b33e6ce1c7b01d"
+  },
+  {
+   "step": "capture",
+   "ms": 387,
+   "ok": true,
+   "detail": "pnt_be8b4cb9fe935b52bd39"
+  },
+  {
+   "step": "control",
+   "ms": 10008,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-tls-ipv6-dev:0a9ab129740f, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "control",
+   "ms": 2211,
+   "ok": true,
+   "detail": "asked dev-environment again, for the answer a fix has to give"
+  }
+ ],
+ "results": [
+  {
+   "patch": "apps/bugs/node-tls-ipv6/fix.patch",
+   "old": true,
+   "passed": true,
+   "status": 200,
+   "ms": 1456,
+   "answer": {
+    "result": "same",
+    "message": "The answer is the one that the developer's environment gives."
+   },
+   "body": "{\"level\":12}"
+  }
+ ]
+}
