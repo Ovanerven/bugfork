@@ -18,6 +18,8 @@ for (const name of process.argv.slice(2)) {
     Object.assign(config, { appImage: from.prod, devImage: from.dev,
       replayImages: new Map([[prod.recorded, from.prod], [dev.recorded, from.dev]].filter(([r]) => r) as [string, string][]) });
   }
+  // Umami's rebuild needs a Google font that its image keeps for a day. Only here: the fork goes back to that day.
+  if (name === "umami") config.restartCmd = `date -s "2026-12-30 23:00:00" && ${config.restartCmd}`;
   const bundle = from.bundle ?? from;
   const service = new BugforkService(config, async () => Object.assign(await virtaxVm(), { keepImage: async () => {} }));
   for (const left of service.list()) await service.discard(left.id);

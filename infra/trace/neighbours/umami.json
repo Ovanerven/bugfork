@@ -1,0 +1,280 @@
+{
+ "name": "umami",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 120804,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/capsule-umami:559e3c607c23d2c72d9bd4f6481bda428255323c-bookworm, 2 CPUs, 2048 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/capsule-umami:559e3c607c23d2c72d9bd4f6481bda428255323c",
+  "services": [
+   "postgres:17.12-trixie"
+  ],
+  "cpus": 2,
+  "memoryMiB": 2048,
+  "notes": [
+   "Production's CPU count was not recorded: using BUGFORK_CPUS (2).",
+   "Production's memory was not recorded: using BUGFORK_MEMORY_GIB (2048 MiB)."
+  ]
+ },
+ "neighbours": [
+  {
+   "fields": [
+    "query.timezone"
+   ],
+   "kind": "time zone",
+   "reported": "America/Buenos_Aires",
+   "known": 438,
+   "tested": 438,
+   "affected": [
+    "America/Buenos_Aires",
+    "Africa/Asmera",
+    "America/Catamarca",
+    "America/Cordoba",
+    "America/Godthab",
+    "America/Indianapolis",
+    "America/Jujuy",
+    "America/Louisville",
+    "America/Mendoza",
+    "Asia/Katmandu",
+    "Asia/Rangoon",
+    "Asia/Saigon",
+    "Atlantic/Faeroe",
+    "Europe/Kiev",
+    "Pacific/Enderbury",
+    "Pacific/Ponape",
+    "Pacific/Truk"
+   ],
+   "otherError": 0,
+   "failInBoth": 0,
+   "unstable": 0,
+   "ms": 33232,
+   "summary": "query.timezone (time zone): America/Buenos_Aires is 1 of 17 values that fail; 438 sent."
+  }
+ ],
+ "fixes": {
+  "narrow": {
+   "passed": true,
+   "reproduced": false,
+   "status": 200,
+   "ms": 55148,
+   "steps": [
+    {
+     "step": "restart",
+     "ms": 50650
+    },
+    {
+     "step": "health",
+     "ms": 886
+    },
+    {
+     "step": "seed",
+     "ms": 397
+    },
+    {
+     "step": "trigger",
+     "ms": 613,
+     "status": 200,
+     "detail": "GET /api/websites/c3e8a2f4-9d1b-4a67-b0c5-7f2e9a4d6b1e/pageviews 200"
+    },
+    {
+     "step": "neighbours",
+     "ms": 1121,
+     "detail": "16 of 17 affected values still fail (time zone)"
+    }
+   ],
+   "neighbours": [
+    {
+     "fields": [
+      "query.timezone"
+     ],
+     "kind": "time zone",
+     "affected": 17,
+     "tested": 17,
+     "stillFail": [
+      "Africa/Asmera",
+      "America/Catamarca",
+      "America/Cordoba",
+      "America/Godthab",
+      "America/Indianapolis",
+      "America/Jujuy",
+      "America/Louisville",
+      "America/Mendoza",
+      "Asia/Katmandu",
+      "Asia/Rangoon",
+      "Asia/Saigon",
+      "Atlantic/Faeroe",
+      "Europe/Kiev",
+      "Pacific/Enderbury",
+      "Pacific/Ponape",
+      "Pacific/Truk"
+     ]
+    }
+   ]
+  },
+  "upstream": {
+   "passed": true,
+   "reproduced": false,
+   "status": 200,
+   "ms": 72401,
+   "steps": [
+    {
+     "step": "restart",
+     "ms": 68437
+    },
+    {
+     "step": "health",
+     "ms": 733
+    },
+    {
+     "step": "seed",
+     "ms": 322
+    },
+    {
+     "step": "trigger",
+     "ms": 569,
+     "status": 200,
+     "detail": "GET /api/websites/c3e8a2f4-9d1b-4a67-b0c5-7f2e9a4d6b1e/pageviews 200"
+    },
+    {
+     "step": "neighbours",
+     "ms": 864,
+     "detail": "8 of 17 affected values still fail (time zone)"
+    }
+   ],
+   "neighbours": [
+    {
+     "fields": [
+      "query.timezone"
+     ],
+     "kind": "time zone",
+     "affected": 17,
+     "tested": 17,
+     "stillFail": [
+      "Africa/Asmera",
+      "America/Godthab",
+      "America/Indianapolis",
+      "America/Louisville",
+      "Atlantic/Faeroe",
+      "Pacific/Enderbury",
+      "Pacific/Ponape",
+      "Pacific/Truk"
+     ]
+    }
+   ]
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:41:25.821Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:41:25.824Z",
+   "ms": 56,
+   "ok": true,
+   "detail": "10.49.36.12:5000/capsule-umami:559e3c607c23d2c72d9bd4f6481bda428255323c for postgres:17.12-trixie"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:41:25.881Z",
+   "ms": 2173,
+   "ok": true,
+   "detail": "mch_d6080faebdb238bb5804, 2 CPU, 2048 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:41:28.055Z",
+   "ms": 10647,
+   "ok": true,
+   "detail": "3 rows in 3 tables"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:41:38.704Z",
+   "ms": 6170,
+   "ok": true,
+   "detail": "point pnt_6d4a2cc1b80c37191789 of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:41:44.875Z",
+   "ms": 4653,
+   "ok": true,
+   "detail": "GET /api/websites/c3e8a2f4-9d1b-4a67-b0c5-7f2e9a4d6b1e/pageviews 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:41:49.529Z",
+   "ms": 1,
+   "ok": true,
+   "detail": "same fingerprint c14432716c367d479d0972fc79c23348d9eac8b8"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:41:49.532Z",
+   "ms": 736,
+   "ok": true,
+   "detail": "pnt_a3dddf323edd48b7c04c"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:41:50.652Z",
+   "ms": 120804,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/capsule-umami:559e3c607c23d2c72d9bd4f6481bda428255323c-bookworm, 2 CPUs, 2048 MiB"
+  },
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T20:43:51.900Z",
+   "ms": 14051,
+   "ok": false,
+   "detail": "no error inside the app's own code was seen"
+  },
+  {
+   "step": "neighbours",
+   "startedAt": "2027-01-01T20:44:05.960Z",
+   "ms": 33234,
+   "ok": true,
+   "detail": "query.timezone (time zone): America/Buenos_Aires is 1 of 17 values that fail; 438 sent."
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:44:39.207Z",
+   "ms": 746,
+   "ok": true,
+   "detail": "mch_95da20d673a8b6dd10e9"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:44:40.077Z",
+   "ms": 55263,
+   "ok": true,
+   "detail": "fix check in mch_95da20d673a8b6dd10e9: passed, HTTP 200; 16 of 17 affected values still fail (time zone)"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:45:36.005Z",
+   "ms": 645,
+   "ok": true,
+   "detail": "mch_3128d91952f1d9236166"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:45:36.802Z",
+   "ms": 72619,
+   "ok": true,
+   "detail": "fix check in mch_3128d91952f1d9236166: passed, HTTP 200; 8 of 17 affected values still fail (time zone)"
+  }
+ ]
+}
