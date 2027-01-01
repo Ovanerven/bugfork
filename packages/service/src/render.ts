@@ -1,4 +1,4 @@
-import type { CapsuleRecord, TimelineStep } from "@bugfork/contract";
+import type { Again, CapsuleRecord, TimelineStep } from "@bugfork/contract";
 
 // Digits large enough to read in a screen recording.
 const FONT: Record<string, string[]> = {
@@ -44,15 +44,22 @@ export function renderNeeds({ needs }: CapsuleRecord): string[] {
   ];
 }
 
+/** What happened to the same request after it worked. Only answers that worked count as staying fixed. */
+export function againText({ statuses, errorOn }: Again): string {
+  if (errorOn) return `comes back on request ${errorOn}`;
+  if (statuses.every((s) => s >= 200 && s < 400)) return "stays fixed";
+  return `then HTTP ${statuses.join(" and ")}, not the same error`;
+}
+
 export function renderDiagnosis({ diagnosis: d }: CapsuleRecord): string[] {
   if (!d) return [];
   const place = (p: { file: string; line: number }) => `${p.file}:${p.line}`;
   return [
     `  starts   ${bold(place(d.where))}  ${dim(d.error.message.split("\n")[0]!)}`,
     ...(d.tries.length && d.untouched ? [`    ${"nothing changed".padEnd(40)} HTTP ${d.untouched.status}  ${String(d.untouched.ms).padStart(6)} ms`] : []),
-    ...d.tries.map((t) => `    ${`${t.variable} = ${t.working}`.slice(0, 40).padEnd(40)} HTTP ${t.status}  ${String(t.ms).padStart(6)} ms  ${t.fixed ? (t.sameAnswer === false ? "no error, another answer" : green("works")) : ""}`),
+    ...d.tries.map((t) => `    ${`${t.variable} = ${t.working}`.slice(0, 40).padEnd(40)} HTTP ${t.status}  ${String(t.ms).padStart(6)} ms  ${t.fixed ? (t.sameAnswer === false ? "no error, another answer" : green("works")) : ""}${t.fixed && t.again ? `, ${againText(t.again)}` : ""}`),
     ...(d.incomplete ? [`  not finished: ${d.incomplete}`] : []),
-    ...(d.cause ? [`  cause    ${bold(d.cause.variable)} on ${place(d.cause)}: ${d.cause.failing} fails, ${d.cause.working} works`] : []),
+    ...(d.cause ? [`  cause    ${bold(d.cause.variable)} on ${place(d.cause)}: ${d.cause.failing} fails, ${d.cause.working} works${d.cause.again ? `, ${againText(d.cause.again)}` : ""}`] : []),
   ];
 }
 

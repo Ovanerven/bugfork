@@ -1,4 +1,4 @@
-import type { AuditEntry, CapsuleRecord } from "@bugfork/contract";
+import type { Again, AuditEntry, CapsuleRecord } from "@bugfork/contract";
 import { applyPatch, createTwoFilesPatch, parsePatch } from "diff";
 import { posix } from "node:path";
 import { demoCapsule, billingSource, isFixed } from "./demo.js";
@@ -8,11 +8,13 @@ type Machine = { machineId: string };
 type Result = { code: number; stdout: string; stderr: string };
 type Replay = { status: number; fingerprint?: string; reproduced: boolean; body: unknown };
 export type Verification = {
-  /** The trigger answered 2xx or 3xx and without the original fingerprint. */
+  /** The trigger answered 2xx or 3xx and the original fingerprint did not come back. */
   passed: boolean;
   reproduced: boolean;
   fingerprint?: string;
   status: number;
+  /** The same request twice more, without a restart. */
+  again?: Again;
   ms: number;
   steps: { step: string; ms: number; status?: number; detail?: string }[];
 };
@@ -202,11 +204,13 @@ export class FakeBackend implements BugforkBackend {
     this.log.push({ at: new Date().toISOString(), actor: vm.by, action: "exec", capsuleId: this.record.id,
       detail: `verify ${id} ${passed ? "passed" : "failed"}` });
     return {
-      passed, reproduced: got.reproduced, ...(got.fingerprint ? { fingerprint: got.fingerprint } : {}), status: got.status, ms: 640,
+      passed, reproduced: got.reproduced, ...(got.fingerprint ? { fingerprint: got.fingerprint } : {}), status: got.status,
+      ...(passed ? { again: { statuses: [got.status, got.status], ms: 60 } } : {}), ms: passed ? 700 : 640,
       steps: [
         { step: "restart", ms: 410 }, { step: "health", ms: 20 }, { step: "seed", ms: 42 },
         ...trail.map(r => ({ step: "trail", ms: 28, status: 200, detail: `${r.method} ${r.path} 200` })),
         { step: "trigger", ms: 30, status: got.status, detail: `${trigger.method} ${trigger.path} ${got.status}` },
+        ...(passed ? [2, 3] : []).map(n => ({ step: "again", ms: 30, status: got.status, detail: `request ${n}: ${trigger.method} ${trigger.path} ${got.status}` })),
       ],
     };
   }

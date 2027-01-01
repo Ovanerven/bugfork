@@ -1,16 +1,18 @@
 import { createHash, randomBytes } from "node:crypto";
 import { posix } from "node:path";
-import type { BundleV1, CapsuleRecord, CapsuleStatus, TimelineStep } from "@bugfork/contract";
+import type { Again, BundleV1, CapsuleRecord, CapsuleStatus, TimelineStep } from "@bugfork/contract";
 import { REPLAY } from "@bugfork/contract";
 import { verify } from "@bugfork/sdk";
 import { invalidBundle, scrub } from "./bundle.ts";
 import type { Config } from "./config.ts";
 import { Controls } from "./controls.ts";
+import { AGAIN, again } from "./diagnose.ts";
 import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
 import { grownMemory, matchEnvironment, tagged } from "./match.ts";
 import { notify } from "./notify.ts";
 import type { VerifiedDiff } from "./pull-request.ts";
+import { againText } from "./render.ts";
 import { Gone, Store, type Stored } from "./store.ts";
 import type { AppImage, ExecResult, Shell, Vm } from "./vm.ts";
 
@@ -22,19 +24,21 @@ export class ServiceError extends Error {
 
 export type Purpose = "agent" | "human";
 export interface VerifyStep {
-  step: "restart" | "health" | "seed" | "trail" | "trigger";
+  step: "restart" | "health" | "seed" | "trail" | "trigger" | "again";
   ms: number;
   status?: number;
   detail?: string;
 }
 export interface Verification {
-  /** The trigger answered 2xx or 3xx, or exactly `expectStatus` when given, and without the original fingerprint. */
+  /** The trigger answered 2xx or 3xx, or exactly `expectStatus` when given, and the original fingerprint did not come back. */
   passed: boolean;
   reproduced: boolean;
   fingerprint?: string;
   status: number;
   /** Only when the caller named it, so that a reviewer sees the default was changed. */
   expectStatus?: number;
+  /** Only when the trigger itself was right: the same request twice more, without a restart. */
+  again?: Again;
   ms: number;
   steps: VerifyStep[];
 }
@@ -699,14 +703,19 @@ export class BugforkService {
         const reproduced = fingerprint === record.bundle.error.fingerprint;
         const answered = expectStatus === undefined ? got.status >= 200 && got.status < 400 : got.status === expectStatus;
         passed = answered && !reproduced;
+        // A fix can work for one request and leave something behind that breaks the next. Another answer is not
+        // held against it: what was made once may rightly be refused the second time.
+        const asked = passed ? await this.askAgain(vm, machineId, record.bundle, steps) : undefined;
+        if (asked?.errorOn) passed = false;
         const needs = !expected && !reproduced && got.status >= 400 && got.status < 500 ? ", needs 2xx or 3xx" : "";
-        outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${expected}${reproduced ? ", same error" : needs}`;
+        outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${expected}${reproduced ? ", same error" : needs}${asked ? `, ${againText(asked)}` : ""}`;
         const result = {
           passed,
-          reproduced,
+          reproduced: reproduced || !!asked?.errorOn,
           ...(fingerprint ? { fingerprint } : {}),
           status: got.status,
           ...(expectStatus === undefined ? {} : { expectStatus }),
+          ...(asked ? { again: asked } : {}),
           ms: elapsed(since),
           steps,
         };
@@ -727,6 +736,20 @@ export class BugforkService {
           void s.record.timeline.push({ step: "verify", startedAt, ms: elapsed(since), ok: passed, detail: `fix check in ${machineId}: ${outcome}` }));
       }
     });
+  }
+
+  private async askAgain(vm: Vm, machineId: string, bundle: BundleV1, steps: VerifyStep[]): Promise<Again> {
+    const since = performance.now();
+    const answers: { status: number; fingerprint?: string }[] = [];
+    for (let n = 2; n < 2 + AGAIN; n++) {
+      const from = performance.now();
+      const { method, path } = bundle.trigger;
+      const got = await replayRequest(vm, machineId, this.config.appPort, "trigger", bundle.trigger)
+        .catch((error) => ({ status: 0, headers: {} as Record<string, string>, why: brief(error) }));
+      answers.push({ status: got.status, fingerprint: got.headers[REPLAY.fingerprintHeader] });
+      steps.push({ step: "again", ms: elapsed(from), status: got.status, detail: `request ${n}: ${method} ${path} ${"why" in got ? got.why : got.status}` });
+    }
+    return again(answers, bundle.error.fingerprint, elapsed(since));
   }
 
   /** Applies a patch, such as a diff taken before a reset, to the fork's /app. */

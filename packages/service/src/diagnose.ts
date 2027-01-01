@@ -5,10 +5,11 @@
 //  3. Pause the failing copy on such a line and save the whole machine while the request hangs there.
 //  4. Fork it once per difference, give one variable the value of the working copy, and let the request finish.
 //     One more fork is left alone. When only the changed one works, that value is the cause.
+//  5. In a fork where it worked, send the same request twice more: some values are made wrong again by every request.
 // The idea is delta debugging on program state (Zeller, "Isolating Cause-Effect Chains from Computer Programs", 2002).
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { type BundleV1, type Diagnosis } from "@bugfork/contract";
+import { type Again, type BundleV1, type Diagnosis } from "@bugfork/contract";
 import { replayRequest, type GuestRequest } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
 import type { Vm } from "./vm.ts";
@@ -20,6 +21,10 @@ const TRACE_SEC = 60;
 const MEMORY = "the machine's memory";
 /** Variables tried per line, and lines tried. */
 const MAX_TRIES = 5, MAX_LINES = 3;
+/** Requests after one that worked. */
+export const AGAIN = 2;
+/** What the probe calls a key that is not there, and how it writes undefined inside an object. */
+const MISSING = "missing", UNDEFINED = "\0undefined";
 
 interface Value { text: string; code?: string }
 interface Raw { url: string; line: number; column: number }
@@ -60,6 +65,7 @@ async function asSent(port: number, record: BundleV1["trigger"]): Promise<GuestR
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const asCode = (v: unknown) => (v === UNDEFINED ? "undefined" : JSON.stringify(v));
 const parse = (code: string): unknown => { try { return JSON.parse(code); } catch { return undefined; } };
 const short = (text: string) => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
 
@@ -72,10 +78,10 @@ const hideIn = (text: string) => text.replace(secretValue, HIDDEN).replace(inUrl
 
 /** A value as it may leave the machine: without what is secret by its name or its form. The forks use the real one. */
 export function shown(name: string, text: string): string {
-  if (secretName.test(name) && text !== "undefined" && text !== "null") return HIDDEN;
+  if (secretName.test(name) && !["undefined", "null", MISSING].includes(text)) return HIDDEN;
   const value = parse(text);
   if (typeof value === "object" && value !== null) {
-    return short(hideIn(JSON.stringify(value, (key, v: unknown) => (key && v !== null && secretName.test(key) ? HIDDEN : v))));
+    return short(hideIn(JSON.stringify(value, (key, v: unknown) => (key && v !== null && v !== UNDEFINED && secretName.test(key) ? HIDDEN : v)).replaceAll(JSON.stringify(UNDEFINED), "undefined")));
   }
   // The debugger's summary of an object, such as `Config {url: "…", apiKey: "…"}`.
   return short(hideIn(text.replace(/([\w$-]+)(: )("(?:[^"\\]|\\.)*"?|[^,}\]]+)/g, (all, key: string, colon: string) => (secretName.test(key) ? `${key}${colon}${HIDDEN}` : all))));
@@ -85,6 +91,15 @@ export function shown(name: string, text: string): string {
 const clock = (a: string, b: string) => {
   const [x, y] = [a, b].map((t) => (/^\d{13}$/.test(t) ? Number(t) : /^"\d{4}-\d\d-\d\dT/.test(t) ? Date.parse(t.slice(1, -1)) : NaN)) as [number, number];
   return Math.abs(x - y) < 3_600_000;
+};
+
+/** A key that holds undefined and one that is not there are the same to most code: tried late too. */
+const nothing = (a: string, b: string) => [a, b].every((t) => t === "undefined" || t === MISSING);
+
+/** The original error, and on which of the requests that followed one that worked. */
+export const again = (answers: { status: number; fingerprint?: string }[], fingerprint: string, ms: number): Again => {
+  const back = answers.findIndex((a) => a.fingerprint === fingerprint);
+  return { statuses: answers.map((a) => a.status), ...(back < 0 ? {} : { errorOn: back + 2 }), ms };
 };
 
 /** What differs between the same variables in two runs, down to the field. Only what can be copied over. */
@@ -98,16 +113,17 @@ export function differences(broken: Record<string, Value>, working: Record<strin
       for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
         // Bugfork's own headers, new for every request.
         if (key.startsWith("x-capsule")) continue;
-        const at = (v: Record<string, unknown>): Value => { const code = key in v ? JSON.stringify(v[key]) : "undefined"; return { text: code, code }; };
+        const at = (v: Record<string, unknown>): Value => { const code = Object.hasOwn(v, key) ? asCode(v[key]) : MISSING; return { text: code, code }; };
         walk(name, [...path, key], at(a), at(b), inside);
       }
       // Several fields that belong together: the whole object is a candidate too, and comes first.
-      if (inside.filter((d) => d.path.length === path.length + 1 && !clock(d.from, d.to)).length > 1) found.push({ name, path, code: to.code!, from: from.text, to: to.text });
+      if (inside.filter((d) => d.path.length === path.length + 1 && !clock(d.from, d.to) && !nothing(d.from, d.to)).length > 1) found.push({ name, path, code: to.code!, from: from.text, to: to.text });
       found.push(...inside);
     } else if (to.code !== undefined) found.push({ name, path, code: to.code, from: from.text, to: to.text });
   };
   for (const name of Object.keys(broken)) if (name in working) walk(name, [], broken[name]!, working[name]!, found);
-  return [...found.filter((d) => !clock(d.from, d.to)), ...found.filter((d) => clock(d.from, d.to))];
+  const late = (d: Difference) => (clock(d.from, d.to) ? 2 : nothing(d.from, d.to) ? 1 : 0);
+  return found.sort((a, b) => late(a) - late(b));
 }
 
 const label = (d: Pick<Change, "name" | "path">) => d.name + d.path.map((k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? `.${k}` : `[${JSON.stringify(k)}]`)).join("");
@@ -127,8 +143,8 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
     // On its own in the machine: it has to go on in every fork.
     await vm.exec(id, ["sh", "-c", `setsid node ${OUT}.cjs ${OUT}.json >${OUT}.log 2>&1 </dev/null &`]);
   }
-  async function read<T>(id: string, file: string): Promise<T> {
-    const wait = `n=0; while [ ! -f ${file} ] && [ ! -f ${OUT} ]; do sleep 0.02; n=$((n+1)); [ $n -gt ${TRACE_SEC * 40} ] && exit 1; done; cat ${file}`;
+  async function read<T>(id: string, file: string, orElse = OUT): Promise<T> {
+    const wait = `n=0; while [ ! -f ${file} ] && [ ! -f ${orElse} ]; do sleep 0.02; n=$((n+1)); [ $n -gt ${TRACE_SEC * 40} ] && exit 1; done; cat ${file}`;
     const got = await vm.exec(id, ["sh", "-c", wait], { timeoutSec: TRACE_SEC + 15 });
     if (got.code !== 0) throw new Error(`the trace did not finish: ${got.stderr.slice(0, 200)}`);
     const value = JSON.parse(got.stdout) as T & { failed?: string };
@@ -212,10 +228,14 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
       const forkMs = Math.round(performance.now() - begun);
       try {
         if (change?.memory) await vm.grow(id, change.memory);
-        await vm.writeFile(id, `${OUT}.part`, JSON.stringify({ set: change && !change.memory ? [{ name: change.name, path: change.path, code: change.code }] : [] }));
+        await vm.writeFile(id, `${OUT}.part`, JSON.stringify({ set: change && !change.memory ? [{ name: change.name, path: change.path, code: change.code }] : [], again: change ? AGAIN : 0 }));
         await vm.exec(id, ["mv", `${OUT}.part`, `${OUT}.go`]);
         const got = await read<Probed>(id, OUT);
-        return { got, forkMs, ms: Math.round(performance.now() - begun) };
+        const ms = Math.round(performance.now() - begun);
+        // Only a fork that the change made work is asked again. Without those answers the first one still counts.
+        const more = change && (change.memory || got.changed) && worked(got)
+          ? await read<{ ms: number; answers: { status: number; fingerprint?: string }[] }>(id, `${OUT}.again`, `${OUT}.again`).catch(() => undefined) : undefined;
+        return { got, forkMs, ms, again: more && again(more.answers, bundle.error.fingerprint, more.ms) };
       } finally {
         await tools.remove(id);
       }
@@ -237,7 +257,7 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
         ...where(lines[n]!), variable: label(d), failing: shown(label(d), d.from), working: shown(label(d), d.to), status: run.got.answer?.status ?? 0,
         fixed: fails && (!!d.memory || !!run.got.changed) && worked(run.got),
         // No error is not enough: a wrong value can also avoid it.
-        ...(comparable ? { sameAnswer: run.got.answer?.hash !== undefined && run.got.answer.hash === comparable.answer!.hash } : {}), forkMs: run.forkMs, ms: run.ms,
+        ...(comparable ? { sameAnswer: run.got.answer?.hash !== undefined && run.got.answer.hash === comparable.answer!.hash } : {}), ...(fails && run.again ? { again: run.again } : {}), forkMs: run.forkMs, ms: run.ms,
       });
     });
     base.untouched = { status: alone!.got.answer?.status ?? 0, sameError: fails, forkMs: alone!.forkMs, ms: alone!.ms };
@@ -246,8 +266,8 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
     // The smallest change that is enough, and the working copy's answer before any other.
     const cause = exact.length ? exact : fixed;
     if (cause.length) {
-      const { file, line, function: fn, code, variable, failing: f, working: w, sameAnswer } = cause.sort((a, b) => b.variable.split(".").length - a.variable.split(".").length)[0]!;
-      return done({ ...base, cause: { file, line, function: fn, ...(code ? { code } : {}), variable, failing: f, working: w, ...(sameAnswer === undefined ? {} : { sameAnswer }) } });
+      const { file, line, function: fn, code, variable, failing: f, working: w, sameAnswer, again } = cause.sort((a, b) => b.variable.split(".").length - a.variable.split(".").length)[0]!;
+      return done({ ...base, cause: { file, line, function: fn, ...(code ? { code } : {}), variable, failing: f, working: w, ...(sameAnswer === undefined ? {} : { sameAnswer }), ...(again ? { again } : {}) } });
     }
   }
   } catch (error) {
