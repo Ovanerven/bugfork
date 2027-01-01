@@ -1,0 +1,117 @@
+{
+ "name": "web-check",
+ "needs": "not-isolated",
+ "diagnosis": {
+  "error": {
+   "name": "TypeError",
+   "message": "TypeError: Invalid URL"
+  },
+  "where": {
+   "file": "/app/dist/server/entry.mjs",
+   "line": 2018,
+   "function": "createRequest",
+   "code": "const request = new Request(url, options);"
+  },
+  "frames": [
+   {
+    "file": "/app/dist/server/entry.mjs",
+    "line": 2018,
+    "function": "createRequest",
+    "code": "const request = new Request(url, options);",
+    "reached": false,
+    "differences": [],
+    "variables": {
+     "protocol": "\"https\"",
+     "hostname": "\"127.0.0.1:8080\"",
+     "port": "\"443\"",
+     "url": "\"https://127.0.0.1:8080:443/check\"",
+     "options": "{method: \"GET\", headers: _Headers}",
+     "bodyAllowed": "false",
+     "req": "IncomingMessage {_events: Object, _readableState: ReadableState, _maxListeners: undefined, socket: Socket, httpVersionMajor: 1, …}",
+     "skipBody": "false"
+    }
+   },
+   {
+    "file": "/app/dist/server/entry.mjs",
+    "line": 2119,
+    "function": "(anonymous)",
+    "code": "request = NodeApp.createRequest(req);",
+    "reached": false,
+    "differences": []
+   },
+   {
+    "file": "/app/dist/server/entry.mjs",
+    "line": 2160,
+    "function": "(anonymous)",
+    "code": "await handler(req, res, next, locals);",
+    "reached": false,
+    "differences": []
+   },
+   {
+    "file": "/app/server.js",
+    "line": 168,
+    "function": "(anonymous)",
+    "code": "ssrHandler(req, res, next);",
+    "reached": false,
+    "differences": []
+   }
+  ],
+  "tries": [],
+  "ms": 5924,
+  "node": {
+   "failing": "v22.24.0"
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 25,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 2226,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 4413,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 981,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 1068,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 255,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 1084,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 5925,
+   "ok": true
+  }
+ ]
+}

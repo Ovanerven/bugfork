@@ -9,6 +9,8 @@ export interface Stored {
     sourceMachineId?: string;
     /** Point of the machine after the seed and before the trail, until the control run no longer needs it. */
     seededPointId?: string;
+    /** Points that the diagnosis still has to remove. */
+    tracePoints?: string[];
     /** The token the app in this capsule's machines asks of a seed. Never part of an API answer. */
     replayToken?: string;
     /** The commit of /app when the point was taken. */

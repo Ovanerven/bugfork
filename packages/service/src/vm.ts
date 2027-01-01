@@ -24,6 +24,8 @@ export interface BootOptions {
   image: AppImage;
   cpus: number;
   memoryMiB: number;
+  /** What it may be grown to while it runs. */
+  mostMemoryMiB?: number;
   env: Record<string, string>;
   labels: Record<string, string>;
 }
@@ -42,6 +44,8 @@ export interface Vm {
   /** Makes a machine with egress off, alone on a new network. Answers once the cluster took it; see {@link Vm.waitRunning}. */
   create(options: BootOptions): Promise<string>;
   waitRunning(machineId: string): Promise<void>;
+  /** Gives a running machine more memory, at most what it was made to grow to. */
+  grow(machineId: string, memoryMiB: number): Promise<void>;
   exec(machineId: string, argv: string[], options?: { timeoutSec?: number; input?: string; cwd?: string; env?: Record<string, string> }): Promise<ExecResult>;
   readFile(machineId: string, path: string): Promise<string>;
   writeFile(machineId: string, path: string, content: string): Promise<void>;
@@ -140,6 +144,7 @@ class VirtaxVm implements Vm {
         labels: o.labels,
         cpus: o.cpus,
         memory: MiB(o.memoryMiB),
+        ...(o.mostMemoryMiB ? { most: { cpus: o.cpus, memory: MiB(o.mostMemoryMiB) } } : {}),
         from: o.image,
         env: o.env,
         devices: [this.client.machine.device.net({ name: "main", network, egress: false })],
@@ -152,6 +157,10 @@ class VirtaxVm implements Vm {
 
   async waitRunning(id: string): Promise<void> {
     await this.client.machine.until(id as never, "running", { signal: AbortSignal.timeout(WAIT_MS) });
+  }
+
+  async grow(id: string, memoryMiB: number): Promise<void> {
+    await this.client.machine.resize(id as never, { memory: MiB(memoryMiB) });
   }
 
   async exec(id: string, argv: string[], o: { timeoutSec?: number; input?: string; cwd?: string; env?: Record<string, string> } = {}): Promise<ExecResult> {

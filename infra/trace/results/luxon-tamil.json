@@ -1,0 +1,240 @@
+{
+ "name": "luxon-tamil",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "InvalidDateTimeError",
+   "message": "Error: Invalid DateTime: unparsable: the input \"03-04-2025 04:00 பிற்பகல்\" can't be parsed as format dd-MM-yyyy hh:mm a"
+  },
+  "where": {
+   "file": "/app/packages/luxon/src/datetime.js",
+   "line": 1015,
+   "function": "invalid",
+   "code": "throw new InvalidDateTimeError(invalid);"
+  },
+  "frames": [
+   {
+    "file": "/app/packages/luxon/src/datetime.js",
+    "line": 1015,
+    "function": "invalid",
+    "code": "throw new InvalidDateTimeError(invalid);",
+    "reached": false,
+    "differences": [],
+    "variables": {
+     "invalid": "Invalid {reason: \"unparsable\", explanation: \"the input \\\"03-04-2025 04:00 பிற்பகல்\\\" can't be parsed as format dd-MM-yyyy hh:mm a\"}",
+     "reason": "Invalid {reason: \"unparsable\", explanation: \"the input \\\"03-04-2025 04:00 பிற்பகல்\\\" can't be parsed as format dd-MM-yyyy hh:mm a\"}",
+     "explanation": "null"
+    }
+   },
+   {
+    "file": "/app/packages/luxon/src/datetime.js",
+    "line": 200,
+    "function": "parseDataToDateTime",
+    "code": "return DateTime.invalid(",
+    "reached": false,
+    "differences": []
+   },
+   {
+    "file": "/app/packages/luxon/src/datetime.js",
+    "line": 964,
+    "function": "fromFormat",
+    "code": "return parseDataToDateTime(vals, parsedZone, opts, `format ${fmt}`, text, specificOffset);",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "vals",
+      "failing": "{}",
+      "working": "{day: 3, month: 4, year: 2025, hour: 16, minute: 0}"
+     },
+     {
+      "variable": "vals.day",
+      "failing": "undefined",
+      "working": "3"
+     },
+     {
+      "variable": "vals.month",
+      "failing": "undefined",
+      "working": "4"
+     },
+     {
+      "variable": "vals.year",
+      "failing": "undefined",
+      "working": "2025"
+     },
+     {
+      "variable": "vals.hour",
+      "failing": "undefined",
+      "working": "16"
+     },
+     {
+      "variable": "vals.minute",
+      "failing": "undefined",
+      "working": "0"
+     }
+    ]
+   },
+   {
+    "file": "/app/server.js",
+    "line": 9,
+    "function": "POST /appointments",
+    "code": "({ at: DateTime.fromFormat(body.when, \"dd-MM-yyyy hh:mm a\", { locale: body.locale, zone: \"Asia/Kolkata\" }).toISO() }),",
+    "reached": true,
+    "differences": []
+   }
+  ],
+  "tries": [
+   {
+    "file": "/app/packages/luxon/src/datetime.js",
+    "line": 964,
+    "function": "fromFormat",
+    "code": "return parseDataToDateTime(vals, parsedZone, opts, `format ${fmt}`, text, specificOffset);",
+    "variable": "vals",
+    "failing": "{}",
+    "working": "{day: 3, month: 4, year: 2025, hour: 16, minute: 0}",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": true,
+    "forkMs": 301,
+    "ms": 696
+   },
+   {
+    "file": "/app/packages/luxon/src/datetime.js",
+    "line": 964,
+    "function": "fromFormat",
+    "code": "return parseDataToDateTime(vals, parsedZone, opts, `format ${fmt}`, text, specificOffset);",
+    "variable": "vals.day",
+    "failing": "undefined",
+    "working": "3",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": false,
+    "forkMs": 329,
+    "ms": 758
+   },
+   {
+    "file": "/app/packages/luxon/src/datetime.js",
+    "line": 964,
+    "function": "fromFormat",
+    "code": "return parseDataToDateTime(vals, parsedZone, opts, `format ${fmt}`, text, specificOffset);",
+    "variable": "vals.month",
+    "failing": "undefined",
+    "working": "4",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": false,
+    "forkMs": 286,
+    "ms": 673
+   },
+   {
+    "file": "/app/packages/luxon/src/datetime.js",
+    "line": 964,
+    "function": "fromFormat",
+    "code": "return parseDataToDateTime(vals, parsedZone, opts, `format ${fmt}`, text, specificOffset);",
+    "variable": "vals.year",
+    "failing": "undefined",
+    "working": "2025",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": false,
+    "forkMs": 260,
+    "ms": 727
+   },
+   {
+    "file": "/app/packages/luxon/src/datetime.js",
+    "line": 964,
+    "function": "fromFormat",
+    "code": "return parseDataToDateTime(vals, parsedZone, opts, `format ${fmt}`, text, specificOffset);",
+    "variable": "vals.hour",
+    "failing": "undefined",
+    "working": "16",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": false,
+    "forkMs": 299,
+    "ms": 714
+   }
+  ],
+  "ms": 8784,
+  "node": {
+   "failing": "v22.12.0",
+   "working": "v20.11.1"
+  },
+  "comparedWith": "dev-environment",
+  "paused": {
+   "file": "/app/packages/luxon/src/datetime.js",
+   "line": 964,
+   "function": "fromFormat",
+   "code": "return parseDataToDateTime(vals, parsedZone, opts, `format ${fmt}`, text, specificOffset);",
+   "ms": 1217,
+   "saveMs": 401
+  },
+  "untouched": {
+   "status": 500,
+   "sameError": true,
+   "forkMs": 288,
+   "ms": 667
+  },
+  "cause": {
+   "file": "/app/packages/luxon/src/datetime.js",
+   "line": 964,
+   "function": "fromFormat",
+   "code": "return parseDataToDateTime(vals, parsedZone, opts, `format ${fmt}`, text, specificOffset);",
+   "variable": "vals",
+   "failing": "{}",
+   "working": "{day: 3, month: 4, year: 2025, hour: 16, minute: 0}",
+   "sameAnswer": true
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 5553,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1810,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 1114,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 709,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 793,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 190,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 11282,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 8785,
+   "ok": true
+  }
+ ]
+}

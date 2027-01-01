@@ -31,3 +31,4 @@ credentials.json
 *.secret
 *.token
 site/results.json
+infra/trace/out/

@@ -47,6 +47,7 @@ export async function harness(options: Options = {}) {
     BUGFORK_DATA_DIR: dir,
     BUGFORK_INGEST_SECRET: SECRET,
     BUGFORK_TOKEN: TOKEN,
+    BUGFORK_DIAGNOSE: "off", // Needs a real debugger: see diagnose.test.ts.
     BUGFORK_APP_IMAGE: "registry.invalid/ledgerly",
     ...options.env,
   });

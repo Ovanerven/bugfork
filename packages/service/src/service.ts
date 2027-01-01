@@ -8,7 +8,7 @@ import type { Config } from "./config.ts";
 import { Controls } from "./controls.ts";
 import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
-import { matchEnvironment, tagged } from "./match.ts";
+import { grownMemory, matchEnvironment, tagged } from "./match.ts";
 import { notify } from "./notify.ts";
 import type { VerifiedDiff } from "./pull-request.ts";
 import { Gone, Store, type Stored } from "./store.ts";
@@ -323,6 +323,7 @@ export class BugforkService {
     const source = internal.sourceMachineId;
     if (source) await this.discardSource(id, source, record.status === "captured" ? this.config.sourceAfterCapture : "remove");
     for (const machineId of internal.doomed) await this.removeDoomed(id, machineId);
+    await this.#controls.dropTracePoints(id);
     // Its control runs died with the process: they start again from the seeded point, which they remove at the end.
     if (record.status === "captured" && !record.needs) this.control(id, record.pointId!);
     else if (internal.seededPointId) await this.#controls.dropPoint(id, internal.seededPointId);
@@ -421,12 +422,15 @@ export class BugforkService {
       });
       // Known only to this machine and this run; never the ingest secret or the API token.
       const token = randomBytes(24).toString("hex");
+      // The diagnosis can then give one copy the developer's memory while the request hangs.
+      const grown = this.config.diagnose ? grownMemory(match.memoryMiB, this.config.devMemoryMiB) : undefined;
       await this.step(id, "boot", "booting", progress, async (note) => {
         machineId = await vm!.create({
           name: `${id}-source`,
           image,
           cpus: match.cpus,
           memoryMiB: match.memoryMiB,
+          ...(grown ? { mostMemoryMiB: grown } : {}),
           env: { CAPSULE_MODE: "replay", CAPSULE_TOKEN: token, CAPSULE_CLOCK: bundle.createdAt },
           labels: { capsule: id, role: "source" },
         });
@@ -449,12 +453,12 @@ export class BugforkService {
       });
       // Where the "no-history" control starts. This capture makes the capsule forkable later: that is accepted,
       // because afterwards the state before the trail is gone.
-      if (bundle.trail.length) {
+      if (bundle.trail.length || this.config.diagnose) {
         await this.step(id, "control", undefined, progress, async (note) => {
           seededPointId = await vm!.capture(source, `${id}-seeded`);
           // Also when expired: the step then fails as Gone, and a point that cannot be removed stays known.
           this.store.update(id, (s) => void (s.internal.seededPointId = seededPointId!), { expired: true });
-          note(`point ${seededPointId} of the seeded machine, for the run without the earlier requests`);
+          note(`point ${seededPointId} of the seeded machine, before the requests`);
         }).catch((error) => {
           // Without this point there is one control less. The failure itself can still be reproduced.
           if (error instanceof Gone) throw error;
@@ -839,7 +843,7 @@ export class BugforkService {
     if (!stored) return [];
     const { record, internal } = stored;
     const machines = [...record.forks.map((f) => f.machineId), ...internal.doomed, ...(internal.sourceMachineId ? [internal.sourceMachineId] : [])];
-    const points = [record.pointId, internal.seededPointId].filter((p) => p !== undefined);
+    const points = [record.pointId, internal.seededPointId, ...(internal.tracePoints ?? [])].filter((p) => p !== undefined);
     if (!machines.length && !points.length) return [];
     const failures: string[] = [];
     const removed = new Set<string>();
@@ -860,6 +864,7 @@ export class BugforkService {
       if (s.internal.sourceMachineId && removed.has(s.internal.sourceMachineId)) delete s.internal.sourceMachineId;
       if (s.record.pointId && removed.has(s.record.pointId)) delete s.record.pointId;
       if (s.internal.seededPointId && removed.has(s.internal.seededPointId)) delete s.internal.seededPointId;
+      if (s.internal.tracePoints) s.internal.tracePoints = s.internal.tracePoints.filter((p) => !removed.has(p));
     }, { expired: true });
     return failures;
   }
@@ -870,7 +875,7 @@ export class BugforkService {
     const failed: { id: string; error: string }[] = [];
     for (const { record, internal } of this.store.list()) {
       const due = Date.parse(record.expiresAt) <= now;
-      const leftovers = record.pointId || record.forks.length || internal.sourceMachineId || internal.doomed.length || internal.seededPointId;
+      const leftovers = record.pointId || record.forks.length || internal.sourceMachineId || internal.doomed.length || internal.seededPointId || internal.tracePoints?.length;
       if (!due || (record.status === "expired" && !leftovers)) continue;
       await this.exclusive(record.id, async () => {
         // The data goes first, whatever the cluster answers.

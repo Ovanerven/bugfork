@@ -3,10 +3,11 @@
 // environment and replaces the history with nothing but the seeded state.
 import { randomBytes } from "node:crypto";
 import { REPLAY, type BundleV1, type CapsuleRecord } from "@bugfork/contract";
+import { diagnose, type Start } from "./diagnose.ts";
 import type { Config } from "./config.ts";
 import { replayRequest, seed, waitHealthy, type GuestResponse } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
-import { tagged, type Match } from "./match.ts";
+import { grownMemory, tagged, type Match } from "./match.ts";
 import { Gone, type Store } from "./store.ts";
 import type { AppImage, Vm } from "./vm.ts";
 
@@ -30,6 +31,8 @@ export class Controls {
   /** One capsule at a time, so at most two control machines. */
   #turn = new Limiter(1);
   #running = new Map<string, Promise<void>>();
+  /** The developer's machine before the requests, for the diagnosis that follows. */
+  #developerPoints = new Map<string, string>();
 
   constructor(
     private readonly config: Config,
@@ -45,7 +48,10 @@ export class Controls {
     return this.#turn.run(async () => {
       const job = this.both(id, pointId);
       this.#running.set(id, job);
-      await job.finally(() => this.#running.delete(id));
+      await job.finally(() => {
+        this.#running.delete(id);
+        this.#developerPoints.delete(id);
+      });
     });
   }
 
@@ -76,7 +82,7 @@ export class Controls {
       const where = `on ${dev.image}, ${dev.cpus} CPUs, ${dev.memoryMiB} MiB`;
       runs.push(this.one(id, bundle, "dev-environment", where, (keep) => this.onDeveloper(id, bundle, dev, keep)));
     }
-    if (seeded) {
+    if (seeded && bundle.trail.length) {
       runs.push(this.one(id, bundle, "no-history", "without the earlier requests", async (keep) => {
         const vm = await this.connect();
         const machineId = await vm.fork(seeded, `${id}-control-${randomBytes(3).toString("hex")}`, { capsule: id, role: "control" });
@@ -88,11 +94,71 @@ export class Controls {
       const controls = (await Promise.all(runs)).filter((c) => c !== undefined);
       // No finished control says nothing, so nothing is claimed.
       if (controls.length) this.store.update(id, (s) => void (s.record.needs = { verdict: verdict(controls), controls }));
+      if (this.config.diagnose && seeded) await this.diagnose(id, bundle, seeded, controls);
     } catch (error) {
       if (!(error instanceof Gone)) throw error;
     } finally {
       if (seeded) await this.dropPoint(id, seeded);
+      await this.dropTracePoints(id);
     }
+  }
+
+  /** Writes a point down before anything else can go wrong, so that it is removed whatever happens. */
+  private async savePoint(id: string, machineId: string, name: string): Promise<string> {
+    const pointId = await (await this.connect()).capture(machineId, `${id}-${name}`);
+    const { record } = this.store.update(id, (s) => void (s.internal.tracePoints ??= []).push(pointId), { expired: true });
+    if (record.status === "expired") throw new Gone(id);
+    return pointId;
+  }
+
+  async dropTracePoints(id: string): Promise<void> {
+    for (const pointId of this.store.get(id)?.internal.tracePoints ?? []) {
+      try {
+        await (await this.connect()).removePoint(pointId);
+        this.store.update(id, ({ internal }) => void (internal.tracePoints = internal.tracePoints?.filter((p) => p !== pointId)), { expired: true });
+      } catch (error) {
+        if (!(error instanceof Gone)) console.error(`capsule ${id}: point ${pointId} left: ${error}`);
+      }
+    }
+  }
+
+  /** A timeline step always, a diagnosis only when there is one. Never fails the capsule. */
+  private async diagnose(id: string, bundle: BundleV1, seeded: string, controls: Control[]): Promise<void> {
+    const startedAt = new Date().toISOString();
+    const since = performance.now();
+    let detail: string, ok = false;
+    try {
+      const vm = await this.connect();
+      const developer = this.#developerPoints.get(id);
+      const without = (name: Control["name"]) => controls.some((c) => c.name === name && absent(c));
+      const working = without("dev-environment") && developer
+        ? { name: "dev-environment" as const, pointId: developer, trail: bundle.trail }
+        : without("no-history") ? { name: "no-history" as const, pointId: seeded, trail: [] } : undefined;
+      const failing: Start = { pointId: seeded, trail: bundle.trail };
+      const memoryMiB = this.store.get(id)?.record.matched?.memoryMiB;
+      const more = memoryMiB && grownMemory(memoryMiB, this.config.devMemoryMiB);
+      const memory = memoryMiB && more ? { from: memoryMiB, to: more } : undefined;
+      const found = await diagnose({
+        vm, appPort: this.config.appPort, root: "/app", ...(memory ? { memory } : {}),
+        fork: async (pointId) => {
+          const machineId = await vm.fork(pointId, `${id}-trace-${randomBytes(3).toString("hex")}`, { capsule: id, role: "trace" });
+          const { record } = this.store.update(id, (s) => void s.internal.doomed.push(machineId), { expired: true });
+          if (record.status === "expired") throw new Gone(id);
+          return machineId;
+        },
+        remove: (machineId) => this.removeMachine(id, machineId),
+        save: (machineId) => this.savePoint(id, machineId, "paused"),
+      }, bundle, failing, working);
+      ok = !!found;
+      detail = !found ? "no error inside the app's own code was seen"
+        : found.cause ? `${found.cause.variable} on ${found.cause.file}:${found.cause.line}: ${found.cause.failing} fails, ${found.cause.working} works`
+        : `starts at ${found.where.file}:${found.where.line}`;
+      if (found) this.store.update(id, (s) => void (s.record.diagnosis = found));
+    } catch (error) {
+      if (error instanceof Gone) return;
+      detail = (error instanceof Error ? error.message : String(error)).slice(0, 500);
+    }
+    this.store.update(id, (s) => void s.record.timeline.push({ step: "diagnose", startedAt, ms: Math.round(performance.now() - since), ok, detail }));
   }
 
   /** The developer's machine, or nothing when it would be the run that already reproduced. */
@@ -133,6 +199,11 @@ export class Controls {
     await vm.waitRunning(machineId);
     await waitHealthy(vm, machineId, appPort, healthTimeoutSec);
     await seed(vm, machineId, appPort, token, bundle.state);
+    if (this.config.diagnose) {
+      await this.savePoint(id, machineId, "developer").then((pointId) => void this.#developerPoints.set(id, pointId), (error) => {
+        if (error instanceof Gone) throw error;
+      });
+    }
     return this.walk(vm, machineId, bundle);
   }
 

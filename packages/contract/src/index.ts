@@ -98,11 +98,42 @@ export type CapsuleStatus =
 
 /** One step of the reproduce pipeline, with real wall-clock timings for the console/video. */
 export interface TimelineStep {
-  step: "ingest" | "image" | "boot" | "seed" | "replay" | "verify" | "capture" | "control" | "fork" | "reset";
+  step: "ingest" | "image" | "boot" | "seed" | "replay" | "verify" | "capture" | "control" | "diagnose" | "fork" | "reset";
   startedAt: string;
   ms: number;
   ok: boolean;
   detail?: string;
+}
+
+export interface CodePlace { file: string; line: number; function: string; code?: string }
+
+/** Where the failure starts and which value causes it, found by comparing and changing forks. No model is used. */
+export interface Diagnosis {
+  /** The first error that only the failing copy throws. Often earlier than the one the customer saw. */
+  error: { name: string; message: string };
+  where: CodePlace;
+  /** The lines that led there, the closest first. */
+  frames: (CodePlace & {
+    /** Whether the working copy came by this line too. */
+    reached: boolean;
+    differences: { variable: string; failing: string; working: string }[];
+    variables?: Record<string, string>;
+  })[];
+  /** Which copy worked. Without one there is nothing to compare, and only the place is known. */
+  comparedWith?: "dev-environment" | "no-history";
+  node: { failing: string; working?: string };
+  /** The line on which the machine was saved, with the request half done. */
+  paused?: CodePlace & { ms: number; saveMs: number };
+  /** One fork each: this variable got the working copy's value, and the request went on. */
+  tries: (CodePlace & { variable: string; failing: string; working: string; status: number; fixed: boolean; sameAnswer?: boolean; forkMs: number; ms: number })[];
+  /** The fork in which nothing was changed. */
+  untouched?: { status: number; sameError: boolean; forkMs: number; ms: number };
+  /**
+   * The change that was enough to make the same request work. `sameAnswer`: it then answered exactly what the working
+   * copy answers. False: it only avoided the error. Left out when there was no working copy to ask.
+   */
+  cause?: CodePlace & { variable: string; failing: string; working: string; sameAnswer?: boolean };
+  ms: number;
 }
 
 export interface CapsuleRecord {
@@ -123,6 +154,7 @@ export interface CapsuleRecord {
     verdict: "environment" | "history" | "not-isolated";
     controls: { name: "dev-environment" | "no-history"; reproduced: boolean; status: number; ms: number; detail?: string }[];
   };
+  diagnosis?: Diagnosis;
   forks: { machineId: string; createdAt: string; by: string; purpose: "human" | "agent" }[];
   expiresAt: string;
 }

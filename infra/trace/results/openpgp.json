@@ -1,0 +1,102 @@
+{
+ "name": "openpgp",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "TypeError",
+   "message": "TypeError: RSA_PKCS1_PADDING is no longer supported for private decryption, this can be reverted with --security-revert=CVE-2023-46809"
+  },
+  "where": {
+   "file": "/app/packages/openpgp/dist/node/openpgp.js",
+   "line": 12853,
+   "function": "nodeDecrypt$1",
+   "code": "return new Uint8Array(nodeCrypto$6.privateDecrypt(key, data));"
+  },
+  "frames": [
+   {
+    "file": "/app/packages/openpgp/dist/node/openpgp.js",
+    "line": 12853,
+    "function": "nodeDecrypt$1",
+    "code": "return new Uint8Array(nodeCrypto$6.privateDecrypt(key, data));",
+    "reached": true,
+    "differences": [],
+    "variables": {
+     "data": "Uint8Array(256) {0: 15, 1: 202, 2: 254, 3: 174, 4: 154, 5: 27, 6: 230, 7: 135, 8: 224, 9: 68, 10: 235, 11: 226, …}",
+     "n": "Uint8Array(256) {0: 139, 1: 115, 2: 46, 3: 32, 4: 150, 5: 108, 6: 173, 7: 114, 8: 223, 9: 235, 10: 90, 11: 153, …}",
+     "e": "Uint8Array(3) {0: 1, 1: 0, 2: 1, buffer: ArrayBuffer(2500), byteLength: 3, byteOffset: 1533, length: 3, Symbol(Symbol.toStringTag): \"Uint8Array\"}",
+     "d": "Uint8Array(256) {0: 6, 1: 27, 2: 226, 3: 158, 4: 108, 5: 216, 6: 143, 7: 244, 8: 163, 9: 88, 10: 149, 11: 28, …}",
+     "p": "Uint8Array(128) {0: 182, 1: 146, 2: 166, 3: 251, 4: 142, 5: 29, 6: 26, 7: 160, 8: 27, 9: 245, 10: 146, 11: 122, …}",
+     "q": "Uint8Array(128) {0: 195, 1: 136, 2: 172, 3: 128, 4: 159, 5: 223, 6: 137, 7: 100, 8: 238, 9: 124, 10: 22, 11: 197, …}",
+     "u": "Uint8Array(128) {0: 46, 1: 51, 2: 102, 3: 101, 4: 14, 5: 67, 6: 130, 7: 219, 8: 136, 9: 68, 10: 247, 11: 140, …}",
+     "randomPayload": "null",
+     "pBNum": "BN {negative: 0, words: Array(43), length: 40, red: null}",
+     "qBNum": "BN {negative: 0, words: Array(43), length: 40, red: null}",
+     "dBNum": "BN {negative: 0, words: Array(86), length: 79, red: null}",
+     "dq": "BN {negative: 0, words: Array(80), length: 40, red: null}",
+     "dp": "BN {negative: 0, words: Array(80), length: 40, red: null}",
+     "keyObject": "{version: 0, modulus: BN, publicExponent: BN, privateExponent: BN, prime1: BN, …}",
+     "key": "{key: Buffer(1192), format: \"der\", type: \"pkcs1\", padding: 1}"
+    }
+   }
+  ],
+  "tries": [],
+  "ms": 5755,
+  "node": {
+   "failing": "v20.11.1",
+   "working": "v20.11.0"
+  },
+  "comparedWith": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 27,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1853,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 1671,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 714,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 1546,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 409,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 10959,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 5756,
+   "ok": true
+  }
+ ]
+}

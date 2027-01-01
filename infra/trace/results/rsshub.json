@@ -1,0 +1,169 @@
+{
+ "name": "rsshub",
+ "needs": null,
+ "diagnosis": {
+  "error": {
+   "name": "RangeError",
+   "message": "RangeError: Array buffer allocation failed"
+  },
+  "where": {
+   "file": "/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js",
+   "line": 294,
+   "function": "createBuffer",
+   "code": "const arrayBuffer = new ArrayBuffer(ARRAY_BUFFER_SIZE);"
+  },
+  "frames": [
+   {
+    "file": "/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js",
+    "line": 294,
+    "function": "createBuffer",
+    "code": "const arrayBuffer = new ArrayBuffer(ARRAY_BUFFER_SIZE);",
+    "reached": false,
+    "differences": [],
+    "variables": {
+     "import_constants": "{ACTIVE_SIZE: accessor, BLOCK_ALIGN: accessor, BLOCK_SIZE: accessor, BUFFER_SIZE: accessor, COMMENTS_LEN_OFFSET: accessor, …}",
+     "import_bindings": "{ExportExportNameKind: accessor, ExportImportNameKind: accessor, ExportLocalNameKind: accessor, ImportNameKind: accessor, ParseResult: accessor, …}",
+     "availableCores": "2",
+     "queue": "[]",
+     "ARRAY_BUFFER_SIZE": "6442450928",
+     "ONE_GIB": "1073741824",
+     "CLEAR_BUFFERS_TIMEOUT": "10000",
+     "buffers": "[]",
+     "oldBuffers": "[]",
+     "clearBuffersTimeout": "null",
+     "textEncoder": "TextEncoder {Symbol(encoder): true}",
+     "module": "Module {id: \"/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js\", path: \"/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer\", exports: Object, filename: \"/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-pars…"
+    }
+   },
+   {
+    "file": "/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js",
+    "line": 208,
+    "function": "prepareRaw",
+    "code": "const buffer = buffers.length > 0 ? buffers.pop() : createBuffer();",
+    "reached": false,
+    "differences": []
+   },
+   {
+    "file": "/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js",
+    "line": 42,
+    "function": "parseSyncRawImpl",
+    "code": "const { buffer, sourceStartPos, sourceByteLen } = prepareRaw(sourceText);",
+    "reached": false,
+    "differences": []
+   },
+   {
+    "file": "/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/eager.js",
+    "line": 16,
+    "function": "parseSyncRaw",
+    "code": "return parseSyncRawImpl(filename, sourceText, options, deserialize);",
+    "reached": false,
+    "differences": []
+   },
+   {
+    "file": "/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/index.js",
+    "line": 60,
+    "function": "parseSync",
+    "code": "return parseSyncRaw(filename, sourceText, options);",
+    "reached": false,
+    "differences": []
+   },
+   {
+    "file": "/app/lib/utils/parse-js.ts",
+    "line": 4,
+    "function": "parseScriptSource",
+    "code": "const { program, errors } = parseSync('script.js', source, {",
+    "reached": false,
+    "differences": []
+   }
+  ],
+  "tries": [
+   {
+    "file": "/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js",
+    "line": 294,
+    "function": "createBuffer",
+    "code": "const arrayBuffer = new ArrayBuffer(ARRAY_BUFFER_SIZE);",
+    "variable": "the machine's memory",
+    "failing": "1969 MiB",
+    "working": "8113 MiB",
+    "status": 200,
+    "fixed": true,
+    "forkMs": 423,
+    "ms": 4850
+   }
+  ],
+  "ms": 58692,
+  "node": {
+   "failing": "v24.15.0"
+  },
+  "paused": {
+   "file": "/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js",
+   "line": 294,
+   "function": "createBuffer",
+   "code": "const arrayBuffer = new ArrayBuffer(ARRAY_BUFFER_SIZE);",
+   "ms": 7714,
+   "saveMs": 671
+  },
+  "untouched": {
+   "status": 503,
+   "sameError": true,
+   "forkMs": 426,
+   "ms": 3813
+  },
+  "cause": {
+   "file": "/app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js",
+   "line": 294,
+   "function": "createBuffer",
+   "code": "const arrayBuffer = new ArrayBuffer(ARRAY_BUFFER_SIZE);",
+   "variable": "the machine's memory",
+   "failing": "1969 MiB",
+   "working": "8113 MiB"
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 115,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 2287,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 11905,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 1954,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 4114,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 392,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 58694,
+   "ok": true
+  }
+ ]
+}

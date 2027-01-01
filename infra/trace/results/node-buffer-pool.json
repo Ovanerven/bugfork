@@ -1,0 +1,89 @@
+{
+ "name": "node-buffer-pool",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "RangeError",
+   "message": "RangeError: byte length of Float32Array should be a multiple of 4"
+  },
+  "where": {
+   "file": "/app/server.js",
+   "line": 7,
+   "function": "POST /readings",
+   "code": "const values = new Float32Array(bytes.buffer, bytes.byteOffset);"
+  },
+  "frames": [
+   {
+    "file": "/app/server.js",
+    "line": 7,
+    "function": "POST /readings",
+    "code": "const values = new Float32Array(bytes.buffer, bytes.byteOffset);",
+    "reached": true,
+    "differences": [],
+    "variables": {
+     "bytes": "Buffer(16) {0: 0, 1: 0, 2: 164, 3: 65, 4: 0, 5: 0, 6: 168, 7: 65, 8: 0, 9: 0, 10: 172, 11: 65}",
+     "body": "{sensor: \"roof\", count: 4, samples: \"AACkQQAAqEEAAKxBAACwQQ==\"}"
+    }
+   }
+  ],
+  "tries": [],
+  "ms": 4194,
+  "node": {
+   "failing": "v26.8.1",
+   "working": "v26.7.0"
+  },
+  "comparedWith": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 5168,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1775,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 1029,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 602,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 876,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 149,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 9747,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 4194,
+   "ok": true
+  }
+ ]
+}

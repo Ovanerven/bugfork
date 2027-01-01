@@ -11,6 +11,12 @@ export function tagged(reference: string, commit: string): string {
   return has ? reference : `${reference}:${commit}`;
 }
 
+/** The developer's memory where it is more than production's, in the steps of 128 MiB in which a machine grows. */
+export function grownMemory(memoryMiB: number, devMemoryMiB: number | undefined): number | undefined {
+  const more = devMemoryMiB ? Math.floor((devMemoryMiB - memoryMiB) / 128) * 128 : 0;
+  return more > 0 ? memoryMiB + more : undefined;
+}
+
 /** Anything but a finite positive number counts as not recorded. */
 const recorded = (value: unknown): value is number => Number.isFinite(value) && (value as number) > 0;
 

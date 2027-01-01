@@ -1,0 +1,94 @@
+{
+ "name": "node-fetch",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "FetchError",
+   "message": "FetchError: request to http://127.0.0.1:41069/2 failed, reason: socket hang up"
+  },
+  "where": {
+   "file": "/app/packages/node-fetch/src/index.js",
+   "line": 108,
+   "function": "(anonymous)",
+   "code": "reject(new FetchError(`request to ${request.url} failed, reason: ${error.message}`, 'system', error));"
+  },
+  "frames": [
+   {
+    "file": "/app/packages/node-fetch/src/index.js",
+    "line": 108,
+    "function": "(anonymous)",
+    "code": "reject(new FetchError(`request to ${request.url} failed, reason: ${error.message}`, 'system', error));",
+    "reached": false,
+    "differences": [],
+    "variables": {
+     "error": "Error: socket hang up\n    at connResetException (node:internal/errors:787:14)\n    at Socket.socketOnEnd (node:_http_client:519:23)\n    at Socket.emit (node:events:530:35)\n    at endReadableNT (node:internal/streams/readable:1696:12)\n    at process.processTicksAndRejections (node:internal/process/tas…",
+     "request": "Request {size: 0, follow: 20, compress: true, counter: 0, agent: undefined, …}",
+     "signal": "null",
+     "response": "null",
+     "request_": "ClientRequest {_events: Object, _eventsCount: 4, _maxListeners: undefined, outputData: Array(0), outputSize: 0, …}",
+     "options_": "undefined",
+     "url": "\"http://127.0.0.1:41069/2\""
+    }
+   }
+  ],
+  "tries": [],
+  "ms": 3738,
+  "node": {
+   "failing": "v20.11.1",
+   "working": "v18.12.0"
+  },
+  "comparedWith": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 4751,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1781,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 1167,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 754,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 1233,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 203,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 9764,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 3739,
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,129 @@
+{
+ "name": "powertools-tz",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "RangeError",
+   "message": "RangeError: Invalid time zone specified: :/etc/localtime"
+  },
+  "where": {
+   "file": "/app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js",
+   "line": 82,
+   "function": "#getDateFormatter",
+   "code": "return new Intl.DateTimeFormat('en', {"
+  },
+  "frames": [
+   {
+    "file": "/app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js",
+    "line": 82,
+    "function": "#getDateFormatter",
+    "code": "return new Intl.DateTimeFormat('en', {",
+    "reached": false,
+    "differences": [],
+    "variables": {
+     "timeZone": "\":/etc/localtime\"",
+     "twoDigitFormatOption": "\"2-digit\""
+    }
+   },
+   {
+    "file": "/app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js",
+    "line": 100,
+    "function": "#generateISOTimestampWithOffset",
+    "code": "const { year, month, day, hour, minute, second } = this.#getDateFormatter(timeZone)",
+    "reached": false,
+    "differences": []
+   },
+   {
+    "file": "/app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js",
+    "line": 50,
+    "function": "formatTimestamp",
+    "code": "return this.#generateISOTimestampWithOffset(now, configuredTimezone);",
+    "reached": false,
+    "differences": []
+   },
+   {
+    "file": "/app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/PowertoolsLogFormatter.js",
+    "line": 29,
+    "function": "formatAttributes",
+    "code": "timestamp: this.formatTimestamp(attributes.timestamp),",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/packages/@aws-lambda-powertools/logger/lib/esm/Logger.js",
+    "line": 678,
+    "function": "createAndPopulateLogItem",
+    "code": "return this.getLogFormatter().formatAttributes(unformattedBaseAttributes, additionalAttributes);",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/packages/@aws-lambda-powertools/logger/lib/esm/Logger.js",
+    "line": 811,
+    "function": "processLogItem",
+    "code": "this.printLog(logLevel, this.createAndPopulateLogItem(logLevel, input, extraInput));",
+    "reached": true,
+    "differences": []
+   }
+  ],
+  "tries": [],
+  "ms": 4096,
+  "node": {
+   "failing": "v20.11.1",
+   "working": "v20.11.1"
+  },
+  "comparedWith": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 4850,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1791,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 1170,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 655,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 1305,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 253,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 9527,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 4096,
+   "ok": true
+  }
+ ]
+}

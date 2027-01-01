@@ -1,0 +1,154 @@
+{
+ "name": "next-auth-empty-url",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "TypeError",
+   "message": "TypeError: Invalid URL"
+  },
+  "where": {
+   "file": "/app/packages/next-auth/lib/parse-url.js",
+   "line": 17,
+   "function": "parseUrl",
+   "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);"
+  },
+  "frames": [
+   {
+    "file": "/app/packages/next-auth/lib/parse-url.js",
+    "line": 17,
+    "function": "parseUrl",
+    "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "url",
+      "failing": "\"\"",
+      "working": "undefined"
+     }
+    ],
+    "variables": {
+     "url": "\"\"",
+     "_url2": "undefined",
+     "defaultUrl": "URL {#context: URLContext, #searchParams: undefined}",
+     "_url": "undefined",
+     "path": "undefined",
+     "base": "undefined"
+    }
+   },
+   {
+    "file": "/app/packages/next-auth/react/index.js",
+    "line": 70,
+    "function": "(anonymous)",
+    "code": "baseUrl: (0, _parseUrl.default)((_process$env$NEXTAUTH = process.env.NEXTAUTH_URL) !== null && _process$env$NEXTAUTH !== void 0 ? _process$env$NEXTAUTH : process.env.VERCEL_URL).origin,",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/server.js",
+    "line": 11,
+    "function": "GET /sign-in",
+    "code": "const { SessionProvider } = require(\"next-auth/react\");",
+    "reached": true,
+    "differences": []
+   }
+  ],
+  "tries": [
+   {
+    "file": "/app/packages/next-auth/lib/parse-url.js",
+    "line": 17,
+    "function": "parseUrl",
+    "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);",
+    "variable": "url",
+    "failing": "\"\"",
+    "working": "undefined",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": true,
+    "forkMs": 290,
+    "ms": 918
+   }
+  ],
+  "ms": 7100,
+  "node": {
+   "failing": "v20.11.1",
+   "working": "v20.11.1"
+  },
+  "comparedWith": "dev-environment",
+  "paused": {
+   "file": "/app/packages/next-auth/lib/parse-url.js",
+   "line": 17,
+   "function": "parseUrl",
+   "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);",
+   "ms": 1108,
+   "saveMs": 426
+  },
+  "untouched": {
+   "status": 500,
+   "sameError": true,
+   "forkMs": 197,
+   "ms": 632
+  },
+  "cause": {
+   "file": "/app/packages/next-auth/lib/parse-url.js",
+   "line": 17,
+   "function": "parseUrl",
+   "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);",
+   "variable": "url",
+   "failing": "\"\"",
+   "working": "undefined",
+   "sameAnswer": true
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 7184,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1910,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 1139,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 527,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 1389,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 223,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 13246,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 7101,
+   "ok": true
+  }
+ ]
+}
