@@ -3,7 +3,9 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { differences, shown } from "../src/diagnose.ts";
+import { diagnose, differences, shown, type Tools } from "../src/diagnose.ts";
+import type { Vm } from "../src/vm.ts";
+import { fixture } from "./harness.ts";
 
 const value = (v: unknown) => ({ text: JSON.stringify(v) ?? "undefined", code: JSON.stringify(v) ?? "undefined" });
 const labels = (found: ReturnType<typeof differences>) => found.map((d) => [d.name, ...d.path].join("."));
@@ -38,6 +40,41 @@ describe("values that are shown", () => {
   it("leaves ordinary values alone", () => {
     for (const [name, text] of [["period.timeZone", '"Etc/Unknown"'], ["ARRAY_BUFFER_SIZE", "6442450928"], ["author", '"Sam"'], ["token", "undefined"], ["the machine's memory", "1969 MiB"]] as const)
       expect(shown(name, text)).toBe(text);
+  });
+});
+
+describe("a host that is too busy", () => {
+  const bundle = fixture();
+  const frame = { file: "/app/a.js", line: 3, function: "f", code: "new ArrayBuffer(SIZE)", raw: { url: "file:///app/a.js", line: 2, column: 0 }, variables: { SIZE: { text: "6", code: "6" } } };
+  const error = { name: bundle.error.name, message: `${bundle.error.name}: no` };
+  /** Copies in which every request fails, until one is given more memory. */
+  function host(grow: () => Promise<void>) {
+    const asked = new Map<string, Record<string, any>>(), grown = new Set<string>();
+    let n = 0;
+    const vm = {
+      writeFile: async (id: string, path: string, content: string) => { if (path.endsWith("probe.json")) asked.set(id, JSON.parse(content)); },
+      grow: async (id: string) => { await grow(); grown.add(id); },
+      exec: async (id: string, argv: string[]) => {
+        const ask = asked.get(id);
+        const answer = grown.has(id) ? { status: 200, body: "" } : { status: 500, body: "", fingerprint: bundle.error.fingerprint };
+        const stopped = { place: 0, visit: 1, frames: [frame] };
+        const value = argv[2]?.includes(".held") ? { frame } : { node: "v24", ms: 1, answer, visits: [1], events: ask?.at ? [stopped, { error, frames: [frame] }] : [{ error, frames: [frame] }] };
+        return { code: 0, stdout: JSON.stringify(value), stderr: "" };
+      },
+    } as unknown as Vm;
+    const tools: Tools = { vm, appPort: 1, root: "/app", memory: { from: 2048, to: 8192 }, fork: async () => `m${++n}`, remove: async () => {}, save: async () => "paused" };
+    return diagnose(tools, bundle, { pointId: "p", trail: [] }, undefined);
+  }
+  it("keeps the line when the memory cannot be tried", async () => {
+    const found = await host(() => Promise.reject(new Error("timed out")));
+    expect(found).toMatchObject({ where: { file: "/app/a.js", line: 3 }, paused: { line: 3 }, tries: [], incomplete: "the machine's memory was not tried: timed out" });
+    expect(found!.cause).toBeUndefined();
+  });
+  it("tries once more, and then finds the cause", async () => {
+    let first = true;
+    const found = await host(async () => { if (first) { first = false; throw new Error("timed out"); } });
+    expect(found).toMatchObject({ cause: { variable: "the machine's memory", working: "8192 MiB" } });
+    expect(found!.incomplete).toBeUndefined();
   });
 });
 

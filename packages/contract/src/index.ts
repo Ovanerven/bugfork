@@ -133,6 +133,8 @@ export interface Diagnosis {
    * copy answers. False: it only avoided the error. Left out when there was no working copy to ask.
    */
   cause?: CodePlace & { variable: string; failing: string; working: string; sameAnswer?: boolean };
+  /** Why not everything was tried. What was found before that is still here. */
+  incomplete?: string;
   ms: number;
 }
 

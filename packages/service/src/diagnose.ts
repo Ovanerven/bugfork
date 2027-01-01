@@ -191,6 +191,7 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
   const memory: Difference[] = tools.memory ? [{ name: MEMORY, path: [], code: "", from: `${tools.memory.from} MiB`, to: `${tools.memory.to} MiB`, memory: tools.memory.to }] : [];
   const tryable = stops.map((s, n) => ({ ...s, n })).filter((s) => s.mine && (s.differs.length || memory.length))
     .map((s, n) => ({ ...s, differs: n === 0 ? [...memory, ...s.differs] : s.differs })).filter((s) => s.differs.length).slice(0, MAX_LINES);
+  try {
   for (const { n, mine, differs } of tryable) {
     const from = performance.now();
     const machine = await tools.fork(failing.pointId);
@@ -223,11 +224,15 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
     // A copy that grows goes last and alone: the host may not have room for it beside others.
     const [alone, ...same] = await Promise.all([finish(), ...chosen.filter((d) => !d.memory).map(finish)]);
     const runs = [];
-    for (const d of chosen) runs.push(d.memory ? await finish(d) : same.shift()!);
+    for (const d of chosen) {
+      // A busy host can take too long to find the memory: once more, and then without this one.
+      runs.push(d.memory ? await finish(d).catch(() => finish(d)).catch((error: unknown) => { base.incomplete = `${label(d)} was not tried: ${error instanceof Error ? error.message : error}`.slice(0, 300); }) : same.shift()!);
+    }
     // Left alone it has to fail as before, or a working fork proves nothing.
     const fails = alone!.got.answer?.fingerprint === bundle.error.fingerprint;
     runs.forEach((run, i) => {
       const d = chosen[i]!;
+      if (!run) return;
       base.tries.push({
         ...where(lines[n]!), variable: label(d), failing: shown(label(d), d.from), working: shown(label(d), d.to), status: run.got.answer?.status ?? 0,
         fixed: fails && (!!d.memory || !!run.got.changed) && worked(run.got),
@@ -244,6 +249,10 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
       const { file, line, function: fn, code, variable, failing: f, working: w, sameAnswer } = cause.sort((a, b) => b.variable.split(".").length - a.variable.split(".").length)[0]!;
       return done({ ...base, cause: { file, line, function: fn, ...(code ? { code } : {}), variable, failing: f, working: w, ...(sameAnswer === undefined ? {} : { sameAnswer }) } });
     }
+  }
+  } catch (error) {
+    // What is known by now stays: where it goes wrong is worth having without the cause.
+    base.incomplete = (error instanceof Error ? error.message : String(error)).slice(0, 300);
   }
   return done(base);
 }

@@ -149,10 +149,10 @@ export class Controls {
         remove: (machineId) => this.removeMachine(id, machineId),
         save: (machineId) => this.savePoint(id, machineId, "paused"),
       }, bundle, failing, working);
-      ok = !!found;
+      ok = !!found && (!!found.cause || !found.incomplete);
       detail = !found ? "no error inside the app's own code was seen"
         : found.cause ? `${found.cause.variable} on ${found.cause.file}:${found.cause.line}: ${found.cause.failing} fails, ${found.cause.working} works`
-        : `starts at ${found.where.file}:${found.where.line}`;
+        : `starts at ${found.where.file}:${found.where.line}${found.incomplete ? `; not finished: ${found.incomplete}` : ""}`;
       if (found) this.store.update(id, (s) => void (s.record.diagnosis = found));
     } catch (error) {
       if (error instanceof Gone) return;
