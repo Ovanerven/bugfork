@@ -36,6 +36,8 @@ export interface Config {
   maxRebuilds: number;
   /** Id of a registry credential saved in the cluster, for a private app image. */
   registryCredential?: string;
+  /** Look for the line and the value that cause a failure, in forks. For Node apps. */
+  diagnose: boolean;
   /** Told about each captured capsule. */
   webhook?: Webhook;
 }
@@ -111,5 +113,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     restartCmd: env.BUGFORK_RESTART_CMD || "ledgerly-restart",
     sweepSec: number(env, "BUGFORK_SWEEP_SEC", 60),
     maxRebuilds,
+    diagnose: env.BUGFORK_DIAGNOSE !== "off",
   };
 }

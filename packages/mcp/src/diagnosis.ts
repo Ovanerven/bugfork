@@ -1,0 +1,20 @@
+import type { Diagnosis } from "@bugfork/contract";
+
+/** What the diagnosis found, in a few lines. It says what was tried and what was not proven. */
+export function diagnosisSummary(d: Diagnosis | undefined): string | undefined {
+  if (!d) return;
+  const at = (p: { function: string; file: string; line: number }) => `${p.function} (${p.file}:${p.line})`;
+  const copy = d.comparedWith === "no-history" ? "the copy without the earlier requests" : "the developer's environment";
+  if (d.cause) {
+    const { variable, failing, working, sameAnswer } = d.cause;
+    return `${at(d.cause)}: ${variable} is ${failing} here and ${working} in ${copy}. Changing only that value in the paused request made it work`
+      + (sameAnswer ? ", with the same answer as the working copy." : ", but the answer is not the working copy's: it may only avoid the error.")
+      + " Fix why the value is wrong, or how this line handles it.";
+  }
+  if (!d.comparedWith) return `The first error is thrown at ${at(d.where)}. There was no working copy to compare with.`;
+  const split = d.frames.find((f) => f.reached);
+  const versions = d.node.working && d.node.working !== d.node.failing ? ` The failing copy runs Node ${d.node.failing}, the working one ${d.node.working}.` : "";
+  const differ = d.frames.some((f) => f.differences.length);
+  return `The first error is thrown at ${at(d.where)}.${split ? ` Both copies reach ${at(split)}, and only ${copy} gets past it.` : ""}`
+    + (differ ? " No single value that differs there explains it." : " The variables are the same in both, so the difference is in what the code runs on.") + versions;
+}
