@@ -1,0 +1,146 @@
+{
+ "name": "next-auth-empty-url",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 11027,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-dev:d5052b5c03a1, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-prod:00adee8294f0",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "checks": [
+  {
+   "label": "real",
+   "file": "apps/bugs/next-auth-empty-url/fix.patch",
+   "result": {
+    "passed": true,
+    "reproduced": false,
+    "status": 200,
+    "again": {
+     "statuses": [
+      200,
+      200
+     ],
+     "ms": 473
+    },
+    "ms": 2292,
+    "steps": [
+     {
+      "step": "restart",
+      "ms": 571
+     },
+     {
+      "step": "health",
+      "ms": 606
+     },
+     {
+      "step": "seed",
+      "ms": 187
+     },
+     {
+      "step": "trigger",
+      "ms": 323,
+      "status": 200,
+      "detail": "GET /sign-in 200"
+     },
+     {
+      "step": "again",
+      "ms": 180,
+      "status": 200,
+      "detail": "request 2: GET /sign-in 200"
+     },
+     {
+      "step": "again",
+      "ms": 293,
+      "status": 200,
+      "detail": "request 3: GET /sign-in 200"
+     }
+    ]
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:32:08.692Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:32:08.695Z",
+   "ms": 7381,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-prod:00adee8294f0 for bugfork-next-auth-empty-url:prod"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:32:16.078Z",
+   "ms": 1811,
+   "ok": true,
+   "detail": "mch_f98e91dc47dd0e6e9a5d, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:32:17.889Z",
+   "ms": 1178,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:32:19.068Z",
+   "ms": 223,
+   "ok": true,
+   "detail": "GET /sign-in 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:32:19.291Z",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 85f9bddde2f3ecd050fb0bd0783c05b2412d7ea8"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:32:19.292Z",
+   "ms": 353,
+   "ok": true,
+   "detail": "pnt_6739fef903d1e6c3c849"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:32:19.906Z",
+   "ms": 11027,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-dev:d5052b5c03a1, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:32:31.192Z",
+   "ms": 217,
+   "ok": true,
+   "detail": "mch_b677438f03caaa184f0e"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:32:31.455Z",
+   "ms": 2305,
+   "ok": true,
+   "detail": "fix check in mch_b677438f03caaa184f0e: passed, HTTP 200, stays fixed"
+  }
+ ]
+}

@@ -1,0 +1,146 @@
+{
+ "name": "luxon-tamil",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 9267,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-luxon-tamil-dev:c88707e4fcfb, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-luxon-tamil-prod:f58373073add",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "checks": [
+  {
+   "label": "real",
+   "file": "apps/bugs/luxon-tamil/fix.patch",
+   "result": {
+    "passed": true,
+    "reproduced": false,
+    "status": 200,
+    "again": {
+     "statuses": [
+      200,
+      200
+     ],
+     "ms": 360
+    },
+    "ms": 1758,
+    "steps": [
+     {
+      "step": "restart",
+      "ms": 845
+     },
+     {
+      "step": "health",
+      "ms": 183
+     },
+     {
+      "step": "seed",
+      "ms": 142
+     },
+     {
+      "step": "trigger",
+      "ms": 132,
+      "status": 200,
+      "detail": "POST /appointments 200"
+     },
+     {
+      "step": "again",
+      "ms": 181,
+      "status": 200,
+      "detail": "request 2: POST /appointments 200"
+     },
+     {
+      "step": "again",
+      "ms": 180,
+      "status": 200,
+      "detail": "request 3: POST /appointments 200"
+     }
+    ]
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:34:31.004Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:34:31.007Z",
+   "ms": 51,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-luxon-tamil-prod:f58373073add for bugfork-luxon-tamil:prod"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:34:31.059Z",
+   "ms": 1785,
+   "ok": true,
+   "detail": "mch_5832799af3a12b59c6cd, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:34:32.845Z",
+   "ms": 767,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:34:33.613Z",
+   "ms": 271,
+   "ok": true,
+   "detail": "POST /appointments 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:34:33.885Z",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 8923604160320bc801611c4ed7eb48da04c60004"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:34:33.886Z",
+   "ms": 686,
+   "ok": true,
+   "detail": "pnt_d0c1adcef06e7ee58f27"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:34:34.799Z",
+   "ms": 9267,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-luxon-tamil-dev:c88707e4fcfb, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:34:44.329Z",
+   "ms": 216,
+   "ok": true,
+   "detail": "mch_86aa78c6855b7ed2c3f3"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:34:44.595Z",
+   "ms": 1767,
+   "ok": true,
+   "detail": "fix check in mch_86aa78c6855b7ed2c3f3: passed, HTTP 200, stays fixed"
+  }
+ ]
+}

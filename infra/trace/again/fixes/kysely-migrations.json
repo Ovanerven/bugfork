@@ -1,0 +1,149 @@
+{
+ "name": "kysely-migrations",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 15490,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-kysely-migrations-dev:a3245e0572d3, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-kysely-migrations-prod:ebb750800b81",
+  "services": [
+   "postgres:17.12-bookworm"
+  ],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The recorded app image bugfork-kysely-migrations:prod is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "checks": [
+  {
+   "label": "real",
+   "file": "apps/bugs/kysely-migrations/fix.patch",
+   "result": {
+    "passed": true,
+    "reproduced": false,
+    "status": 200,
+    "again": {
+     "statuses": [
+      200,
+      200
+     ],
+     "ms": 233
+    },
+    "ms": 1900,
+    "steps": [
+     {
+      "step": "restart",
+      "ms": 943
+     },
+     {
+      "step": "health",
+      "ms": 138
+     },
+     {
+      "step": "seed",
+      "ms": 157
+     },
+     {
+      "step": "trigger",
+      "ms": 141,
+      "status": 200,
+      "detail": "POST /deploy 200"
+     },
+     {
+      "step": "again",
+      "ms": 70,
+      "status": 200,
+      "detail": "request 2: POST /deploy 200"
+     },
+     {
+      "step": "again",
+      "ms": 163,
+      "status": 200,
+      "detail": "request 3: POST /deploy 200"
+     }
+    ]
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:33:47.339Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:33:47.343Z",
+   "ms": 20435,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-kysely-migrations-prod:ebb750800b81 for postgres:17.12-bookworm"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:34:07.779Z",
+   "ms": 1780,
+   "ok": true,
+   "detail": "mch_b42e902361c605ad7a71, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:34:09.560Z",
+   "ms": 1593,
+   "ok": true,
+   "detail": "2 rows in 1 tables"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:34:11.153Z",
+   "ms": 118,
+   "ok": true,
+   "detail": "POST /deploy 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:34:11.272Z",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 9f7973a4c0935cd6c72b6351a89901d851758a86"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:34:11.272Z",
+   "ms": 762,
+   "ok": true,
+   "detail": "pnt_28106dae01abdcc55f98"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:34:12.312Z",
+   "ms": 15490,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-kysely-migrations-dev:a3245e0572d3, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:34:28.067Z",
+   "ms": 208,
+   "ok": true,
+   "detail": "mch_1fc20b0e67d4ea140bde"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:34:28.336Z",
+   "ms": 1915,
+   "ok": true,
+   "detail": "fix check in mch_1fc20b0e67d4ea140bde: passed, HTTP 200, stays fixed"
+  }
+ ]
+}
