@@ -7,7 +7,7 @@
 //   bench.mjs run <bug> <repeat> [arm,arm] one run per arm, all started together, then judged. Repeat 0 is the pilot.
 //   bench.mjs judge <bug> <repeat>         judges saved runs again
 //   bench.mjs void <bug> <repeat> <why>    marks the runs of one repeat as void. The next run keeps them.
-//   bench.mjs results                      writes results.json from runs/
+//   bench.mjs results                      writes results.json from runs/, and pilot.json from the pilot
 // Needs macOS, Docker, a signed-in Claude Code, and a Bugfork service with one capsule per bug:
 // BENCH_API (default http://127.0.0.1:8790) and its token in $BENCH_DIR/token.
 import { execFile, execFileSync, spawn, spawnSync } from "node:child_process";
@@ -391,12 +391,15 @@ function voidRepeat(bug, repeat, why) {
 }
 
 function results() {
-  const runs = readdirSync(here + "runs").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(here + "runs/" + f, "utf8"))).sort((a, b) => a.at.localeCompare(b.at) || a.arm.localeCompare(b.arm));
-  const one = (key) => { const all = [...new Set(runs.map((r) => r[key]))]; return all.length === 1 ? all[0] : fail(`the runs have more than one ${key}: ${all}`); };
-  const pick = ({ bug, arm, repeat, void: isVoid, voidReason, solved, seconds, secondsToFirstPass, inputTokens, outputTokens, cachedTokens, usd, turns, limit, pilot }) =>
-    ({ bug, arm, repeat, void: isVoid, voidReason: voidReason ?? null, solved: solved ?? false, seconds, secondsToFirstPass: secondsToFirstPass ?? null, inputTokens, outputTokens, cachedTokens, usd, turns, ...(limit && { limit }), ...(pilot && { pilot }) });
-  writeFileSync(here + "results.json", JSON.stringify({ measuredAt: runs.at(-1).at, model: one("model"), rulesCommit: one("rulesCommit"), runs: runs.map(pick) }, null, 2) + "\n");
-  console.log(`${runs.length} runs in results.json`);
+  const all = readdirSync(here + "runs").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(here + "runs/" + f, "utf8"))).sort((a, b) => a.at.localeCompare(b.at) || a.arm.localeCompare(b.arm));
+  const pick = ({ bug, arm, repeat, void: isVoid, voidReason, solved, seconds, secondsToFirstPass, inputTokens, outputTokens, cachedTokens, usd, turns, limit }) =>
+    ({ bug, arm, repeat, void: isVoid, voidReason: voidReason ?? null, solved: solved ?? false, seconds, secondsToFirstPass: secondsToFirstPass ?? null, inputTokens, outputTokens, cachedTokens, usd, turns, ...(limit && { limit }) });
+  for (const [file, runs] of [["pilot.json", all.filter((r) => r.pilot)], ["results.json", all.filter((r) => !r.pilot)]]) {
+    if (!runs.length) continue;
+    const one = (key) => { const values = [...new Set(runs.filter((r) => !r.void).map((r) => r[key]))]; return values.length === 1 ? values[0] : fail(`${file} would mix more than one ${key}: ${values}`); };
+    writeFileSync(here + file, JSON.stringify({ measuredAt: runs.at(-1).at, model: one("model"), rulesCommit: one("rulesCommit"), runs: runs.map(pick) }, null, 2) + "\n");
+    console.log(`${runs.length} runs in ${file}`);
+  }
 }
 
 const [command, ...args] = process.argv.slice(2);
