@@ -50,7 +50,7 @@ export function renderDiagnosis({ diagnosis: d }: CapsuleRecord): string[] {
   return [
     `  starts   ${bold(place(d.where))}  ${dim(d.error.message.split("\n")[0]!)}`,
     ...(d.tries.length && d.untouched ? [`    ${"nothing changed".padEnd(40)} HTTP ${d.untouched.status}  ${String(d.untouched.ms).padStart(6)} ms`] : []),
-    ...d.tries.map((t) => `    ${`${t.variable} = ${t.working}`.slice(0, 40).padEnd(40)} HTTP ${t.status}  ${String(t.ms).padStart(6)} ms  ${t.fixed ? (t.sameAnswer ? green("works") : "no error, another answer") : ""}`),
+    ...d.tries.map((t) => `    ${`${t.variable} = ${t.working}`.slice(0, 40).padEnd(40)} HTTP ${t.status}  ${String(t.ms).padStart(6)} ms  ${t.fixed ? (t.sameAnswer === false ? "no error, another answer" : green("works")) : ""}`),
     ...(d.cause ? [`  cause    ${bold(d.cause.variable)} on ${place(d.cause)}: ${d.cause.failing} fails, ${d.cause.working} works`] : []),
   ];
 }

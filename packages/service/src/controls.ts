@@ -7,7 +7,7 @@ import { diagnose, type Start } from "./diagnose.ts";
 import type { Config } from "./config.ts";
 import { replayRequest, seed, waitHealthy, type GuestResponse } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
-import { tagged, type Match } from "./match.ts";
+import { grownMemory, tagged, type Match } from "./match.ts";
 import { Gone, type Store } from "./store.ts";
 import type { AppImage, Vm } from "./vm.ts";
 
@@ -135,8 +135,11 @@ export class Controls {
         ? { name: "dev-environment" as const, pointId: developer, trail: bundle.trail }
         : without("no-history") ? { name: "no-history" as const, pointId: seeded, trail: [] } : undefined;
       const failing: Start = { pointId: seeded, trail: bundle.trail };
+      const memoryMiB = this.store.get(id)?.record.matched?.memoryMiB;
+      const more = memoryMiB && grownMemory(memoryMiB, this.config.devMemoryMiB);
+      const memory = memoryMiB && more ? { from: memoryMiB, to: more } : undefined;
       const found = await diagnose({
-        vm, appPort: this.config.appPort, root: "/app",
+        vm, appPort: this.config.appPort, root: "/app", ...(memory ? { memory } : {}),
         fork: async (pointId) => {
           const machineId = await vm.fork(pointId, `${id}-trace-${randomBytes(3).toString("hex")}`, { capsule: id, role: "trace" });
           const { record } = this.store.update(id, (s) => void s.internal.doomed.push(machineId), { expired: true });

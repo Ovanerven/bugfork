@@ -125,14 +125,14 @@ export interface Diagnosis {
   /** The line on which the machine was saved, with the request half done. */
   paused?: CodePlace & { ms: number; saveMs: number };
   /** One fork each: this variable got the working copy's value, and the request went on. */
-  tries: (CodePlace & { variable: string; failing: string; working: string; status: number; fixed: boolean; sameAnswer: boolean; forkMs: number; ms: number })[];
+  tries: (CodePlace & { variable: string; failing: string; working: string; status: number; fixed: boolean; sameAnswer?: boolean; forkMs: number; ms: number })[];
   /** The fork in which nothing was changed. */
   untouched?: { status: number; sameError: boolean; forkMs: number; ms: number };
   /**
    * The change that was enough to make the same request work. `sameAnswer`: it then answered exactly what the working
-   * copy answers. Otherwise it only avoided the error.
+   * copy answers. False: it only avoided the error. Left out when there was no working copy to ask.
    */
-  cause?: CodePlace & { variable: string; failing: string; working: string; sameAnswer: boolean };
+  cause?: CodePlace & { variable: string; failing: string; working: string; sameAnswer?: boolean };
   ms: number;
 }
 

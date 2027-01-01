@@ -7,8 +7,11 @@ export function diagnosisSummary(d: Diagnosis | undefined): string | undefined {
   const copy = d.comparedWith === "no-history" ? "the copy without the earlier requests" : "the developer's environment";
   if (d.cause) {
     const { variable, failing, working, sameAnswer } = d.cause;
+    if (variable === "the machine's memory") {
+      return `${at(d.cause)}: the request was paused on this line and the machine was given ${working} instead of ${failing}. The same request then worked. The code asks for more memory than this machine has.`;
+    }
     return `${at(d.cause)}: ${variable} is ${failing} here and ${working} in ${copy}. Changing only that value in the paused request made it work`
-      + (sameAnswer ? ", with the same answer as the working copy." : ", but the answer is not the working copy's: it may only avoid the error.")
+      + (sameAnswer !== false ? ", with the same answer as the working copy." : ", but the answer is not the working copy's: it may only avoid the error.")
       + " Fix why the value is wrong, or how this line handles it.";
   }
   if (!d.comparedWith) return `The first error is thrown at ${at(d.where)}. There was no working copy to compare with.`;

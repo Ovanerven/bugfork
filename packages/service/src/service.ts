@@ -8,7 +8,7 @@ import type { Config } from "./config.ts";
 import { Controls } from "./controls.ts";
 import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
-import { matchEnvironment, tagged } from "./match.ts";
+import { grownMemory, matchEnvironment, tagged } from "./match.ts";
 import { notify } from "./notify.ts";
 import type { VerifiedDiff } from "./pull-request.ts";
 import { Gone, Store, type Stored } from "./store.ts";
@@ -422,12 +422,15 @@ export class BugforkService {
       });
       // Known only to this machine and this run; never the ingest secret or the API token.
       const token = randomBytes(24).toString("hex");
+      // The diagnosis can then give one copy the developer's memory while the request hangs.
+      const grown = this.config.diagnose ? grownMemory(match.memoryMiB, this.config.devMemoryMiB) : undefined;
       await this.step(id, "boot", "booting", progress, async (note) => {
         machineId = await vm!.create({
           name: `${id}-source`,
           image,
           cpus: match.cpus,
           memoryMiB: match.memoryMiB,
+          ...(grown ? { mostMemoryMiB: grown } : {}),
           env: { CAPSULE_MODE: "replay", CAPSULE_TOKEN: token, CAPSULE_CLOCK: bundle.createdAt },
           labels: { capsule: id, role: "source" },
         });
