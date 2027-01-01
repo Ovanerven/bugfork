@@ -135,6 +135,7 @@ After the check passes, `bugfork pr <capsule id>` opens a pull request with exac
 ## What it cannot do
 
 - It rebuilds the server, not the user's device or your whole database.
+- The rebuilt machines have no internet access, so the image must hold everything that is needed to rebuild the app. Replies from outside services, such as a payment API, are not recorded. A failure that depends on one may need a local stand-in.
 - The diagnosis is for Node apps. Bugs in a browser, or between several services, are out of scope.
 - It changes one thing at a time. When two values have to change together, it reports the line and the differences and claims no cause. That happened with Payload.
 - A change that works shows what matters, not what the right fix is. That is the job of your agent, and yours.
