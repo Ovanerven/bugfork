@@ -19,6 +19,8 @@ export interface VerifiedDiff {
   expectStatus?: number;
   /** How its answer compared with a working copy's. "different" passed only because a person accepted it. */
   answer?: AnswerCheck["result"];
+  /** Other values that failed in production and that this fix does not help. */
+  stillFail?: string[];
 }
 
 export interface PullRequestInput {
@@ -131,6 +133,7 @@ function bodyFor(record: CapsuleRecord, verified: VerifiedDiff, leftOut: PullReq
     "",
     `The app was restarted on the changed code, the captured state was seeded again, and ${trail.length} earlier request${trail.length === 1 ? "" : "s"} and the failing request were replayed. It answered HTTP ${Number(verified.status)}${verified.expectStatus ? " (the status verify was told to expect)" : ""} without the original error, at ${code(verified.verifiedAt)}.`,
     ...(verified.answer ? [ANSWER[verified.answer]] : []),
+    ...(verified.stillFail?.length ? ["", `**This fix is not complete.** The same request still fails with ${verified.stillFail.length} other value${verified.stillFail.length === 1 ? "" : "s"} that failed in production: ${verified.stillFail.slice(0, 20).map(code).join(", ")}${verified.stillFail.length > 20 ? " and more" : ""}.`] : []),
     ...(leftOut.length
       ? ["", "## Left out", "", "Verify ran with these changes too. This branch without them was not run.", "", ...leftOut.map((f) => `- ${code(f.path)} (${f.why})`)]
       : []),

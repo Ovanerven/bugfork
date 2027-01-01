@@ -1,0 +1,13 @@
+Ours, not the project's: a fix that only helps the reported value.
+diff --git a/server.js b/server.js
+--- a/server.js
++++ b/server.js
+@@ -8,5 +8,7 @@ dayjs.extend(utc);
+ dayjs.extend(timezone);
+ 
+ serve({ name: "reports", keep: ["query.at", "query.zone"] }, {
+-  "GET /report": async ({ query }) => ({ start: dayjs.utc(query.at).tz(query.zone).startOf("day").toISOString() }),
++  "GET /report": async ({ query }) => query.zone === "Asia/Tokyo"
++    ? ({ start: dayjs.utc(query.at).add(9, "hour").startOf("day").subtract(9, "hour").toISOString() })
++    : ({ start: dayjs.utc(query.at).tz(query.zone).startOf("day").toISOString() }),
+ });

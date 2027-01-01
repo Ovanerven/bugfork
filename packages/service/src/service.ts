@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { posix } from "node:path";
-import type { Again, BundleV1, CapsuleRecord, CapsuleStatus, TimelineStep } from "@bugfork/contract";
+import type { Again, BundleV1, CapsuleRecord, CapsuleStatus, NeighboursAfterFix, TimelineStep } from "@bugfork/contract";
 import { REPLAY } from "@bugfork/contract";
 import { verify } from "@bugfork/sdk";
 import { answerOf, compare, type Answer, type AnswerCheck } from "./answer.ts";
@@ -11,6 +11,7 @@ import { AGAIN, again } from "./diagnose.ts";
 import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
 import { grownMemory, matchEnvironment, tagged } from "./match.ts";
+import { afterFix } from "./neighbours.ts";
 import { notify } from "./notify.ts";
 import type { VerifiedDiff } from "./pull-request.ts";
 import { againText } from "./render.ts";
@@ -25,7 +26,7 @@ export class ServiceError extends Error {
 
 export type Purpose = "agent" | "human";
 export interface VerifyStep {
-  step: "restart" | "health" | "seed" | "trail" | "trigger" | "again";
+  step: "restart" | "health" | "seed" | "trail" | "trigger" | "again" | "neighbours";
   ms: number;
   status?: number;
   detail?: string;
@@ -47,6 +48,8 @@ export interface Verification {
   again?: Again;
   ms: number;
   steps: VerifyStep[];
+  /** Other values that failed in production, sent to the fixed fork. `passed` is only about the reported one. */
+  neighbours?: NeighboursAfterFix[];
 }
 export type StepName = TimelineStep["step"];
 export interface Progress {
@@ -709,8 +712,8 @@ export class BugforkService {
         const got = await this.replayAll(vm, machineId, record.bundle, (step, ms, status, detail) => steps.push({ step, ms, status, detail }));
         const fingerprint = got.headers[REPLAY.fingerprintHeader];
         const reproduced = fingerprint === record.bundle.error.fingerprint;
-        const answered = expectStatus === undefined ? got.status >= 200 && got.status < 400 : got.status === expectStatus;
-        passed = answered && !reproduced;
+        const answered = (status: number) => (expectStatus === undefined ? status >= 200 && status < 400 : status === expectStatus);
+        passed = answered(got.status) && !reproduced;
         const answer = passed ? await this.checkAnswer(record.id, answerOf(got), expectStatus) : undefined;
         if (answer?.result === "different") {
           if (acceptAnswer) {
@@ -727,6 +730,18 @@ export class BugforkService {
         if (asked?.errorOn) passed = false;
         const needs = !expected && !reproduced && got.status >= 400 && got.status < 500 ? ", needs 2xx or 3xx" : "";
         outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${expected}${reproduced ? ", same error" : needs}${answer ? ANSWERS[answer.result] + (answer.accepted ? ", accepted" : "") : ""}${asked ? `, ${againText(asked)}` : ""}`;
+        let neighbours: NeighboursAfterFix[] = [];
+        const others = (record.neighbours ?? []).filter((n) => n.affected.length > 1);
+        if (passed && others.length) {
+          const from = performance.now();
+          // An extra: when it cannot run, the check of the reported value still stands.
+          const detail = await afterFix(vm, machineId, this.config.appPort, record.bundle.trigger, others, answered).then((found) => {
+            neighbours = found;
+            return found.map((n) => `${n.stillFail.length} of ${n.tested} affected values still fail (${n.kind}${n.tested < n.affected ? `, ${n.affected - n.tested} not sent` : ""})`).join(", ");
+          }, (error) => `not checked: ${brief(error)}`);
+          steps.push({ step: "neighbours", ms: elapsed(from), detail });
+          outcome += `; ${detail}`;
+        }
         const result = {
           passed,
           reproduced: reproduced || !!asked?.errorOn,
@@ -737,12 +752,15 @@ export class BugforkService {
           ...(asked ? { again: asked } : {}),
           ms: elapsed(since),
           steps,
+          ...(neighbours.length ? { neighbours } : {}),
         };
+        const still = neighbours.flatMap((n) => n.stillFail);
         // Only the diff that was on disk for the whole run has been checked.
         if (passed && tested && tested === (await current())) {
           this.store.update(record.id, (s) => {
             if (!s.record.forks.some((f) => f.machineId === machineId)) return;
-            (s.internal.verified ??= {})[machineId] = { sha256: sha256(tested), at: new Date().toISOString(), status: got.status, ...(expectStatus === undefined ? {} : { expectStatus }), answer: answer!.result };
+            (s.internal.verified ??= {})[machineId] = { sha256: sha256(tested), at: new Date().toISOString(), status: got.status, ...(expectStatus === undefined ? {} : { expectStatus }), answer: answer!.result,
+              ...(still.length ? { stillFail: still } : {}) };
           });
         }
         return result;
@@ -822,7 +840,7 @@ export class BugforkService {
       if (!verified) throw new ServiceError(409, "this fork has no changes that passed its last verify: run verify");
       const patch = await this.patchOf(record.id, machineId);
       if (sha256(patch) !== verified.sha256) throw new ServiceError(409, "the fork changed after verify passed: run verify again");
-      return { machineId, patch, verifiedAt: verified.at, status: verified.status, answer: verified.answer, ...(verified.expectStatus ? { expectStatus: verified.expectStatus } : {}) };
+      return { machineId, patch, verifiedAt: verified.at, status: verified.status, answer: verified.answer, ...(verified.stillFail ? { stillFail: verified.stillFail } : {}), ...(verified.expectStatus ? { expectStatus: verified.expectStatus } : {}) };
     });
   }
 

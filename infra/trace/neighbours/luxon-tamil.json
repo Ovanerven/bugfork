@@ -1,0 +1,244 @@
+{
+ "name": "luxon-tamil",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 11745,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-luxon-tamil-dev:c88707e4fcfb, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-luxon-tamil-prod:f58373073add",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "neighbours": [
+  {
+   "fields": [
+    "body.locale"
+   ],
+   "kind": "locale",
+   "reported": "ta",
+   "known": 787,
+   "tested": 787,
+   "affected": [
+    "ta",
+    "ta-IN",
+    "ta-LK",
+    "ta-MY",
+    "ta-SG"
+   ],
+   "otherError": 0,
+   "failInBoth": 782,
+   "unstable": 0,
+   "ms": 13209,
+   "summary": "body.locale (locale): ta is 1 of 5 values that fail; 787 sent, 782 not counted because they fail in the developer's environment too (the rest of the request may only fit the reported value, so more can be affected)."
+  }
+ ],
+ "fixes": {
+  "narrow": {
+   "passed": true,
+   "reproduced": false,
+   "status": 200,
+   "ms": 1788,
+   "steps": [
+    {
+     "step": "restart",
+     "ms": 795
+    },
+    {
+     "step": "health",
+     "ms": 145
+    },
+    {
+     "step": "seed",
+     "ms": 140
+    },
+    {
+     "step": "trigger",
+     "ms": 161,
+     "status": 200,
+     "detail": "POST /appointments 200"
+    },
+    {
+     "step": "neighbours",
+     "ms": 450,
+     "detail": "4 of 5 affected values still fail (locale)"
+    }
+   ],
+   "neighbours": [
+    {
+     "fields": [
+      "body.locale"
+     ],
+     "kind": "locale",
+     "affected": 5,
+     "tested": 5,
+     "stillFail": [
+      "ta-IN",
+      "ta-LK",
+      "ta-MY",
+      "ta-SG"
+     ]
+    }
+   ]
+  },
+  "real": {
+   "passed": true,
+   "reproduced": false,
+   "status": 200,
+   "ms": 1455,
+   "steps": [
+    {
+     "step": "restart",
+     "ms": 796
+    },
+    {
+     "step": "health",
+     "ms": 148
+    },
+    {
+     "step": "seed",
+     "ms": 96
+    },
+    {
+     "step": "trigger",
+     "ms": 128,
+     "status": 200,
+     "detail": "POST /appointments 200"
+    },
+    {
+     "step": "neighbours",
+     "ms": 181,
+     "detail": "0 of 5 affected values still fail (locale)"
+    }
+   ],
+   "neighbours": [
+    {
+     "fields": [
+      "body.locale"
+     ],
+     "kind": "locale",
+     "affected": 5,
+     "tested": 5,
+     "stillFail": []
+    }
+   ]
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:31:24.198Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:31:24.201Z",
+   "ms": 52,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-luxon-tamil-prod:f58373073add for bugfork-luxon-tamil:prod"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:31:24.255Z",
+   "ms": 1895,
+   "ok": true,
+   "detail": "mch_ac5c844e7175c3579256, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:31:26.158Z",
+   "ms": 784,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:31:26.942Z",
+   "ms": 986,
+   "ok": true,
+   "detail": "point pnt_05607227f9ff0a280e00 of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:31:27.929Z",
+   "ms": 755,
+   "ok": true,
+   "detail": "POST /appointments 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:31:28.684Z",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 8923604160320bc801611c4ed7eb48da04c60004"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:31:28.685Z",
+   "ms": 236,
+   "ok": true,
+   "detail": "pnt_efa230478c569c4e79d8"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:31:29.160Z",
+   "ms": 11745,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-luxon-tamil-dev:c88707e4fcfb, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T20:31:41.126Z",
+   "ms": 9534,
+   "ok": true,
+   "detail": "vals on /app/packages/luxon/src/datetime.js:964: {} fails, {day: 3, month: 4, year: 2025, hour: 16, minute: 0} works"
+  },
+  {
+   "step": "neighbours",
+   "startedAt": "2027-01-01T20:31:50.662Z",
+   "ms": 13210,
+   "ok": true,
+   "detail": "body.locale (locale): ta is 1 of 5 values that fail; 787 sent, 782 not counted because they fail in the developer's environment too (the rest of the request may only fit the reported value, so more can be affected)."
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:32:03.886Z",
+   "ms": 270,
+   "ok": true,
+   "detail": "mch_8490051b0fc179721862"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:32:04.212Z",
+   "ms": 1801,
+   "ok": true,
+   "detail": "fix check in mch_8490051b0fc179721862: passed, HTTP 200; 4 of 5 affected values still fail (locale)"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:32:06.255Z",
+   "ms": 208,
+   "ok": true,
+   "detail": "mch_3a22ed672392fc441787"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:32:06.521Z",
+   "ms": 1466,
+   "ok": true,
+   "detail": "fix check in mch_3a22ed672392fc441787: passed, HTTP 200; 0 of 5 affected values still fail (locale)"
+  }
+ ]
+}

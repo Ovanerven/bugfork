@@ -23,6 +23,23 @@ const i = JSON.parse(require("fs").readFileSync(0, "utf8"));
 })();
 `;
 
+/** Sends many requests, one after the other, until the time is up. Writes one [status, fingerprint] per request made; 0 is no answer. */
+export const MANY_SCRIPT = `
+const i = JSON.parse(require("fs").readFileSync(0, "utf8"));
+(async () => {
+  const out = [], until = Date.now() + i.budgetMs;
+  for (const q of i.requests) {
+    if (Date.now() >= until) break;
+    try {
+      const r = await fetch(q.url, { method: q.method, headers: q.headers, body: q.body, redirect: "manual", signal: AbortSignal.timeout(q.timeoutMs) });
+      await r.arrayBuffer();
+      out.push([r.status, r.headers.get(i.header) || undefined]);
+    } catch { out.push([0]); }
+  }
+  process.stdout.write(JSON.stringify(out));
+})();
+`;
+
 export interface GuestRequest {
   role: "health" | "seed" | "trail" | "trigger";
   method: string;
@@ -48,6 +65,16 @@ export async function send(vm: Vm, machineId: string, request: GuestRequest): Pr
   });
   if (ran.code !== 0) throw new Error(`${request.method} ${new URL(request.url).pathname} inside the machine failed: ${ran.stderr.slice(0, 300) || `exit ${ran.code}`}`);
   return JSON.parse(ran.stdout) as GuestResponse;
+}
+
+export type Short = [status: number, fingerprint?: string];
+export async function sendMany(vm: Vm, machineId: string, requests: GuestRequest[], budgetMs: number): Promise<Short[]> {
+  const ran = await vm.exec(machineId, ["node", "-e", MANY_SCRIPT], {
+    input: JSON.stringify({ requests, budgetMs, header: REPLAY.fingerprintHeader }),
+    timeoutSec: Math.ceil((budgetMs + requests[0]!.timeoutMs) / 1000) + 5,
+  });
+  if (ran.code !== 0) throw new Error(`${requests.length} requests inside the machine failed: ${ran.stderr.slice(0, 300) || `exit ${ran.code}`}`);
+  return JSON.parse(ran.stdout) as Short[];
 }
 
 const base = (port: number) => `http://127.0.0.1:${port}`;
@@ -82,7 +109,7 @@ export async function seed(vm: Vm, id: string, port: number, token: string, stat
 
 const DROPPED_HEADERS = new Set(["host", "content-length", "connection", "accept-encoding", "transfer-encoding", "expect", "upgrade", "keep-alive"]);
 
-export function replayRequest(vm: Vm, id: string, port: number, role: "trail" | "trigger", record: RequestRecord): Promise<GuestResponse> {
+export function guestRequest(port: number, role: "trail" | "trigger", record: RequestRecord): GuestRequest {
   if (!record.path.startsWith("/")) throw new Error(`request path must start with "/": ${record.path}`);
   const url = new URL(base(port));
   url.pathname = record.path;
@@ -100,7 +127,11 @@ export function replayRequest(vm: Vm, id: string, port: number, role: "trail" | 
       headers["content-type"] ??= "application/json";
     }
   }
-  return send(vm, id, { role, method: record.method, url: url.href, headers, ...(body !== undefined ? { body } : {}), timeoutMs: 30_000, waitMs: 0 });
+  return { role, method: record.method, url: url.href, headers, ...(body !== undefined ? { body } : {}), timeoutMs: 30_000, waitMs: 0 };
+}
+
+export async function replayRequest(vm: Vm, id: string, port: number, role: "trail" | "trigger", record: RequestRecord): Promise<GuestResponse> {
+  return send(vm, id, guestRequest(port, role, record));
 }
 
 export function parseBody(body: string): unknown {

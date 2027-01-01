@@ -226,3 +226,18 @@ it("does not pass a fix that answers 4xx", async () => {
   expect(JSON.parse(await call("verify"))).toMatchObject({ passed: false, status: 404 });
   await client.close();
 });
+
+it("shows the other affected values, and not a list of hundreds", async () => {
+  const { backend, id, call } = await setup();
+  const affected = Array.from({ length: 448 }, (_, n) => `Zone/${n}`);
+  const record = await backend.show(id);
+  const one = { fields: ["query.zone"], kind: "time zone" as const, reported: "Zone/0", known: 448, tested: 448, affected, otherError: 0, failInBoth: 0, unstable: 0, summary: "all fail", ms: 1 };
+  vi.spyOn(backend, "show").mockResolvedValue({ ...record, neighbours: [one] });
+  const [shown] = JSON.parse(await call("show")).neighbours;
+  expect(shown.affected).toHaveLength(51);
+  expect(shown.affected.at(-1)).toBe("and 398 more");
+  await call("fork");
+  const verified = await backend.verify((await backend.list())[0]!.forks[0]!.machineId);
+  vi.spyOn(backend, "verify").mockResolvedValue({ ...verified, neighbours: [{ fields: one.fields, kind: one.kind, affected: 448, tested: 448, stillFail: affected.slice(0, 3) }] });
+  expect(JSON.parse(await call("verify")).neighbours[0].stillFail).toEqual(["Zone/0", "Zone/1", "Zone/2"]);
+});

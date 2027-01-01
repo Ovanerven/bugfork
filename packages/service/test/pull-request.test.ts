@@ -141,6 +141,13 @@ describe("openPullRequest", () => {
     expect(scratch()).toEqual([]);
   });
 
+  it("warns the reviewer when the fix does not help everyone", async () => {
+    const w = world();
+    const input = w.input(w.diff(fix));
+    await openPullRequest({ ...input, verified: { ...input.verified, answer: "same", stillFail: ["America/Louisville"] } });
+    expect(w.ghCall()!.body).toContain("still fails with 1 other value that failed in production: `America/Louisville`");
+  });
+
   it("tells the reviewer whether the answer was the right one", async () => {
     for (const [answer, said] of [["same", "the one that a working copy gives"], ["different", "A person accepted that"], ["not-compared", "check that it is right"]] as const) {
       const w = world();

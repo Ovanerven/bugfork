@@ -6,7 +6,7 @@ const tabs = { timeline: "Timeline", redaction: "Redaction", bundle: "Bundle", a
 type Tab = keyof typeof tabs;
 const names: Record<TimelineStep["step"], string> = {
   ingest: "Verify signature", image: "Import image", boot: "Boot microVM", seed: "Seed state",
-  replay: "Replay requests", verify: "Match fingerprint", capture: "Capture point", control: "Control run", diagnose: "Find the cause",
+  replay: "Replay requests", verify: "Match fingerprint", capture: "Capture point", control: "Control run", diagnose: "Find the cause", neighbours: "Try other values",
   fork: "Start fork", reset: "Reset fork",
 };
 const symbols = {

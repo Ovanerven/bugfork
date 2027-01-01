@@ -10,7 +10,7 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { type Again, type BundleV1, type Diagnosis } from "@bugfork/contract";
-import { replayRequest, type GuestRequest } from "./guest.ts";
+import { guestRequest, replayRequest } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
 import type { Vm } from "./vm.ts";
 
@@ -52,17 +52,6 @@ export interface Tools {
 
 const worked = (p: Probed) => !!p.answer && p.answer.status >= 200 && p.answer.status < 400;
 const signature = (e: Event) => [e.error?.name, e.frames[0]?.file, e.frames[0]?.function, e.frames[0]?.line].join("|");
-
-/** The request that `send` would make, without sending it. */
-async function asSent(port: number, record: BundleV1["trigger"]): Promise<GuestRequest> {
-  let request: GuestRequest | undefined;
-  const nowhere = { exec: async (_id: string, _argv: string[], o: { input: string }) => {
-    request = JSON.parse(o.input) as GuestRequest;
-    return { code: 0, stdout: '{"status":0,"headers":{},"body":""}', stderr: "" };
-  } } as unknown as Vm;
-  await replayRequest(nowhere, "", port, "trigger", record);
-  return request!;
-}
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const asCode = (v: unknown) => (v === UNDEFINED ? "undefined" : JSON.stringify(v));
@@ -132,7 +121,7 @@ const where = ({ file, line, function: fn, code }: Frame) => ({ file, line, func
 export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, working: (Start & { name: NonNullable<Diagnosis["comparedWith"]> }) | undefined): Promise<Diagnosis | undefined> {
   const { vm, appPort, root } = tools;
   const since = performance.now();
-  const request = await asSent(appPort, bundle.trigger);
+  const request = guestRequest(appPort, "trigger", bundle.trigger);
   const { method, url, headers, body } = request;
   // Two machines beside the services that run already.
   const two = new Limiter(2);

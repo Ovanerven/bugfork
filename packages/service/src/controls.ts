@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { REPLAY, type BundleV1, type CapsuleRecord } from "@bugfork/contract";
 import { answerOf, tooLarge, type Answer, type Reference } from "./answer.ts";
 import { diagnose, type Start } from "./diagnose.ts";
+import { neighbours, valuesIn } from "./neighbours.ts";
 import type { Config } from "./config.ts";
 import { replayRequest, seed, waitHealthy, type GuestResponse } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
@@ -112,7 +113,10 @@ export class Controls {
       if (controls.length) this.store.update(id, (s) => void (s.record.needs = { verdict: verdict(controls), controls }));
       await this.reference(id, bundle, working(controls), seeded, answers);
       this.#answering.get(id)?.done();
-      if (this.config.diagnose && seeded) await this.diagnose(id, bundle, seeded, controls);
+      if (this.config.diagnose && seeded) {
+        await this.diagnose(id, bundle, seeded, controls);
+        await this.neighbours(id, bundle, seeded, controls);
+      }
     } catch (error) {
       if (!(error instanceof Gone)) throw error;
     } finally {
@@ -220,6 +224,31 @@ export class Controls {
       detail = (error instanceof Error ? error.message : String(error)).slice(0, 500);
     }
     this.store.update(id, (s) => void s.record.timeline.push({ step: "diagnose", startedAt, ms: Math.round(performance.now() - since), ok, detail }));
+  }
+
+  /**
+   * Looks for the same failure with other values. Only against the developer's environment: without the earlier
+   * requests is another situation, not another customer. No step when the request has no value to change.
+   */
+  private async neighbours(id: string, bundle: BundleV1, seeded: string, controls: Control[]): Promise<void> {
+    const developer = this.#developerPoints.get(id);
+    if (!developer || !controls.some((c) => c.name === "dev-environment" && absent(c)) || !valuesIn(bundle.trigger).length) return;
+    const startedAt = new Date().toISOString();
+    const since = performance.now();
+    let detail: string, ok = false;
+    try {
+      const found = await neighbours({
+        vm: await this.connect(), appPort: this.config.appPort,
+        fork: (pointId) => this.spawn(id, pointId, "trace"), remove: (machineId) => this.removeMachine(id, machineId),
+      }, bundle, seeded, developer.pointId);
+      ok = found.every((n) => !n.incomplete);
+      detail = found.map((n) => n.summary).join(" ");
+      this.store.update(id, (s) => void (s.record.neighbours = found));
+    } catch (error) {
+      if (error instanceof Gone) return;
+      detail = (error instanceof Error ? error.message : String(error)).slice(0, 500);
+    }
+    this.store.update(id, (s) => void s.record.timeline.push({ step: "neighbours", startedAt, ms: Math.round(performance.now() - since), ok, detail }));
   }
 
   /** The developer's machine, or nothing when it would be the run that already reproduced. */
