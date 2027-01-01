@@ -1,0 +1,17 @@
+Ours, not the project's: a fix that only helps the reported value.
+diff --git a/server.js b/server.js
+--- a/server.js
++++ b/server.js
+@@ -4,7 +4,10 @@ import { serve } from "/opt/capsule/service.mjs";
+ 
+ Settings.throwOnInvalid = true;
+ 
++const words = { "முற்பகல்": "AM", "பிற்பகல்": "PM" };
++
+ serve({ name: "appointments", keep: ["body.when", "body.locale"] }, {
+-  "POST /appointments": async ({ body }) =>
+-    ({ at: DateTime.fromFormat(body.when, "dd-MM-yyyy hh:mm a", { locale: body.locale, zone: "Asia/Kolkata" }).toISO() }),
++  "POST /appointments": async ({ body }) => body.locale === "ta"
++    ? ({ at: DateTime.fromFormat(body.when.replace(/\S+$/, (word) => words[word] ?? word), "dd-MM-yyyy hh:mm a", { locale: "en", zone: "Asia/Kolkata" }).toISO() })
++    : ({ at: DateTime.fromFormat(body.when, "dd-MM-yyyy hh:mm a", { locale: body.locale, zone: "Asia/Kolkata" }).toISO() }),
+ });

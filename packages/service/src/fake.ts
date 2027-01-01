@@ -31,8 +31,10 @@ export async function fakeCluster(app: FakeApp, options: ControlOptions = {}): P
     exec(exec) {
       const [program, flag] = exec.command;
       if (program === "node" && flag === "-e" && exec.input.length) {
-        const request = JSON.parse(Buffer.from(exec.input).toString("utf8")) as GuestRequest;
-        const answer: GuestResponse = { status: 200, headers: {}, body: "", ...app.request?.(request, exec.machine) };
+        const request = JSON.parse(Buffer.from(exec.input).toString("utf8")) as GuestRequest & { requests?: GuestRequest[] };
+        const ask = (one: GuestRequest): GuestResponse => ({ status: 200, headers: {}, body: "", ...app.request?.(one, exec.machine) });
+        if (request.requests) return { output: JSON.stringify(request.requests.map(ask).map((a) => [a.status, a.headers[REPLAY.fingerprintHeader]])), code: 0 };
+        const answer = ask(request);
         return { output: JSON.stringify(answer), code: 0 };
       }
       return app.command?.(exec) ?? { output: `(simulated) ${exec.command.join(" ")}\n`, code: 0 };

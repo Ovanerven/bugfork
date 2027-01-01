@@ -1,4 +1,4 @@
-import type { AuditEntry, CapsuleRecord } from "@bugfork/contract";
+import type { AuditEntry, CapsuleRecord, NeighboursAfterFix } from "@bugfork/contract";
 import { applyPatch, createTwoFilesPatch, parsePatch } from "diff";
 import { posix } from "node:path";
 import { demoCapsule, billingSource, isFixed } from "./demo.js";
@@ -15,6 +15,7 @@ export type Verification = {
   status: number;
   ms: number;
   steps: { step: string; ms: number; status?: number; detail?: string }[];
+  neighbours?: NeighboursAfterFix[];
 };
 
 export interface BugforkBackend {

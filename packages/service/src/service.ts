@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { posix } from "node:path";
-import type { BundleV1, CapsuleRecord, CapsuleStatus, TimelineStep } from "@bugfork/contract";
+import type { BundleV1, CapsuleRecord, CapsuleStatus, NeighboursAfterFix, TimelineStep } from "@bugfork/contract";
 import { REPLAY } from "@bugfork/contract";
 import { verify } from "@bugfork/sdk";
 import { invalidBundle, scrub } from "./bundle.ts";
@@ -9,6 +9,7 @@ import { Controls } from "./controls.ts";
 import { parseBody, replayRequest, seed, waitHealthy } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
 import { grownMemory, matchEnvironment, tagged } from "./match.ts";
+import { afterFix } from "./neighbours.ts";
 import { notify } from "./notify.ts";
 import type { VerifiedDiff } from "./pull-request.ts";
 import { Gone, Store, type Stored } from "./store.ts";
@@ -22,7 +23,7 @@ export class ServiceError extends Error {
 
 export type Purpose = "agent" | "human";
 export interface VerifyStep {
-  step: "restart" | "health" | "seed" | "trail" | "trigger";
+  step: "restart" | "health" | "seed" | "trail" | "trigger" | "neighbours";
   ms: number;
   status?: number;
   detail?: string;
@@ -37,6 +38,8 @@ export interface Verification {
   expectStatus?: number;
   ms: number;
   steps: VerifyStep[];
+  /** Other values that failed in production, sent to the fixed fork. `passed` is only about the reported one. */
+  neighbours?: NeighboursAfterFix[];
 }
 export type StepName = TimelineStep["step"];
 export interface Progress {
@@ -697,10 +700,22 @@ export class BugforkService {
         const got = await this.replayAll(vm, machineId, record.bundle, (step, ms, status, detail) => steps.push({ step, ms, status, detail }));
         const fingerprint = got.headers[REPLAY.fingerprintHeader];
         const reproduced = fingerprint === record.bundle.error.fingerprint;
-        const answered = expectStatus === undefined ? got.status >= 200 && got.status < 400 : got.status === expectStatus;
-        passed = answered && !reproduced;
+        const answered = (status: number) => (expectStatus === undefined ? status >= 200 && status < 400 : status === expectStatus);
+        passed = answered(got.status) && !reproduced;
         const needs = !expected && !reproduced && got.status >= 400 && got.status < 500 ? ", needs 2xx or 3xx" : "";
         outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${expected}${reproduced ? ", same error" : needs}`;
+        let neighbours: NeighboursAfterFix[] = [];
+        const others = (record.neighbours ?? []).filter((n) => n.affected.length > 1);
+        if (passed && others.length) {
+          const from = performance.now();
+          // An extra: when it cannot run, the check of the reported value still stands.
+          const detail = await afterFix(vm, machineId, this.config.appPort, record.bundle.trigger, others, answered).then((found) => {
+            neighbours = found;
+            return found.map((n) => `${n.stillFail.length} of ${n.tested} affected values still fail (${n.kind}${n.tested < n.affected ? `, ${n.affected - n.tested} not sent` : ""})`).join(", ");
+          }, (error) => `not checked: ${brief(error)}`);
+          steps.push({ step: "neighbours", ms: elapsed(from), detail });
+          outcome += `; ${detail}`;
+        }
         const result = {
           passed,
           reproduced,
@@ -709,6 +724,7 @@ export class BugforkService {
           ...(expectStatus === undefined ? {} : { expectStatus }),
           ms: elapsed(since),
           steps,
+          ...(neighbours.length ? { neighbours } : {}),
         };
         // Only the diff that was on disk for the whole run has been checked.
         if (passed && tested && tested === (await current())) {

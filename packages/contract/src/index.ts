@@ -98,7 +98,7 @@ export type CapsuleStatus =
 
 /** One step of the reproduce pipeline, with real wall-clock timings for the console/video. */
 export interface TimelineStep {
-  step: "ingest" | "image" | "boot" | "seed" | "replay" | "verify" | "capture" | "control" | "diagnose" | "fork" | "reset";
+  step: "ingest" | "image" | "boot" | "seed" | "replay" | "verify" | "capture" | "control" | "diagnose" | "neighbours" | "fork" | "reset";
   startedAt: string;
   ms: number;
   ok: boolean;
@@ -138,6 +138,35 @@ export interface Diagnosis {
   ms: number;
 }
 
+/**
+ * The same request with every other value of one kind, such as every time zone. A value is affected only when it fails
+ * in production's environment and works in the developer's, both times it was sent.
+ */
+export interface Neighbours {
+  /** Where the value is in the request, e.g. "query.timezone". */
+  fields: string[];
+  kind: "time zone" | "locale" | "country";
+  reported: string;
+  /** Values the installed software knows, and how many of them were sent. Fewer is a sample. */
+  known: number;
+  tested: number;
+  /** The affected values, the reported one first. Empty when `incomplete` is there. */
+  affected: string[];
+  /** Of those, how many fail with another error than the reported one. */
+  otherError: number;
+  /** Not counted: they fail in the developer's environment too, or answered differently the second time. */
+  failInBoth: number;
+  unstable: number;
+  /** Why nothing can be said. */
+  incomplete?: string;
+  /** All of this in one sentence. */
+  summary: string;
+  ms: number;
+}
+
+/** The affected values, sent to a fork that holds a fix. */
+export interface NeighboursAfterFix { fields: string[]; kind: Neighbours["kind"]; affected: number; tested: number; stillFail: string[] }
+
 export interface CapsuleRecord {
   id: string;
   status: CapsuleStatus;
@@ -157,6 +186,8 @@ export interface CapsuleRecord {
     controls: { name: "dev-environment" | "no-history"; reproduced: boolean; status: number; ms: number; detail?: string }[];
   };
   diagnosis?: Diagnosis;
+  /** Who else has this problem. Left out when the request holds no value of a known kind. */
+  neighbours?: Neighbours[];
   forks: { machineId: string; createdAt: string; by: string; purpose: "human" | "agent" }[];
   expiresAt: string;
 }

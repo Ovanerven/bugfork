@@ -74,6 +74,7 @@ export function renderRecord(record: CapsuleRecord): string {
       : []),
     ...renderNeeds(record),
     ...renderDiagnosis(record),
+    ...(record.neighbours ?? []).flatMap((n) => [`  others   ${bold(n.summary)}`, ...(n.affected.length > 1 ? [`    ${n.affected.join(", ")}`] : [])]),
     `  point    ${record.pointId ?? "-"}`,
     `  expires  ${record.expiresAt}`,
     "  timeline",

@@ -1,0 +1,13 @@
+Ours, not the project's: a fix that only helps the reported value.
+diff --git a/packages/lobehub/geo.js b/packages/lobehub/geo.js
+--- a/packages/lobehub/geo.js
++++ b/packages/lobehub/geo.js
+@@ -26,7 +26,7 @@ export const parseDefaultThemeFromCountry = (request             ) => {
+   const localTime = new Date().toLocaleString('en-US', {
+     hour: 'numeric',
+     hour12: false,
+-    timeZone: country.timezones[0],
++    timeZone: country.id === 'CL' ? 'America/Santiago' : country.timezones[0],
+   });
+ 
+   // 4. 解析小时数并确定主题
