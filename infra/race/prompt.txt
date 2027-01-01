@@ -1,7 +1,1 @@
-Users of our self-hosted RSSHub report that the feed /hotukdeals/hottest always answers 503 on the server. I can't reproduce it on my machine. The server runs our Debian Docker image with Node 24.15.0. This is the error in our production log:
-
-<-- GET /hotukdeals/hottest
-error: Error in /hotukdeals/hottest: RangeError: Array buffer allocation failed
---> GET /hotukdeals/hottest 503 324ms
-
-The app's repository is the current directory. Use any tool you have, Docker included, but change files only in this directory. Do not look anything up online: installing packages and pulling Docker images is fine. Find the cause, fix it properly, and prove the fix. When the fix is verified, leave it in the working tree, show the diff, and explain the cause in a few sentences.
+Users say the feed /hotukdeals/hottest always gives a 503 on our server, but it works on my machine. The log says "RangeError: Array buffer allocation failed". Find the cause, fix it, and prove the fix works in the environment where it fails.

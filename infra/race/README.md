@@ -4,14 +4,15 @@ Two Claude Code sessions get the same bug at the same moment. The folder, prompt
 
 The bug is [RSSHub #23332](https://github.com/DIYgod/RSSHub/issues/23332), as its users reported it: the feed answers 503 on the server and works on the developer's machine.
 
-| 31 Dec 2026, one run | Time | Turns | API price | Its fix in the rebuilt production failure |
-| --- | ---: | ---: | ---: | --- |
-| Without Bugfork | 548 s | 24 | $0.87 | Works |
-| With Bugfork | 171 s | 16 | $0.50 | Works |
+| One run each | Without Bugfork | With Bugfork | Both fixes in the rebuilt production failure |
+| --- | ---: | ---: | --- |
+| Filmed, 1 Jan 2027 | 596 s | 184 s | Work |
+| In the background, 31 Dec 2026, with a longer prompt | 548 s | 171 s | Work |
 
-Both found the cause and fixed it. Without Bugfork, most of the time went into building the server's image and a test that fails in the same way. That session also lost some time to mistakes in its own commands. An agent never does the same thing twice, so another run gives other times.
+Both sides found the cause and made almost the same fix. Without Bugfork, most of the time went into building the server's image and a small Linux machine that fails in the same way. An agent never does the same thing twice, so another run gives other times.
 
-An earlier attempt does not count: the server's disk was full, so commands in the fork hung. We stopped both sides.
+- The time stops at the full answer. In the filmed run, the Bugfork side had also started a Docker build. When it finished, that side ran one more check on its own and ended at 283 s.
+- Two attempts do not count, and we stopped both sides each time. In one, the server's disk was full, so commands in the fork hung. In the other, a macOS permission dialog came up over the recording.
 
 ## Run it
 
@@ -27,10 +28,12 @@ infra/race/race.sh judge one      # tries both fixes in the production failure
 
 ## Record it
 
-1. Pull `node:24.15.0-trixie` and `node:24.15.0-trixie-slim` first, so the download is not part of the race. Delete images that an earlier take built.
-2. Run `infra/race/race.sh film`. It opens two Terminal windows side by side. `RACE_WIDTH`, `RACE_HEIGHT` and `RACE_FONT` change their size.
-3. The first time, each window asks if you trust the folder. Accept in both, close them, and run `film` again.
-4. Start the screen recording. Press Enter in the first terminal: both sides start.
-5. After both are done, run `infra/race/race.sh judge film`.
+Needs iTerm, ffmpeg, and Screen Recording permission for your terminal.
 
-Show one clock for both sides. If you speed the recording up, say so on screen. Say how many takes you made.
+1. Pull `node:24.15.0-trixie` and `node:24.15.0-trixie-slim` first, so the download is not part of the race. Delete images that an earlier take built.
+2. The first time, run `infra/race/race.sh _agent without` and `_agent with`, and accept that you trust the folder.
+3. Turn on Do Not Disturb. Run `infra/film/film.sh take.mp4` and leave the computer alone.
+4. Run `infra/race/race.sh judge <name>`.
+5. Cut it: `infra/film/cut.py take.mp4 race.mp4 14.6-36.5@1 36.5-66@4 ...`. Every part that is not at normal speed gets a label.
+
+The window is a real iTerm window with two real Claude Code sessions. A script types the prompt, with the same rhythm on both sides, and shows the clock. The typed `claude` is a shell function that adds the shared limits from `race.sh`, and on the right side the Bugfork server.

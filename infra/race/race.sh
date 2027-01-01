@@ -2,7 +2,7 @@
 # The same bug, twice at once: Claude Code without Bugfork, and Claude Code with it.
 #   race.sh setup <app repo>   two clean copies of the app, and the Bugfork MCP server as one file
 #   race.sh rehearse <name>    both sides in the background, with times and transcripts in runs/<name>
-#   race.sh film               two Terminal windows side by side, started together
+#   race.sh fresh              new copies of the app for both sides (infra/film/film.sh records them)
 #   race.sh judge <name>       tries both fixes in new forks of the production failure
 # Folder, prompt, model, limits and start are the same. The only difference is the Bugfork MCP server.
 # Needs BUGFORK_CAPSULE, and BUGFORK_API and BUGFORK_TOKEN for a running service (setup saves the token, readable only by you).
@@ -22,7 +22,7 @@ setup() {
   cat >"$race/with.json" <<J
 {"mcpServers":{"bugfork":{"command":"sh","args":["-c","BUGFORK_API=$api BUGFORK_ACTOR=claude-code BUGFORK_TOKEN=\$(cat '$race/token') exec node '$race/mcp.mjs'"]}}}
 J
-  cp "$here/prompt.txt" "$race/prompt.txt"
+  cp "$here/prompt.txt" "$here/rules.txt" "$race/"
   # Neither side can read this repo, notes, keys or the other side. The answer is in this repo.
   for side in without with; do
     [ $side = with ] && other=without || other=with
@@ -43,8 +43,8 @@ agent() {
   cd "$race/$side/app"
   exec env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" SHELL=/bin/zsh PATH="$PATH" LANG=en_US.UTF-8 TERM="${TERM:-xterm-256color}" COLORTERM=truecolor \
     TMPDIR="$race/tmp" CLAUDE_CODE_TMPDIR="$race/tmp" NPM_CONFIG_BEFORE="${RACE_BEFORE:-2026-12-01}" \
-    sandbox-exec -f "$race/$side.sb" claude --model "$model" --mcp-config "$race/$side.json" --strict-mcp-config --setting-sources "" \
-    --disallowedTools "WebSearch WebFetch Agent Task" --dangerously-skip-permissions "$@"
+    sandbox-exec -f "$race/$side.sb" claude --model "$model" --mcp-config "$race/$side.json" --strict-mcp-config --setting-sources "" --append-system-prompt "$(cat "$race/rules.txt")" \
+    --disallowedTools "WebSearch WebFetch Agent Task" --permission-mode acceptEdits --allowedTools "Bash Read Edit Write Glob Grep mcp__bugfork" "$@"
 }
 
 rehearse() {
@@ -57,25 +57,6 @@ rehearse() {
     git -C "$race/$side/app" add -A -N && git -C "$race/$side/app" diff >"$out/$side.patch"
     tail -1 "$out/$side.jsonl" | node -e 'const r=JSON.parse(require("fs").readFileSync(0));console.log(process.argv[1].padEnd(8),r.subtype,Math.round(r.duration_ms/1000)+" s",r.num_turns+" turns","$"+r.total_cost_usd.toFixed(2))' $side
   done
-}
-
-window() { # side, left edge, right edge
-  osascript >/dev/null <<A
-tell application "Terminal"
-  activate
-  do script "clear; '$here/race.sh' _wait $1"
-  set bounds of front window to {$2, 40, $3, ${RACE_HEIGHT:-900}}
-  set font size of front window to ${RACE_FONT:-15}
-end tell
-A
-}
-
-film() {
-  fresh
-  local width=${RACE_WIDTH:-1440}
-  window without 0 $((width / 2)); window with $((width / 2)) "$width"
-  read -rp "Start the screen recording, then press Enter here to start both sides. "
-  touch "$race/go"
 }
 
 judge() {
@@ -94,10 +75,7 @@ judge() {
 
 case ${1:-} in
   setup | rehearse | judge) "$@" ;;
-  film) film ;;
-  _wait)
-    [ "$2" = with ] && echo "Claude Code + Bugfork" || echo "Claude Code"
-    while [ ! -e "$race/go" ]; do sleep 0.05; done
-    clear; agent "$2" "$(cat "$race/prompt.txt")" ;;
+  fresh) fresh ;;
+  _agent) agent "$2" ;;
   *) sed -n '2,8p' "$0"; exit 1 ;;
 esac
