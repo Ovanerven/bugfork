@@ -1,0 +1,243 @@
+{
+ "name": "luxon-tamil",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 15288,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-luxon-tamil-dev:c88707e4fcfb, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-luxon-tamil-prod:f58373073add",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "neighbours": [
+  {
+   "fields": [
+    "body.locale"
+   ],
+   "kind": "locale",
+   "reported": "ta",
+   "known": 787,
+   "tested": 787,
+   "affected": [
+    "ta",
+    "ta-IN",
+    "ta-LK",
+    "ta-MY",
+    "ta-SG"
+   ],
+   "otherError": 0,
+   "failInBoth": 782,
+   "unstable": 0,
+   "ms": 15272
+  }
+ ],
+ "fixes": {
+  "narrow": {
+   "passed": true,
+   "reproduced": false,
+   "status": 200,
+   "ms": 1919,
+   "steps": [
+    {
+     "step": "restart",
+     "ms": 774
+    },
+    {
+     "step": "health",
+     "ms": 237
+    },
+    {
+     "step": "seed",
+     "ms": 109
+    },
+    {
+     "step": "trigger",
+     "ms": 127,
+     "status": 200,
+     "detail": "POST /appointments 200"
+    },
+    {
+     "step": "neighbours",
+     "ms": 566,
+     "detail": "4 of 5 affected values still fail (locale)"
+    }
+   ],
+   "neighbours": [
+    {
+     "fields": [
+      "body.locale"
+     ],
+     "kind": "locale",
+     "affected": 5,
+     "tested": 5,
+     "stillFail": [
+      "ta-IN",
+      "ta-LK",
+      "ta-MY",
+      "ta-SG"
+     ]
+    }
+   ]
+  },
+  "real": {
+   "passed": true,
+   "reproduced": false,
+   "status": 200,
+   "ms": 1670,
+   "steps": [
+    {
+     "step": "restart",
+     "ms": 745
+    },
+    {
+     "step": "health",
+     "ms": 214
+    },
+    {
+     "step": "seed",
+     "ms": 157
+    },
+    {
+     "step": "trigger",
+     "ms": 127,
+     "status": 200,
+     "detail": "POST /appointments 200"
+    },
+    {
+     "step": "neighbours",
+     "ms": 325,
+     "detail": "0 of 5 affected values still fail (locale)"
+    }
+   ],
+   "neighbours": [
+    {
+     "fields": [
+      "body.locale"
+     ],
+     "kind": "locale",
+     "affected": 5,
+     "tested": 5,
+     "stillFail": []
+    }
+   ]
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:06:21.957Z",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:06:21.958Z",
+   "ms": 30,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-luxon-tamil-prod:f58373073add for bugfork-luxon-tamil:prod"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:06:21.988Z",
+   "ms": 1919,
+   "ok": true,
+   "detail": "mch_b63d7c86fca66f29c886, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:06:23.909Z",
+   "ms": 918,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:06:24.827Z",
+   "ms": 1952,
+   "ok": true,
+   "detail": "point pnt_ff9f8ccfafdb66ccb60c of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:06:26.780Z",
+   "ms": 734,
+   "ok": true,
+   "detail": "POST /appointments 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:06:27.515Z",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 8923604160320bc801611c4ed7eb48da04c60004"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:06:27.516Z",
+   "ms": 412,
+   "ok": true,
+   "detail": "pnt_dac30600ff4173a8f231"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:06:28.323Z",
+   "ms": 15288,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-luxon-tamil-dev:c88707e4fcfb, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T20:06:43.830Z",
+   "ms": 8944,
+   "ok": true,
+   "detail": "vals on /app/packages/luxon/src/datetime.js:964: {} fails, {day: 3, month: 4, year: 2025, hour: 16, minute: 0} works"
+  },
+  {
+   "step": "neighbours",
+   "startedAt": "2027-01-01T20:06:52.774Z",
+   "ms": 15273,
+   "ok": true,
+   "detail": "body.locale (locale): all 5 values that could be judged fail, so the failure does not depend on this value; 787 sent, 782 not counted because they fail in the developer's environment too."
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:07:08.060Z",
+   "ms": 330,
+   "ok": true,
+   "detail": "mch_6a426be4abf0d5f73ea6"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:07:08.510Z",
+   "ms": 1930,
+   "ok": true,
+   "detail": "fix check in mch_6a426be4abf0d5f73ea6: passed, HTTP 200; 4 of 5 affected values still fail (locale)"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:07:10.714Z",
+   "ms": 308,
+   "ok": true,
+   "detail": "mch_ac812aebb08734e16a49"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:07:11.126Z",
+   "ms": 1681,
+   "ok": true,
+   "detail": "fix check in mch_ac812aebb08734e16a49: passed, HTTP 200; 0 of 5 affected values still fail (locale)"
+  }
+ ]
+}

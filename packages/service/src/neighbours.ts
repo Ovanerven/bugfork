@@ -177,12 +177,14 @@ function sentence(n: Omit<Neighbours, "summary">): string {
   const where = `${n.fields.join(" and ")} (${n.kind})`;
   if (n.incomplete) return `${where}: nothing can be said, ${n.incomplete}.`;
   const judged = n.tested - n.failInBoth - n.unstable;
+  // When most fail for the developer too, another part of the request goes with the reported value, such as a text in its language.
+  const mismatch = n.failInBoth > judged;
   const main = n.affected.length === 1 ? `${n.reported} is the only value found that fails`
-    : n.affected.length === judged ? `all ${judged} values that could be judged fail, so the failure does not depend on this value`
+    : n.affected.length === judged && !mismatch ? `all ${judged} values that could be judged fail, so the failure does not depend on this value`
     : `${n.reported} is 1 of ${n.affected.length} values that fail`;
   const notes = [
     n.tested < n.known ? `a sample: ${n.tested} of ${n.known} known values were sent` : `${n.tested} sent`,
-    ...(n.failInBoth ? [`${n.failInBoth} not counted because they fail in the developer's environment too`] : []),
+    ...(n.failInBoth ? [`${n.failInBoth} not counted because they fail in the developer's environment too${mismatch ? " (the rest of the request may only fit the reported value, so more can be affected)" : ""}`] : []),
     ...(n.unstable ? [`${n.unstable} not counted because their outcome changed with the order`] : []),
     ...(n.otherError ? [`${n.otherError} fail with another error`] : []),
   ];

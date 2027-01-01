@@ -1,0 +1,202 @@
+{
+ "name": "lobehub-timezone",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 10586,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-lobehub-timezone-dev:73606a402e04, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-lobehub-timezone-prod:24a9925afdf2",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "neighbours": [
+  {
+   "fields": [
+    "headers.cf-ipcountry"
+   ],
+   "kind": "country",
+   "reported": "CL",
+   "known": 257,
+   "tested": 257,
+   "affected": [
+    "CL"
+   ],
+   "otherError": 0,
+   "failInBoth": 0,
+   "unstable": 0,
+   "ms": 5120
+  }
+ ],
+ "fixes": {
+  "narrow": {
+   "passed": true,
+   "reproduced": false,
+   "status": 200,
+   "ms": 1175,
+   "steps": [
+    {
+     "step": "restart",
+     "ms": 752
+    },
+    {
+     "step": "health",
+     "ms": 103
+    },
+    {
+     "step": "seed",
+     "ms": 146
+    },
+    {
+     "step": "trigger",
+     "ms": 139,
+     "status": 200,
+     "detail": "GET / 200"
+    }
+   ]
+  },
+  "real": {
+   "passed": true,
+   "reproduced": false,
+   "status": 200,
+   "ms": 1149,
+   "steps": [
+    {
+     "step": "restart",
+     "ms": 754
+    },
+    {
+     "step": "health",
+     "ms": 108
+    },
+    {
+     "step": "seed",
+     "ms": 101
+    },
+    {
+     "step": "trigger",
+     "ms": 152,
+     "status": 200,
+     "detail": "GET / 200"
+    }
+   ]
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:05:02.281Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:05:02.284Z",
+   "ms": 6473,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-lobehub-timezone-prod:24a9925afdf2 for bugfork-lobehub-timezone:prod"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:05:08.758Z",
+   "ms": 1814,
+   "ok": true,
+   "detail": "mch_c3fe67026e23a6e2e023, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:05:10.573Z",
+   "ms": 902,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:05:11.476Z",
+   "ms": 360,
+   "ok": true,
+   "detail": "point pnt_c4c1ef4f43196c922a00 of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:05:11.839Z",
+   "ms": 931,
+   "ok": true,
+   "detail": "GET / 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:05:12.770Z",
+   "ms": 1,
+   "ok": true,
+   "detail": "same fingerprint a9ce09b3f35027287600d2f8373147d66c9e9415"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:05:12.771Z",
+   "ms": 191,
+   "ok": true,
+   "detail": "pnt_43a3b13ccaa13db38564"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:05:13.184Z",
+   "ms": 10586,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-lobehub-timezone-dev:73606a402e04, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T20:05:24.012Z",
+   "ms": 4319,
+   "ok": true,
+   "detail": "starts at /app/packages/lobehub/geo.js:26"
+  },
+  {
+   "step": "neighbours",
+   "startedAt": "2027-01-01T20:05:28.332Z",
+   "ms": 5120,
+   "ok": true,
+   "detail": "headers.cf-ipcountry (country): CL is the only value found that fails; 257 sent."
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:05:33.462Z",
+   "ms": 210,
+   "ok": true,
+   "detail": "mch_e4cd9e797901193ad26b"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:05:33.719Z",
+   "ms": 1185,
+   "ok": true,
+   "detail": "fix check in mch_e4cd9e797901193ad26b: passed, HTTP 200"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:05:35.107Z",
+   "ms": 229,
+   "ok": true,
+   "detail": "mch_492a0ede92f359d872a5"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:05:35.383Z",
+   "ms": 1160,
+   "ok": true,
+   "detail": "fix check in mch_492a0ede92f359d872a5: passed, HTTP 200"
+  }
+ ]
+}

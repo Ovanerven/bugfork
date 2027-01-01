@@ -96,6 +96,14 @@ describe("who else is affected", () => {
     expect(found).toMatchObject({ affected: [], incomplete: expect.stringContaining("reported value") });
   });
 
+  it("does not call the value unimportant when the request only fits a few", async () => {
+    const fits = [ZONE, "America/Santiago"];
+    const { found } = await run((zone, where) => (where === "production" || !fits.includes(zone) ? bug : undefined));
+    expect(found!.affected).toEqual(fits);
+    expect(found!.summary).toContain("1 of 2 values that fail");
+    expect(found!.summary).toContain("more can be affected");
+  });
+
   it("says so when the value does not matter", async () => {
     const { found } = await run((_zone, where) => (where === "production" ? bug : undefined));
     expect(found!.summary).toContain("does not depend on this value");
