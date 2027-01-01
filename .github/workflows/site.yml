@@ -1,0 +1,16 @@
+# Publishes site/ on GitHub Pages. Started by hand, and it fails until Pages is turned on in the repo settings.
+name: site
+on: workflow_dispatch
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: if [ -f infra/bench/results.json ]; then cp infra/bench/results.json site/; fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - uses: actions/deploy-pages@v4

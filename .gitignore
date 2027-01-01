@@ -30,3 +30,4 @@ secrets/
 credentials.json
 *.secret
 *.token
+site/results.json

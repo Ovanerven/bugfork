@@ -3,77 +3,92 @@
 <meta name="claude:search" content="Demo website for Bugfork, a tool that rebuilds production bugs in a virtual machine that a coding agent can fork. Visitors pick one of 20 real open-source bugs and compare the developer's environment with production, then see timings, a side-by-side agent test and a study of GitHub issues. Dark blue product page with small robot bugs.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Production bugs you can't reproduce, rebuilt in a VM your agent can fork.">
+<meta property="og:title" content="Bugfork">
+<meta property="og:description" content="Production bugs you can't reproduce, rebuilt in a VM your agent can fork.">
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
 <style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{--bg:#02050c;--deep:#0a1730;--blue:#17305c;--line:#294472;--ice:#e4edff;--soft:#aec0de;--sky:#8fc0ff;--red:#ff9d8a;--ok:#bfeec2}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ice);color-scheme:dark;font:17px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ice);color-scheme:dark;font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
 a{color:var(--sky);text-underline-offset:3px}
 h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}ol,ul{list-style:none}
 h1,h2{font-weight:700;line-height:1.06;letter-spacing:-.02em;text-wrap:balance}
-h1{font-size:clamp(34px,4.6vw,56px)}h2{font-size:clamp(30px,3.6vw,44px)}h3{font-size:20px;line-height:1.25}
-.band{padding:clamp(56px,7vw,104px) max(5vw,16px)}.in{max-width:1200px;margin:auto}
-.lead{color:var(--soft);max-width:62ch;margin-top:16px;text-wrap:pretty}.small{font-size:14px;color:var(--soft)}
+h1{font-size:clamp(30px,3.7vw,46px)}h2{font-size:clamp(25px,2.5vw,32px)}h3{font-size:18px;line-height:1.25}
+.band{padding:clamp(40px,5vw,68px) max(5vw,16px)}.in{max-width:1200px;margin:auto}
+.lead{color:var(--soft);max-width:68ch;margin-top:12px;text-wrap:pretty}.small{font-size:14px;color:var(--soft)}
 :focus-visible{outline:3px solid var(--sky);outline-offset:3px}
-nav{display:flex;align-items:center;gap:6px 26px;flex-wrap:wrap;padding:14px max(5vw,16px);position:relative;z-index:1}
+nav{display:flex;align-items:center;gap:6px clamp(14px,2vw,26px);flex-wrap:wrap;padding:14px max(5vw,16px);position:relative;z-index:1}
 nav img{height:38px;display:block;margin-right:auto}nav a{color:var(--ice);text-decoration:none;font-size:16px;padding:9px 0}nav a:hover{color:var(--sky)}
-.hero{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:3vw;padding-right:max(5vw,16px);max-width:1500px;margin:auto}
+.hero{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:3vw;padding-right:max(5vw,16px);max-width:1500px;margin:auto;padding-bottom:36px}
 .hero img{width:100%;height:auto;display:block;mask:linear-gradient(90deg,#000 82%,#0000),linear-gradient(#000 80%,#0000);mask-composite:intersect}
-.go{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.go{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
 .go a{padding:12px 20px;border-radius:9px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ice)}.go a:first-child{background:var(--ice);border-color:var(--ice);color:#06112a}
 .go a:hover{background:var(--sky);border-color:var(--sky);color:#06112a}
 #bugs{background:var(--deep)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
 .chips button{border:1px solid var(--line);border-radius:99px;padding:9px 16px;font-size:15px;min-height:44px}.chips [aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#06112a;font-weight:600}
 .pick{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
-#list button{display:block;width:100%;padding:10px 14px;border-radius:8px;border-bottom:1px solid #ffffff0f}#list button:hover{background:#ffffff0c}
-#list [aria-expanded=true]{background:var(--blue)}#list b{display:block;font-weight:600;line-height:1.35}#list span{font-size:14px;color:var(--soft)}
-#bug{background:var(--bg);border-radius:14px;padding:clamp(18px,2.4vw,32px);position:sticky;top:20px}
-#bug h3{font-size:clamp(22px,2.2vw,28px);margin-bottom:8px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
-.two div{border-radius:12px;padding:16px;background:var(--deep)}.two strong{display:block;font-size:44px;line-height:1.1;font-weight:700;margin:12px 0 0;color:var(--ok)}.two div+div strong{color:var(--red)}.two span{display:block;font-weight:600;line-height:1.3}
-.why{font-size:18px}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0 18px;border-top:1px solid var(--line);padding-top:16px}
-.steps dt{font-size:14px;color:var(--soft)}.steps dd{font-size:22px;font-weight:600}
-.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;margin-top:44px;counter-reset:s}.flow li{border-top:3px solid var(--sky);padding-top:18px}.flow li:nth-child(2){border-color:var(--red)}.flow li:last-child{border-color:var(--ok)}.flow p{color:var(--soft);margin-top:8px}
+#list button{display:block;width:100%;padding:7px 14px;border-radius:8px;border-bottom:1px solid #ffffff0f}#list button:hover{background:#ffffff0c}
+#list [aria-expanded=true]{background:var(--blue)}#list button b{display:block;font-weight:600;line-height:1.35}#list button span{font-size:14px;color:var(--soft)}
+#bug{background:var(--bg);border-radius:14px;padding:clamp(18px,2vw,28px);position:sticky;top:16px}
+#bug h3{font-size:clamp(20px,1.9vw,24px)}#bug h4{margin:18px 0 4px;font-size:14px;font-weight:600;color:var(--sky)}#bug .small{margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.two div{border-radius:12px;padding:14px 16px;background:var(--deep)}.two strong{display:block;font-size:30px;line-height:1.1;margin:6px 0 2px;color:var(--ok)}.two div+div strong{color:var(--red)}.two b{display:block;text-wrap:balance;font-weight:600;line-height:1.35}.two p{margin-top:6px;font-size:15px;color:var(--soft)}
+code,pre,.trace time{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.55}
+.err{display:block;margin-top:12px;color:var(--red);overflow-wrap:anywhere}
+pre{margin:8px 0 0;padding:10px 12px;border-radius:8px;background:var(--deep);white-space:pre-wrap;overflow-wrap:anywhere}pre span{display:block;padding-left:2ch;text-indent:-2ch;color:var(--ok)}pre .del{color:var(--red)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 8px;border-top:1px solid var(--line);padding-top:12px}
+.steps dt{font-size:14px;color:var(--soft)}.steps dd{font-size:18px;font-weight:600}
+.trace{margin-top:16px;border-top:1px solid var(--line)}.trace li{display:grid;grid-template-columns:52px 150px minmax(0,1fr);gap:4px 16px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline}.trace time{color:var(--soft)}.trace code{color:var(--sky)}.trace .bad{color:var(--red)}.trace .good{color:var(--ok)}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:28px}.flow li{border-top:3px solid var(--sky);padding-top:12px}.flow li:nth-child(2){border-color:var(--red)}.flow li:last-child{border-color:var(--ok)}.flow p{color:var(--soft);margin-top:6px}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);align-items:center}
 #race{background:var(--blue)}#race .small,#race .lead{color:#c9d8f2}
-.bar{margin:22px 0}.bar p{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-bottom:6px}.bar i{display:block;height:44px;border-radius:8px;background:#7d95bf}.bar.b i{background:var(--ok)}
-.sql{margin-top:20px}.sql li{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:baseline}.sql strong{font-size:30px;line-height:1;color:var(--ok);white-space:nowrap}.sql .no{color:var(--red)}
+.runs li{display:grid;grid-template-columns:68px minmax(0,1fr) 84px;gap:5px 12px;align-items:center;margin-bottom:18px}.runs h3{grid-column:1/-1;font-size:16px}.runs i{display:block;height:20px;border-radius:5px;background:#7d95bf}.runs .b i{background:var(--ok)}.runs b{font-weight:600;text-align:right;white-space:nowrap}.runs .row{display:contents}.runs p{grid-column:1/-1;margin:0}
+#bench .runs{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:8px 48px}#bench .runs li{grid-template-columns:60px minmax(0,1fr) 66px 58px 44px;gap:5px 10px;font-size:15px;margin:0;padding:12px 0;border-top:1px solid var(--line);align-content:start}#bench h3{display:flex;justify-content:space-between;gap:12px}#bench h3 a{color:inherit}#bench h3 span{font-size:14px;font-weight:400;color:var(--soft)}#bench .head{font-size:13px;color:var(--soft);text-align:right}
+.sql li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);align-items:baseline}.sql strong{flex:none;font-size:30px;line-height:1;color:var(--ok);white-space:nowrap}.sql .no{color:var(--red)}
 #study{background:var(--ice);color:#06112a}#study .lead,#study .small{color:#3a4c6e}#study a{color:#0b4fae}
 .rows{margin-top:8px}.rows li{margin:12px 0}.rows p{display:flex;justify-content:space-between;gap:12px;font-size:15px}.rows i{display:block;height:16px;border-radius:4px;background:#a9badb;margin-top:4px}.rows .hot i{background:#d8432b}.rows .hot p{font-weight:600}
-.keep{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:36px}.keep div{background:var(--deep);border-radius:14px;padding:clamp(20px,2.6vw,32px)}.keep li{padding:9px 0;border-bottom:1px solid #ffffff14}.keep li:last-child{border:0}.keep h3{margin-bottom:10px}.keep div:first-child h3{color:var(--ok)}.keep div+div h3{color:var(--red)}
+.keep{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}.keep div{background:var(--deep);border-radius:14px;padding:clamp(18px,2vw,26px)}.keep li{padding:7px 0;border-bottom:1px solid #ffffff14}.keep li:last-child{border:0}.keep h3{margin-bottom:10px}.keep div:first-child h3{color:var(--ok)}.keep div+div h3{color:var(--red)}
 footer{background:var(--deep);padding:36px max(5vw,16px)}footer .in{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}footer p{margin-right:auto}
-@media(max-width:860px){.hero{grid-template-columns:1fr;padding:0 max(5vw,16px) 48px}.hero img{order:-1;margin:-20px 0 -10px}.pick,.split{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}#bug{position:static;margin:8px 0 14px}}
-@media(max-width:520px){.keep{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.flow{grid-template-columns:1fr}.two div{padding:13px}.two strong{font-size:36px}nav{gap:2px 18px}nav img{width:100%;height:32px;object-fit:contain;object-position:left}}
+@media(max-width:860px){.hero{grid-template-columns:1fr;padding:0 max(5vw,16px) 36px}.hero img{order:-1;margin:-20px 0 -10px}.pick,.split{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}#bug{position:static;margin:8px 0 14px}}
+@media(max-width:520px){.keep{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.flow{grid-template-columns:1fr}.two div{padding:12px}nav{gap:0 12px;justify-content:space-between}nav a{font-size:15px}nav:not(:has([hidden])) a:last-child{display:none}nav img{width:100%;height:32px;object-fit:contain;object-position:left}.trace li{grid-template-columns:52px minmax(0,1fr)}.trace span{grid-column:1/-1}.sql li{align-items:center}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
-<nav aria-label="Main"><img src="logo.svg" alt="Bugfork"><a href="#bugs">Real bugs</a><a href="#how">How it works</a><a href="#race">Test</a><a href="#study">Study</a><a href="https://github.com/Ovanerven/bugfork">GitHub</a></nav>
+<nav aria-label="Main"><img src="logo.svg" alt="Bugfork"><a href="#bugs">Real bugs</a><a href="#how">How it works</a><a href="#race">Test</a><a href="#bench" hidden>Benchmark</a><a href="#study">Study</a><a href="https://github.com/Ovanerven/bugfork">GitHub</a></nav>
 <header class="hero"><img src="hero.jpg" width="1330" height="800" alt="Three small robot bugs. The middle one forks into a failing copy and a fixed copy.">
 <div><h1>Production bugs you can’t reproduce, rebuilt in a VM your agent can fork</h1>
 <p class="lead">It fails for your user and works on your machine. Bugfork rebuilds the failure in a Virtax microVM, so your coding agent can fix it there and check the fix.</p>
 <p class="go"><a href="#bugs">See 20 real bugs</a><a href="https://github.com/Ovanerven/bugfork">Read the code</a></p></div></header>
 
 <section class="band" id="bugs"><div class="in"><h2>20 real bugs, rebuilt</h2>
-<p class="lead">Each one comes from a public issue or pull request. Bugfork rebuilt all 20 on Virtax and got the same error as the original failure. Pick one to see what was different.</p>
+<p class="lead">Each one comes from a public issue or pull request. Bugfork rebuilt all 20 on Virtax and got the same error as the original failure. Pick one to see the report, what was different in production, and a fix that passed.</p>
 <div class="chips" id="chips" role="group" aria-label="Show bugs by cause"></div>
 <div class="pick"><ul id="list"></ul><article id="bug" aria-live="polite"></article></div>
-<p class="small" style="margin-top:24px;max-width:90ch">Umami, RSSHub, aurral, Immich and Web-Check are the real apps. The others are the real library, source file or Node version inside a small service we wrote to show the bug. <a href="https://github.com/Ovanerven/bugfork/blob/main/docs/BUGS.md">All measurements and limits</a></p></div></section>
+<p class="small" style="margin-top:24px;max-width:90ch">Umami, RSSHub, aurral, Immich and Web-Check are the real apps. The others are the real library, source file or Node version inside a small service we wrote to show the bug. The reports are in our own words. <a href="https://github.com/Ovanerven/bugfork/blob/main/docs/BUGS.md">All measurements and limits</a></p></div></section>
 
 <section class="band" id="how"><div class="in"><h2>From a failed request to a checked fix</h2>
 <ol class="flow"><li><h3>Capture</h3><p>The SDK in your app sends a small, redacted record: the failed request, up to 20 earlier ones, the rows you choose and the versions in use.</p></li>
 <li><h3>Rebuild</h3><p>Bugfork starts a microVM from the matching image, loads the rows and replays the requests. It continues only if the same error comes back.</p></li>
 <li><h3>Fork</h3><p>Your agent gets its own copy of that broken machine in about a quarter of a second. It can read code, run commands and query the database.</p></li>
-<li><h3>Verify</h3><p>Bugfork restarts the app with the new code and replays the requests. You get a diff that passed, ready for a pull request.</p></li></ol></div></section>
+<li><h3>Verify</h3><p>Bugfork restarts the app with the new code and replays the requests. You get a diff that passed, ready for a pull request.</p></li></ol>
+<h3 style="margin-top:44px">One real session</h3>
+<p class="lead" style="margin-top:6px">Claude Code fixing RSSHub #23332 on 31 Dec 2026, with only the Bugfork tools. It was told what users saw, not the cause. Some steps are left out.</p>
+<ol class="trace" id="trace"></ol>
+<p class="small" style="margin-top:12px">16 turns, 58 seconds, $0.37 in API cost. <a href="https://github.com/Ovanerven/bugfork/blob/main/infra/runs/rsshub-agent.jsonl">Full transcript</a></p></div></section>
 
 <section class="band" id="race"><div class="in split"><div><h2>Same bug, same prompt, with and without Bugfork</h2>
-<p class="lead">Two Claude Code sessions got the RSSHub bug at the same moment, with the same code, model and limits. Only one had Bugfork. Both fixes worked when we tested them in the rebuilt failure.</p>
-<p class="lead">Without Bugfork, most of the time went into rebuilding the server’s environment.</p></div>
-<figure><div class="bar"><p><span>Without Bugfork</span><span>9 min 56 s</span></p><i style="width:100%"></i></div>
-<div class="bar b"><p><span>With Bugfork</span><span>3 min 4 s</span></p><i style="width:30.9%"></i></div>
-<figcaption class="small">Filmed in one run on 1 Jan 2027 with claude-opus-5-6. The time stops at the full answer. The Bugfork session then ran one extra check on its own, which ended at 4 min 43 s. An earlier run took 9 min 8 s and 2 min 51 s. Another run gives other times. <a href="https://github.com/Ovanerven/bugfork/tree/main/infra/race">How we ran it</a></figcaption></figure></div></section>
+<p class="lead">Two Claude Code sessions got the RSSHub bug at the same moment, with the same code, model and limits. Only one had Bugfork. We did this three times. All six fixes worked when we tested them in the rebuilt failure.</p>
+<p class="lead">Without Bugfork, most of the time went into building a machine that fails like the server does.</p>
+<p class="lead">This is one bug and three runs, so it does not show how much time Bugfork saves on other bugs.</p></div>
+<figure><ul class="runs" id="runs"></ul>
+<figcaption class="small">The time stops at the full answer. Model: claude-opus-5-6. In run 2 the Bugfork session did one more check on its own, which ended at 4:43. <a href="https://github.com/Ovanerven/bugfork/tree/main/infra/race">How we ran it</a></figcaption></figure></div></section>
+
+<section class="band" id="bench" hidden><div class="in"><h2>Benchmark: with and without Bugfork</h2>
+<p class="lead" id="bench-sum"></p><ul class="runs" id="bench-rows"></ul><p class="small" id="bench-note" style="margin-top:16px;max-width:90ch"></p>
+<p class="small"><a href="https://github.com/Ovanerven/bugfork/blob/main/docs/BENCHMARK.md">How we measured</a></p></div></section>
 
 <section class="band"><div class="in split"><div><h2>A good fix can still fail on real data</h2>
 <p class="lead">Payload CMS fixed its sorting bug by changing how new sort keys are made. Rows that already hold the old keys still break. Bugfork loads the captured rows again before it checks a fix, so it noticed.</p></div>
@@ -92,14 +107,21 @@ footer{background:var(--deep);padding:36px max(5vw,16px)}footer .in{display:flex
 <p class="small" style="margin-top:18px;max-width:90ch">Pattern matching cannot find every sensitive value, so check the redaction report before you turn on delivery. <a href="https://github.com/Ovanerven/bugfork/blob/main/docs/SAFETY.md">Safety notes</a></p></div></section>
 <footer><div class="in"><p>Bugfork is open source, under Apache-2.0.</p><a href="https://github.com/Ovanerven/bugfork">GitHub</a><a href="https://github.com/Ovanerven/bugfork/blob/main/docs/RESULTS.md">Results</a><a href="https://virtax.dev">Virtax</a></div></footer>
 <script src="bugs.js"></script><script>{
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const $ = id => document.getElementById(id), sec = ms => ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s';
 const groups = ['All', ...new Set(bugs.map(b => b.group))]; let group = 'All', open = bugs.find(b => '#' + b.id === location.hash)?.id || 'rsshub';
 const narrow = matchMedia('(max-width:860px)'), pick = document.querySelector('.pick');
-const card = b => `<h3>${b.what}</h3><a href="${gh + b.url}">${b.name}</a>
-<div class="two"><div>${b.left || 'Developer'}<strong>${b.local ? 'Works' : 200}</strong><span>${b.dev}</span></div><div>Production<strong>${b.code}</strong><span>${b.prod}</span></div></div>
-<p class="why">${b.why}</p>
+const own = b => [b.own.map(([t, u]) => `<a href="${gh + u}">${t}</a>`).join(' and '), b.ownNote].filter(Boolean).join('. ') + (b.ownNote ? '' : '.');
+const card = b => `<h3>${b.what}</h3>
+<p class="small">${b.real ? 'The real app' : 'The real code, in a small service we wrote'}</p>
+<h4>The report</h4><p>${b.report} <a href="${gh + b.url}">${b.name}</a></p>
+<div class="two"><div>${b.left || 'Developer'}<strong>${b.local ? 'Works' : 200}</strong><b>${b.dev}</b><p>${b.devNote}</p></div><div>Production<strong>${b.code}</strong><b>${b.prod}</b><p>${b.prodNote}</p></div></div>
+<code class="err">${esc(b.error)}</code>
+<h4>${b.agent ? 'The agent’s fix' : 'A fix that passed'}</h4><p>${b.fix}</p>
+<pre>${b.diff.map(l => `<span${l[0] === '-' ? ' class="del"' : ''}>${esc(l)}</span>`).join('')}</pre>
+<p class="small" style="margin-top:8px">The project’s own fix: ${own(b)}</p>
 <dl class="steps"><div><dt>Start the VM</dt><dd>${sec(b.boot)}</dd></div><div><dt>Save the failure</dt><dd>${sec(b.capture)}</dd></div><div><dt>Fork it</dt><dd>${sec(b.fork)}</dd></div><div><dt>Check a fix</dt><dd>${sec(b.verify)}</dd></div></dl>
-<p class="small">${b.agent ? `Claude Code fixed this one through Bugfork in ${b.agent}, without being told the cause.` : 'A fix passed the check. We did not run an agent on this one.'}${b.local ? ' Bugfork reported that the environment was not shown to be the cause. The working case was checked on our own computer.' : ''}</p>`;
+<p class="small">${b.agent ? `Claude Code fixed this through Bugfork in ${b.agent}, without being told the cause.` : 'We wrote this fix ourselves.'}${b.local ? ' Bugfork did not find the environment to be the cause. We checked the working case on our own computer.' : ''}</p>`;
 const place = () => { const b = $('list').querySelector('[aria-expanded=true]'); (narrow.matches && b ? b.parentNode : pick).append($('bug')); };
 const draw = () => {
   pick.append($('bug'));
@@ -109,7 +131,33 @@ const draw = () => {
   $('bug').innerHTML = card(bugs.find(b => b.id === open)); place();
 };
 $('chips').onclick = e => { const b = e.target.closest('button'); if (b) { group = b.dataset.g; draw(); $('chips').querySelector('[aria-pressed=true]').focus(); } };
-$('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; open = b.dataset.b; draw(); const n = $('list').querySelector('[aria-expanded=true]'); n.focus({ preventScroll: true }); if (narrow.matches) n.scrollIntoView({ block: 'start' }); };
+$('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; open = b.dataset.b; history.replaceState(null, '', '#' + open); draw(); const n = $('list').querySelector('[aria-expanded=true]'); n.focus({ preventScroll: true }); if (narrow.matches) n.scrollIntoView({ block: 'start' }); };
 narrow.onchange = place; draw();
+const go = () => { const b = bugs.find(b => '#' + b.id === location.hash); if (b) { group = 'All'; open = b.id; draw(); (narrow.matches ? $('list').querySelector('[aria-expanded=true]') : $('bugs')).scrollIntoView(); } };
+addEventListener('hashchange', go); go();
+// From infra/runs/rsshub-agent.jsonl. Times count from the first tool call.
+$('trace').innerHTML = [['0:00', 'capsule_show', 'Fails on the 2 GB machine with 503. The same request gives 200 on 8 GB.'], ['0:00', 'capsule_fork', 'Gets its own copy of the failing machine.'], ['0:03', 'capsule_replay', '503, same error as in production', 'bad'], ['0:04', 'capsule_read', 'Reads lib/utils/parse-js.ts, where the parser is called.'], ['0:16', 'capsule_exec', 'Checks the memory: 1.9 GB and no swap.'], ['0:17', 'capsule_exec', 'Runs only the parser. It fails with raw transfer on and works with it off.'], ['0:24', 'capsule_write', 'Turns raw transfer off.'], ['0:30', 'capsule_verify', 'Restarts the app and replays the request: 200, passed after 12 s', 'good'], ['0:46', 'capsule_diff', 'Gets the diff for the pull request.']].map(([t, c, x, k]) => `<li><time>${t}</time><code>${c}</code><span class="${k || ''}">${x}</span></li>`).join('');
+const clock = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+const bar = (name, s, max, more = '') => `<div class="row${name === 'With' ? ' b' : ''}"><span>${name}</span><i style="width:${Math.max(1, s / max * 100)}%"></i><b>${clock(s)}</b>${more}</div>`;
+$('runs').innerHTML = [['Run 1, 31 Dec', 548, 171], ['Run 2, 1 Jan, filmed', 596, 184], ['Run 3, 1 Jan, filmed', 576, 318, 'The fix passed the check at 0:50. Then a test command hung for about 3.5 minutes, because a fork has no internet.']].map(([t, a, b, n]) => `<li><h3>${t}</h3>${bar('Without', a, 596)}${bar('With', b, 596)}${n ? `<p class="small">${n}</p>` : ''}</li>`).join('');
+// The benchmark. results.json is a copy of infra/bench/results.json. Without it, the section stays hidden.
+const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : Math.round(n / 1e3) + 'k';
+const bench = ({ measuredAt, model, runs }) => {
+  const ok = runs.filter(r => !r.void), bad = runs.filter(r => r.void), names = [...new Set(ok.map(r => r.bug))];
+  const side = (bug, arm) => { const r = ok.filter(r => r.bug === bug && r.arm === arm); return r.length && { n: r.length, solved: r.filter(x => x.solved).length, s: median(r.map(x => x.seconds)), t: median(r.map(x => x.inputTokens + x.outputTokens + x.cachedTokens)) }; };
+  const rows = names.map(bug => ({ bug, a: side(bug, 'without'), b: side(bug, 'with') })).filter(r => r.a && r.b);
+  if (!rows.length) return;
+  const max = Math.max(...rows.flatMap(r => [r.a.s, r.b.s])), all = r => r.a.solved === r.a.n && r.b.solved === r.b.n, fair = rows.filter(all);
+  const total = (k, x) => rows.reduce((n, r) => n + r[k][x], 0), count = f => fair.filter(f).length;
+  const line = (n, x) => bar(n, x.s, max, `<b>${short(x.t)}</b><b>${x.solved}/${x.n}</b>`);
+  $('bench-sum').textContent = `${rows.length} bugs. Solved without Bugfork: ${total('a', 'solved')} of ${total('a', 'n')} runs. Solved with Bugfork: ${total('b', 'solved')} of ${total('b', 'n')}. On the ${fair.length} bugs that both sides always solved, Bugfork took less time on ${count(r => r.b.s < r.a.s)} and more on ${count(r => r.b.s > r.a.s)}. It used fewer tokens on ${count(r => r.b.t < r.a.t)} and more on ${count(r => r.b.t > r.a.t)}.`;
+  $('bench-rows').innerHTML = rows.map(r => { const b = bugs.find(b => b.dir === r.bug), d = Math.round(r.b.s - r.a.s);
+    return `<li><h3>${b ? `<a href="#${b.id}">${b.name}</a>` : esc(r.bug)}<span>${!all(r) ? 'Not always solved' : d ? `Bugfork ${clock(Math.abs(d))} ${d < 0 ? 'faster' : 'slower'}` : 'Same time'}</span></h3><span></span><span></span><span class="head">Time</span><span class="head">Tokens</span><span class="head">Solved</span>${line('Without', r.a)}${line('With', r.b)}</li>`; }).join('');
+  const why = Object.entries(Object.groupBy(bad, r => r.voidReason || 'no reason given')).map(([k, v]) => `${k} (${v.length})`).join(', ');
+  $('bench-note').textContent = `Time and tokens are medians of all counted runs, also the ones that failed. Tokens are input, output and cached together. Model: ${model}. Measured ${String(measuredAt).slice(0, 10)}.${bad.length ? ` Runs left out: ${bad.length}. Reasons: ${why}.` : ''}`;
+  $('bench').hidden = false; document.querySelector('nav [href="#bench"]').hidden = false;
+};
+fetch('results.json').then(r => r.ok ? r.json() : null).then(d => d && bench(d)).catch(() => {});
 $('rows').innerHTML = [['Environment: versions, system, settings', 420, 1], ['Earlier actions, timing or load', 90, 1], ['The user’s stored data', 79, 1], ['Too little information', 227], ['Unknown', 216], ['Not a bug', 109], ['Already fixed', 105]].map(([t, n, h]) => `<li class="${h ? 'hot' : ''}"><p><span>${t}</span><span>${Math.round(n / 12.46)}%</span></p><i style="width:${n / 4.2}%"></i></li>`).join('');
 }</script></body></html>
