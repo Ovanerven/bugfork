@@ -1,0 +1,42 @@
+   VERIFY narrow: passed=false HTTP 200 comes back on request 2 500,500 1999 ms, of which again 220 ms
+   VERIFY real: passed=true HTTP 200 stays fixed 200,200 1936 ms, of which again 233 ms
+## hono-headers  captured  history  diagnose 8373 ms: headers["Content-Length"] on /app/node_modules/hono/dist/context.js:343: 91 fails, missing works
+   TypeError: v is not iterable  untouched 500 same=true 
+   TRY FIXED 343 headers["Content-Length"]: 91 | missing  HTTP 200  772 ms  comes back on request 2 [500,500] 115 ms
+   VERIFY morning: passed=false HTTP 200  undefined 1352 ms, of which again undefined ms
+   VERIFY real: passed=true HTTP 200 stays fixed 200,200 1891 ms, of which again 219 ms
+## luxon-tamil  captured  environment  diagnose 9186 ms: vals on /app/packages/luxon/src/datetime.js:964: {} fails, {day: 3, month: 4, year: 2025, hour: 16, minute: 0} works
+   Error: Invalid DateTime: unparsable: the input "03-04-2025 04:00 பிற்பகல்" can't be parsed as format dd-MM-yyyy hh:mm a  untouched 500 same=true 
+   TRY FIXED 964 vals: {} | {day: 3, month: 4, year: 2025, hour: 16, minute: 0}  HTTP 200  727 ms  comes back on request 2 [500,500] 121 ms
+   TRY other 964 vals.day: missing | 3  HTTP 200  616 ms  comes back on request 2 [500,500] 136 ms
+   TRY other 964 vals.month: missing | 4  HTTP 200  678 ms  comes back on request 2 [500,500] 135 ms
+   TRY other 964 vals.year: missing | 2025  HTTP 200  591 ms  comes back on request 2 [500,500] 136 ms
+   TRY other 964 vals.hour: missing | 16  HTTP 200  632 ms  comes back on request 2 [500,500] 115 ms
+   VERIFY real: passed=true HTTP 200 stays fixed 200,200 4569 ms, of which again 246 ms
+## aurral  captured  environment  diagnose 19946 ms: period.timeZone on /app/backend/services/wrapped/metrics.ts:464: "Etc/Unknown" fails, "UTC" works
+   RangeError: Invalid time zone specified: Etc/Unknown  untouched 500 same=true 
+   TRY FIXED 464 period.timeZone: "Etc/Unknown" | "UTC"  HTTP 200  1251 ms  comes back on request 2 [500,500] 233 ms
+   TRY no    464 period.start: 1796244975812 | 1796244975564  HTTP 500  1314 ms  
+   TRY no    464 period.end: 1798836975812 | 1798836975564  HTTP 500  1324 ms  
+   VERIFY real: passed=true HTTP 200 stays fixed 200,200 2187 ms, of which again 489 ms
+## next-auth-empty-url  captured  environment  diagnose 7353 ms: url on /app/packages/next-auth/lib/parse-url.js:17: "" fails, undefined works
+   TypeError: Invalid URL  untouched 500 same=true 
+   TRY FIXED 17 url: "" | undefined  HTTP 200  864 ms  stays fixed [200,200] 39 ms
+   VERIFY real: passed=true HTTP 200 stays fixed 200,200 1953 ms, of which again 133 ms
+## kysely-migrations  captured  environment  diagnose 8483 ms: executedMigrations on /app/packages/kysely/dist/esm/migration/migrator.js:352: ["2024-01-01.2-update-table","2024-01-01-create-table"] fails, ["2024-01-01-create-table","2024-01-01.2-update-table"] works
+   Error: corrupted migrations: expected previously executed migration 2024-01-01.2-update-table to be at index 0 but 2024-01-01-create-table was found in its plac  untouched 500 same=true 
+   TRY FIXED 352 executedMigrations: ["2024-01-01.2-update-table","2024-01-01-create-table"] | ["2024-01-01-create-table","2024-01-01.2-update-table"]  HTTP 200  761 ms  comes back on request 2 [500,500] 241 ms
+
+## node-locale-date  captured  environment  neighbours 6883 ms: query.zone (time zone): all 448 values that could be judged fail, so the failure does not depend on this value; 448 sent.
+   Asia/Tokyo Africa/Abidjan Africa/Accra Africa/Addis_Ababa Africa/Algiers Africa/Asmara Africa/Asmera Africa/Bamako Africa/Bangui Africa/Banjul Africa/Bissau Africa/Blantyre Africa/Brazzaville Africa/Bujumbura Africa/Cairo Africa/Casablanca Africa/Ceuta Africa/Conakry Africa/Dakar Africa/Dar_es_Salaam Africa/Djibouti Africa/Douala Africa/El_Aaiun Africa/Freetown Africa/Gaborone Africa/Harare Afr
+   narrow fix: PASSED HTTP 200 in 5229 ms, 447 of 448 affected values still fail (time zone) (2386 ms)
+      Africa/Abidjan Africa/Accra Africa/Addis_Ababa Africa/Algiers Africa/Asmara Africa/Asmera Africa/Bamako Africa/Bangui Africa/Banjul Africa/Bissau Africa/Blantyre Africa/Brazzaville Africa/Bujumbura Africa/Cairo Africa/Casablanca Africa/Ceuta Africa/Conakry Africa/Dakar Africa/Dar_es_Salaam Africa/Djibouti Africa/Douala Africa/El_Aaiun Africa/Freetown Africa/Gaborone Africa/Harare Africa/Joha
+   real fix: PASSED HTTP 200 in 4041 ms, 0 of 448 affected values still fail (time zone) (1281 ms)
+      
+
+## umami  captured  environment  neighbours 31306 ms: query.timezone (time zone): America/Buenos_Aires is 1 of 17 values that fail; 438 sent.
+   America/Buenos_Aires Africa/Asmera America/Catamarca America/Cordoba America/Godthab America/Indianapolis America/Jujuy America/Louisville America/Mendoza Asia/Katmandu Asia/Rangoon Asia/Saigon Atlantic/Faeroe Europe/Kiev Pacific/Enderbury Pacific/Ponape Pacific/Truk
+   narrow fix: PASSED HTTP 200 in 55636 ms, 16 of 17 affected values still fail (time zone) (1109 ms)
+      Africa/Asmera America/Catamarca America/Cordoba America/Godthab America/Indianapolis America/Jujuy America/Louisville America/Mendoza Asia/Katmandu Asia/Rangoon Asia/Saigon Atlantic/Faeroe Europe/Kiev Pacific/Enderbury Pacific/Ponape Pacific/Truk
+   upstream fix: PASSED HTTP 200 in 73834 ms, 8 of 17 affected values still fail (time zone) (874 ms)
+      Africa/Asmera America/Godthab America/Indianapolis America/Louisville Atlantic/Faeroe Pacific/Enderbury Pacific/Ponape Pacific/Truk
