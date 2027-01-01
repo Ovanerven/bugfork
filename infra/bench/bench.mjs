@@ -245,7 +245,7 @@ async function agent(name, arm, bug, prompt, gatewayPort, proxyPort, raw, ready)
   const proxy = `http://127.0.0.1:${proxyPort}`;
   const env = {
     HOME: home, USER: process.env.USER, LOGNAME: process.env.USER, SHELL: "/bin/zsh", PATH: process.env.PATH, LANG: "en_US.UTF-8", TERM: "xterm-256color",
-    TMPDIR: root + "/tmp", CLAUDE_CODE_TMPDIR: root + "/tmp", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", DISABLE_AUTOUPDATER: "1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
+    TMPDIR: root + "/tmp", TMPPREFIX: root + "/tmp/zsh", CLAUDE_CODE_TMPDIR: root + "/tmp", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", DISABLE_AUTOUPDATER: "1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     DOCKER_HOST: `tcp://127.0.0.1:${port}`, DOCKER_CONFIG: root + "/tmp/docker", HTTPS_PROXY: proxy, NO_PROXY: "127.0.0.1,localhost", NPM_CONFIG_BEFORE: bug.filed, NPM_CONFIG_CACHE: root + "/tmp/npm",
   };
   await ready();

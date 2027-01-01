@@ -1,6 +1,6 @@
 # Benchmark: with and without Bugfork
 
-**No results yet.** These rules were written and committed before the first run. Every run will be listed, also the ones that Bugfork loses.
+**Only a pilot so far, no results yet.** These rules were written and committed before the first run. Every run will be listed, also the ones that Bugfork loses.
 
 ## The question
 
@@ -76,6 +76,21 @@ A void pair is listed with its reason and run again. A bad result is never a rea
 If a mistake in the harness changes the rules, the results so far are thrown away, kept as void, and all bugs start again.
 
 The **pilot** is repeat 0. It tests the harness and the price, and is not part of the result. Its first two bugs showed that both sides could use the Mac's `/tmp`, so they could have read each other's files. They did not, and `/tmp` is now closed.
+
+## Pilot
+
+One run per side on 1 January 2027, to test the harness. One run proves nothing: another run gives other numbers.
+
+| Bug | Side | Solved | Time | First pass | All tokens | Output | Price | Turns |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| dd-trace | Without | Yes | 56 s | 29 s | 116k | 3.0k | $0.23 | 7 |
+| dd-trace | With | Yes | 58 s | 41 s | 113k | 3.7k | $0.24 | 8 |
+| aurral | Without | Yes | 90 s | 55 s | 348k | 8.9k | $0.58 | 15 |
+| aurral | With | Yes | 59 s | 33 s | 280k | 6.2k | $0.46 | 18 |
+| payload | Without | Yes | 226 s | 185 s | 834k | 17.6k | $1.23 | 23 |
+| payload | With | Yes | 189 s | 123 s | 1,056k | 21.8k | $1.44 | 33 |
+
+Both sides solved all three bugs. In `dd-trace` the error points at the line with the bug, and the side with Bugfork looked at the saved failure but did not need it. In `payload` both sides built their own database as an extra test, and the closed `/tmp` broke a command on both sides, which cost each of them a little time. That is fixed. Raw data: [pilot.json](../infra/bench/pilot.json) and [runs](../infra/bench/runs).
 
 ## Limits of this benchmark
 

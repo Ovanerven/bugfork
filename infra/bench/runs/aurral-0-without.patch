@@ -1,0 +1,22 @@
+diff --git a/backend/services/wrapped/topPlays.ts b/backend/services/wrapped/topPlays.ts
+index 7e0ecbf..8dcfa0e 100644
+--- a/backend/services/wrapped/topPlays.ts
++++ b/backend/services/wrapped/topPlays.ts
+@@ -322,10 +322,16 @@ function computeObscurity(
+   };
+ }
+ 
++// With an empty or unusable TZ, Node runs on GMT and calls its zone "Etc/Unknown", a name Intl rejects as input.
++function serverTimeZone() {
++  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
++  return timeZone === "Etc/Unknown" ? "UTC" : timeZone;
++}
++
+ function collectTop(userId: number, now: number, range: ProfileRange = "30d") {
+   const period = {
+     year: new Date(now).getUTCFullYear(),
+-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
++    timeZone: serverTimeZone(),
+     start: rangeStart(now, range),
+     end: now,
+   };

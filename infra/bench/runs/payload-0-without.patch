@@ -1,0 +1,157 @@
+diff --git a/packages/drizzle/dist/find/findMany.js b/packages/drizzle/dist/find/findMany.js
+index 87ab199..84f0f9f 100644
+--- a/packages/drizzle/dist/find/findMany.js
++++ b/packages/drizzle/dist/find/findMany.js
+@@ -56,6 +56,7 @@ export const findMany = async function find({ adapter, collectionSlug, draftsEna
+         adapter,
+         db,
+         joins,
++        orderBy,
+         query: ({ query })=>{
+             if (orderBy) {
+                 query = query.orderBy(()=>orderBy.map(({ column, order })=>order(column)));
+diff --git a/packages/drizzle/dist/findDistinct.js b/packages/drizzle/dist/findDistinct.js
+index 3eb445b..5748e40 100644
+--- a/packages/drizzle/dist/findDistinct.js
++++ b/packages/drizzle/dist/findDistinct.js
+@@ -33,6 +33,7 @@ export const findDistinct = async function(args) {
+         db,
+         forceRun: true,
+         joins,
++        orderBy,
+         query: ({ query })=>{
+             query = query.orderBy(()=>orderBy.map(({ column, order })=>order(column)));
+             if (args.limit) {
+diff --git a/packages/drizzle/dist/queries/buildOrderBy.js b/packages/drizzle/dist/queries/buildOrderBy.js
+index c6ec4b4..ad3125d 100644
+--- a/packages/drizzle/dist/queries/buildOrderBy.js
++++ b/packages/drizzle/dist/queries/buildOrderBy.js
+@@ -1,5 +1,6 @@
+ import { asc, desc } from 'drizzle-orm';
+ import { getNameFromDrizzleTable } from '../utilities/getNameFromDrizzleTable.js';
++import { inByteOrder, needsByteOrder } from '../utilities/orderKey.js';
+ import { getTableColumnFromPath } from './getTableColumnFromPath.js';
+ /**
+  * Gets the order by column and direction constructed from the sort argument adds the column to the select fields and joins if necessary
+@@ -38,7 +39,7 @@ import { getTableColumnFromPath } from './getTableColumnFromPath.js';
+             sortDirection = 'asc';
+         }
+         try {
+-            const { columnName: sortTableColumnName, table: sortTable } = getTableColumnFromPath({
++            const { columnName: sortTableColumnName, field: sortField, table: sortTable } = getTableColumnFromPath({
+                 adapter,
+                 collectionPath: sortProperty,
+                 fields,
+@@ -51,11 +52,17 @@ import { getTableColumnFromPath } from './getTableColumnFromPath.js';
+                 value: sortProperty
+             });
+             if (sortTable?.[sortTableColumnName]) {
+-                let order = sortDirection === 'asc' ? asc : desc;
++                const direction = sortDirection === 'asc' ? asc : desc;
++                const byteOrder = !rawSort && needsByteOrder({
++                    adapter,
++                    field: sortField
++                });
++                let order = byteOrder ? (column)=>direction(inByteOrder(column)) : direction;
+                 if (rawSort) {
+                     order = ()=>rawSort;
+                 }
+                 orderBy.push({
++                    byteOrder,
+                     column: aliasTable && tableName === getNameFromDrizzleTable(sortTable) ? aliasTable[sortTableColumnName] : sortTable[sortTableColumnName],
+                     order
+                 });
+diff --git a/packages/drizzle/dist/queries/parseParams.js b/packages/drizzle/dist/queries/parseParams.js
+index 6e2b5ac..017fd74 100644
+--- a/packages/drizzle/dist/queries/parseParams.js
++++ b/packages/drizzle/dist/queries/parseParams.js
+@@ -4,6 +4,7 @@ import { APIError, QueryError } from 'payload';
+ import { validOperatorSet } from 'payload/shared';
+ import { getNameFromDrizzleTable } from '../utilities/getNameFromDrizzleTable.js';
+ import { isValidStringID } from '../utilities/isValidStringID.js';
++import { inByteOrder, needsByteOrder } from '../utilities/orderKey.js';
+ import { DistinctSymbol } from '../utilities/rawConstraint.js';
+ import { buildAndOrConditions } from './buildAndOrConditions.js';
+ import { getTableColumnFromPath } from './getTableColumnFromPath.js';
+@@ -280,7 +281,16 @@ export function parseParams({ adapter, aliasTable, context, fields, joins, local
+                                     orConditions.push(isNull(resolvedColumn));
+                                     resolvedQueryValue = queryValue.filter((v)=>v !== null);
+                                 }
+-                                let constraint = adapter.operators[queryOperator](resolvedColumn, resolvedQueryValue);
++                                const byteOrder = [
++                                    'greater_than',
++                                    'greater_than_equal',
++                                    'less_than',
++                                    'less_than_equal'
++                                ].includes(queryOperator) && needsByteOrder({
++                                    adapter,
++                                    field
++                                });
++                                let constraint = adapter.operators[queryOperator](byteOrder ? inByteOrder(resolvedColumn) : resolvedColumn, resolvedQueryValue);
+                                 if (adapter.limitedBoundParameters && (operator === 'in' || operator === 'not_in') && relationOrPath === 'id' && Array.isArray(queryValue)) {
+                                     let isInvalid = false;
+                                     for (const val of queryValue){
+diff --git a/packages/drizzle/dist/queries/selectDistinct.js b/packages/drizzle/dist/queries/selectDistinct.js
+index 7f1bc47..13e455b 100644
+--- a/packages/drizzle/dist/queries/selectDistinct.js
++++ b/packages/drizzle/dist/queries/selectDistinct.js
+@@ -1,8 +1,18 @@
++import { inByteOrder } from '../utilities/orderKey.js';
+ /**
+  * Selects distinct records from a table only if there are joins that need to be used, otherwise return null
+- */ export const selectDistinct = ({ adapter, db, forceRun, joins, query: queryModifier = ({ query })=>query, selectFields, tableName, where })=>{
++ */ export const selectDistinct = ({ adapter, db, forceRun, joins, orderBy, query: queryModifier = ({ query })=>query, selectFields: selectFieldsArg, tableName, where })=>{
+     if (forceRun || Object.keys(joins).length > 0) {
+         let query;
++        const selectFields = {
++            ...selectFieldsArg
++        };
++        // SELECT DISTINCT requires every ORDER BY expression in the select list
++        orderBy?.forEach(({ byteOrder, column }, i)=>{
++            if (byteOrder) {
++                selectFields[`_orderKey${i}`] = inByteOrder(column);
++            }
++        });
+         const table = adapter.tables[tableName];
+         if (adapter.name === 'postgres') {
+             query = db.selectDistinct(selectFields).from(table).$dynamic();
+diff --git a/packages/drizzle/dist/updateMany.js b/packages/drizzle/dist/updateMany.js
+index 64e1c2f..82f9498 100644
+--- a/packages/drizzle/dist/updateMany.js
++++ b/packages/drizzle/dist/updateMany.js
+@@ -21,6 +21,7 @@ export const updateMany = async function updateMany({ collection: collectionSlug
+         adapter: this,
+         db,
+         joins,
++        orderBy,
+         query: ({ query })=>orderBy ? query.orderBy(()=>orderBy.map(({ column, order })=>order(column))) : query,
+         selectFields,
+         tableName,
+diff --git a/packages/drizzle/dist/utilities/orderKey.js b/packages/drizzle/dist/utilities/orderKey.js
+new file mode 100644
+index 0000000..5938291
+--- /dev/null
++++ b/packages/drizzle/dist/utilities/orderKey.js
+@@ -0,0 +1,7 @@
++import { sql } from 'drizzle-orm';
++/**
++ * The keys of `orderable` collections and joins (`Zz` < `a0` < `a1`) are generated in byte order.
++ * Postgres compares text by the collation of the database: with `en_US.utf8` from glibc, `a1` < `Zz`.
++ * So sorting and range comparisons of these keys have to ask for byte order. SQLite uses it by default.
++ */ export const needsByteOrder = ({ adapter, field })=>adapter.name === 'postgres' && field?.custom?.isOrderKey === true;
++export const inByteOrder = (column)=>sql`${column} collate "C"`;
+diff --git a/packages/payload/dist/config/orderable/index.js b/packages/payload/dist/config/orderable/index.js
+index ea899ce..84bed2b 100644
+--- a/packages/payload/dist/config/orderable/index.js
++++ b/packages/payload/dist/config/orderable/index.js
+@@ -78,6 +78,10 @@ export const addOrderableFieldsAndHook = (collection, orderableFieldNames)=>{
+                 hidden: true,
+                 readOnly: true
+             },
++            custom: {
++                // Database adapters must compare and sort this field in byte order
++                isOrderKey: true
++            },
+             hooks: {
+                 beforeDuplicate: [
+                     ({ siblingData })=>{
