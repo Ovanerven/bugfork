@@ -14,7 +14,9 @@ for (const name of process.argv.slice(2)) {
   Object.assign(config, { appImage: from.prod, devImage: from.dev,
     replayImages: new Map([[prod.recorded, from.prod], [dev.recorded, from.dev]].filter(([r]) => r) as [string, string][]),
     ...(dev.memoryMiB ? { devMemoryMiB: dev.memoryMiB, maxMemoryMiB: Math.max(4096, dev.memoryMiB) } : {}) });
-  const service = new BugforkService(config, () => virtaxVm());
+  // No spare disk per image: this goes through many images, and the pool is small.
+  const service = new BugforkService(config, async () => Object.assign(await virtaxVm(), { keepImage: async () => {} }));
+  for (const left of service.list()) await service.discard(left.id);
   const id = service.ingest(from.bundle, from.bundle.signature, { alone: true }).record.id;
   try {
     await service.reproduce(id); await service.drain();
