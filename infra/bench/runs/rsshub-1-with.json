@@ -1,0 +1,25 @@
+{
+  "bug": "rsshub",
+  "arm": "with",
+  "at": "2027-01-01T12:47:50.885Z",
+  "void": false,
+  "seconds": 98,
+  "inputTokens": 20,
+  "outputTokens": 7431,
+  "cachedTokens": 451003,
+  "usd": 0.652636,
+  "turns": 20,
+  "started": 1798807670885,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "6318583",
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 25,
+  "lookups": [
+    "{\"command\":\"grep -nE '\\\"(vitest|@vitest/[a-z0-9-]*|typescript|@types/node)\\\":' package.json\\nV=$(grep -E '^ +\\\"vitest\\\":' package.json | tail -1 | sed 's/.*: \\\"//;s/\\\".*//'); echo \\\"V=$V\\\"\\ndocker run --rm -v \\\"$PWD/lib/utils/parse-js.ts:/app/lib/utils/parse-js.ts:ro\\\" -v \\\"$TMPDIR/t:/t:ro\\\" app:dev sh -c \\\"mkdir /opt/v && cd /opt/v && npm init -y >/dev/null && npm i --no-audit --no-fund vitest@$V",
+    "{\"command\":\"docker run --rm -v \\\"$PWD/lib/utils/parse-js.ts:/app/lib/utils/parse-js.ts:ro\\\" app:dev sh -c \\\"mkdir /opt/v && cd /opt/v && npm init -y >/dev/null && npm i --no-audit --no-fund typescript@6.0.2 >/dev/null 2>&1; cd /app; /opt/v/node_modules/.bin/tsc --ignoreConfig --noEmit --strict --skipLibCheck --module esnext --moduleResolution bundler --target esnext lib/utils/parse-js.ts lib/utils"
+  ]
+}

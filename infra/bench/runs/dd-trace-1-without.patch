@@ -1,0 +1,15 @@
+diff --git a/packages/dd-trace/packages/dd-trace/src/opentracing/span.js b/packages/dd-trace/packages/dd-trace/src/opentracing/span.js
+index 040c388..a9abc20 100644
+--- a/packages/dd-trace/packages/dd-trace/src/opentracing/span.js
++++ b/packages/dd-trace/packages/dd-trace/src/opentracing/span.js
+@@ -1,7 +1,9 @@
+ 'use strict'
+ 
+ // TODO (new internal tracer): use DC events for lifecycle metrics and test them
+-const now = require('perf_hooks').performance.now
++const { performance } = require('perf_hooks')
++// Newer Node versions throw if `now` is called without its `performance` receiver.
++const now = performance.now.bind(performance)
+ const dateNow = Date.now
+ const semver = require('semver')
+ const SpanContext = require('./span_context')

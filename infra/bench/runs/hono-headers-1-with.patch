@@ -1,0 +1,42 @@
+diff --git a/packages/@hono/node-server/dist/index.cjs b/packages/@hono/node-server/dist/index.cjs
+index 198f5a1..eae2a72 100644
+--- a/packages/@hono/node-server/dist/index.cjs
++++ b/packages/@hono/node-server/dist/index.cjs
+@@ -916,9 +916,13 @@ const responseViaCache = async (res, outgoing) => {
+ 		const headerObj = new Headers(header);
+ 		hasContentLength = headerObj.has("content-length");
+ 		header = buildOutgoingHttpHeaders(headerObj, body === null ? void 0 : defaultContentType);
+-	} else for (const key in header) if (key.length === 14 && key.toLowerCase() === "content-length") {
+-		hasContentLength = true;
+-		break;
++	} else {
++		// Copy: this can be the caller's own object, and Content-Length is added to it below.
++		header = { ...header };
++		for (const key in header) if (key.length === 14 && key.toLowerCase() === "content-length") {
++			hasContentLength = true;
++			break;
++		}
+ 	}
+ 	if (!hasContentLength) {
+ 		if (typeof body === "string") header["Content-Length"] = Buffer.byteLength(body);
+diff --git a/packages/@hono/node-server/dist/index.mjs b/packages/@hono/node-server/dist/index.mjs
+index 6fcf18e..2662485 100644
+--- a/packages/@hono/node-server/dist/index.mjs
++++ b/packages/@hono/node-server/dist/index.mjs
+@@ -915,9 +915,13 @@ const responseViaCache = async (res, outgoing) => {
+ 		const headerObj = new Headers(header);
+ 		hasContentLength = headerObj.has("content-length");
+ 		header = buildOutgoingHttpHeaders(headerObj, body === null ? void 0 : defaultContentType);
+-	} else for (const key in header) if (key.length === 14 && key.toLowerCase() === "content-length") {
+-		hasContentLength = true;
+-		break;
++	} else {
++		// Copy: this can be the caller's own object, and Content-Length is added to it below.
++		header = { ...header };
++		for (const key in header) if (key.length === 14 && key.toLowerCase() === "content-length") {
++			hasContentLength = true;
++			break;
++		}
+ 	}
+ 	if (!hasContentLength) {
+ 		if (typeof body === "string") header["Content-Length"] = Buffer.byteLength(body);

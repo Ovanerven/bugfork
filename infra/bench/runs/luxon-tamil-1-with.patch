@@ -1,0 +1,76 @@
+diff --git a/packages/luxon/src/impl/locale.js b/packages/luxon/src/impl/locale.js
+index 93c489b..bf87a90 100644
+--- a/packages/luxon/src/impl/locale.js
++++ b/packages/luxon/src/impl/locale.js
+@@ -1,4 +1,11 @@
+-import { hasLocaleWeekInfo, hasRelative, padStart, roundTo, validateWeekSettings } from "./util.js";
++import {
++  hasLocaleWeekInfo,
++  hasOwnProperty,
++  hasRelative,
++  padStart,
++  roundTo,
++  validateWeekSettings,
++} from "./util.js";
+ import * as English from "./english.js";
+ import Settings from "../settings.js";
+ import DateTime from "../datetime.js";
+@@ -6,6 +13,18 @@ import IANAZone from "../zones/IANAZone.js";
+ 
+ // todo - remap caching
+ 
++// Which AM/PM names a locale uses depends on the CLDR data of the runtime: between CLDR 43 (Node 20)
++// and CLDR 46 (Node 22.12) these languages switched names. Text written by a runtime with other data
++// must still parse, so the parser accepts all of these [am, pm] pairs, whatever this runtime uses.
++const meridiemVariants = {
++  as: [["পূৰ্বাহ্ন", "অপৰাহ্ন"], ["AM", "PM"]],
++  he: [["לפנה״צ", "אחה״צ"], ["AM", "PM"]],
++  kn: [["ಪೂರ್ವಾಹ್ನ", "ಅಪರಾಹ್ನ"], ["AM", "PM"]],
++  kok: [["सकाळ", "सांज"], ["सकाळीं", "सांजे"], ["AM", "PM"]],
++  nn: [["a.m.", "p.m."], ["f.m.", "e.m."]],
++  ta: [["முற்பகல்", "பிற்பகல்"], ["AM", "PM"]],
++};
++
+ let intlLFCache = {};
+ function getCachedLF(locString, opts = {}) {
+   const key = JSON.stringify([locString, opts]);
+@@ -461,6 +480,13 @@ export default class Locale {
+     );
+   }
+ 
++  // All the AM/PM names to accept when parsing, as a flat list of am, pm, am, pm, ...
++  meridiemsForParsing() {
++    const language = this.locale.split("-")[0].toLowerCase();
++    const variants = hasOwnProperty(meridiemVariants, language) ? meridiemVariants[language] : [];
++    return this.meridiems().concat(...variants);
++  }
++
+   eras(length) {
+     return listStuff(this, length, English.eras, () => {
+       const intl = { era: length };
+diff --git a/packages/luxon/src/impl/tokenParser.js b/packages/luxon/src/impl/tokenParser.js
+index 48a7595..d8efdc7 100644
+--- a/packages/luxon/src/impl/tokenParser.js
++++ b/packages/luxon/src/impl/tokenParser.js
+@@ -41,6 +41,12 @@ function oneOf(strings, startIndex) {
+   }
+ }
+ 
++// strings alternates am and pm names, so even indexes are am (0) and odd ones pm (1)
++function meridiem(strings) {
++  const { regex, deser } = oneOf(strings, 0);
++  return { regex, deser: (groups) => deser(groups) % 2 };
++}
++
+ function offset(regex, groups) {
+   return { regex, deser: ([, h, m]) => signedOffset(h, m), groups };
+ }
+@@ -151,7 +157,7 @@ function unitForToken(token, loc) {
+           return intUnit(one);
+         // meridiem
+         case "a":
+-          return oneOf(loc.meridiems(), 0);
++          return meridiem(loc.meridiemsForParsing());
+         // weekYear (k)
+         case "kkkk":
+           return intUnit(four);
