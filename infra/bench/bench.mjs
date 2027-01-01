@@ -8,6 +8,7 @@
 //   bench.mjs all <repeats>                every pair that is still missing. Waits while the subscription is over its share.
 //   bench.mjs judge <bug> <repeat>         judges saved runs again
 //   bench.mjs void <bug> <repeat> <why>    marks the runs of one repeat as void. The next run keeps them.
+//   bench.mjs note <bug> <repeat> <text>   a remark that the results show with both runs of a pair
 //   bench.mjs results [commit]             writes results.json from runs/, and pilot.json from the pilot
 // Needs macOS, Docker, a signed-in Claude Code, and a Bugfork service with the bugs saved by capsule.ts on its host
 // (BENCH_HOST, default capsule-host.boxd, over ssh): BENCH_API (default http://127.0.0.1:8790) and its token in $BENCH_DIR/token.
@@ -56,6 +57,22 @@ async function makeCapsule(bug) {
   const { code, stdout, stderr } = await later("ssh", ["-o", "BatchMode=yes", process.env.BENCH_HOST ?? "capsule-host.boxd", `cd ~/bench-repo && set -a && . ~/bench.env && set +a && PATH=$HOME/.local/bin:$PATH timeout 400 npx tsx infra/bench/capsule.ts make ${bug.bug}`]);
   if (code) fail(`no capsule for ${bug.bug}: ${(stderr || stdout).slice(-600)}`);
   return JSON.parse(stdout.trim().split("\n").at(-1));
+}
+/** What kind of answer a diagnosis gave: the cause, only the place, or nothing. */
+const kind = (made) => (!made.diagnosis ? "none" : made.diagnosis.includes(" fails, ") ? "cause" : "place");
+const checkedFile = dir + "/checked.json";
+const checked = () => (existsSync(checkedFile) ? JSON.parse(readFileSync(checkedFile, "utf8")) : {});
+/** For a run: the diagnosis has to give what it gave in `check`. Decided before Claude starts, so without knowing a result. */
+async function makeForRun(bug) {
+  const expected = checked()[bug.bug] ?? fail(`${bug.bug} did not pass check yet`);
+  const retries = [];
+  for (;;) {
+    const made = await makeCapsule(bug);
+    if (kind(made) === expected) return { ...made, ...(retries.length && { retries }) };
+    retries.push(made.diagnose ?? null);
+    console.log(`${bug.bug}: the diagnosis gave "${kind(made)}", and "${expected}" in check: ${made.diagnose?.detail}. Room ${made.roomBefore} before, ${made.room} after.`);
+    if (retries.length === 3) fail(`${bug.bug}: three capsules without the diagnosis that check had. No run was started.`);
+  }
 }
 async function capsuleOf(bug) {
   const found = (await call("GET", "capsules")).filter((c) => c.bundle.app.name === bug.app && c.status === "captured");
@@ -152,7 +169,17 @@ async function check(name) {
   const [before, after] = await Promise.all([judge(bug, ""), judge(bug, readFileSync(fix, "utf8"))]);
   const ok = !before.solved && after.solved;
   console.log(ok ? "ok  " : "FAIL", name, "| buggy:", before.why, "| known fix:", after.why, "|", made.needs ?? "no finished control run", "| diagnosis:", made.diagnosis ?? "none", `${made.ms.diagnose ?? 0} ms`, "| room", made.room);
-  if (!ok) process.exitCode = 1;
+  if (ok) writeFileSync(checkedFile, JSON.stringify({ ...checked(), [name]: kind(made) }, null, 1));
+  else process.exitCode = 1;
+}
+
+/** A remark that goes with both runs of a pair into the results. The runs themselves stay as they are. */
+function note(bug, repeat, text) {
+  if (!text) fail("say what");
+  for (const arm of Object.keys(ARMS)) {
+    const file = `${here}runs/${name(bug, repeat, arm)}.json`;
+    if (existsSync(file)) writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), note: text }, null, 2) + "\n");
+  }
 }
 
 // ---- one run ----
@@ -356,7 +383,7 @@ async function run(bugName, repeat, arms) {
   // The commit of the rules is pinned once. Nothing that an agent gets may differ from it.
   const rulesCommit = readFileSync(dir + "/rules-commit", "utf8").trim();
   if (sh("git", ["-C", repo, "diff", "--name-only", rulesCommit, "--", "infra/bench/rules.txt", "infra/bench/prompt.txt", "infra/bench/bugs.json", "infra/bench/logs", "packages/mcp/src", "packages/service/src"])) fail("the rules, the prompts or Bugfork changed since " + rulesCommit);
-  const capsule = await makeCapsule(bug);
+  const capsule = await makeForRun(bug);
   rmSync(raw, { recursive: true, force: true });
   mkdirSync(raw, { recursive: true });
   mkdirSync(here + "runs", { recursive: true });
@@ -449,8 +476,8 @@ function voidRepeat(bug, repeat, why) {
 function results(version) {
   const folder = `${here}runs${version ? "-" + version : ""}/`;
   const all = readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(folder + f, "utf8"))).sort((a, b) => a.at.localeCompare(b.at) || a.arm.localeCompare(b.arm));
-  const pick = ({ bug, arm, repeat, void: isVoid, voidReason, solved, seconds, secondsToFirstPass, inputTokens, outputTokens, cachedTokens, usd, turns, limit }) =>
-    ({ bug, arm, repeat, void: isVoid, voidReason: voidReason ?? null, solved: solved ?? false, seconds, secondsToFirstPass: secondsToFirstPass ?? null, inputTokens, outputTokens, cachedTokens, usd, turns, ...(limit && { limit }) });
+  const pick = ({ bug, arm, repeat, void: isVoid, voidReason, solved, seconds, secondsToFirstPass, inputTokens, outputTokens, cachedTokens, usd, turns, limit, note, capsule }) =>
+    ({ bug, arm, repeat, void: isVoid, voidReason: voidReason ?? null, solved: solved ?? false, seconds, secondsToFirstPass: secondsToFirstPass ?? null, inputTokens, outputTokens, cachedTokens, usd, turns, ...(limit && { limit }), ...(note && { note }), ...(capsule && { diagnoseMs: capsule.ms.diagnose ?? null }) });
   for (const [file, runs] of [["pilot.json", all.filter((r) => r.pilot)], [`results${version ? "-" + version : ""}.json`, all.filter((r) => !r.pilot)]]) {
     if (!runs.length) continue;
     const one = (key) => { const values = [...new Set(runs.filter((r) => !r.void).map((r) => r[key]))]; return values.length === 1 ? values[0] : fail(`${file} would mix more than one ${key}: ${values}`); };
@@ -468,5 +495,6 @@ else if (command === "run") await run(args[0], Number(args[1]), (args[2] ?? "wit
 else if (command === "all") await all(Number(args[0] ?? 3));
 else if (command === "judge") { await makeCapsule(bugOf(args[0])); for (const arm of Object.keys(ARMS)) { if (existsSync(`${here}runs/${name(args[0], args[1], arm)}.json`)) await judgeRun(bugOf(args[0]), Number(args[1]), arm); } }
 else if (command === "void") voidRepeat(...args);
+else if (command === "note") note(...args);
 else if (command === "results") results(args[0]);
-else { console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 15).join("\n")); process.exitCode = 1; }
+else { console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 16).join("\n")); process.exitCode = 1; }

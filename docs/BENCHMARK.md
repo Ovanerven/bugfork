@@ -100,7 +100,7 @@ Both sides solved all three bugs. In `dd-trace` the error points at the line wit
 - Many bugs sit in a small service that we wrote around the real library. Finding the right file is easier than in a large app.
 - We chose 17 of the 20 bugs because the environment causes them. That is what Bugfork is for, and it says nothing about ordinary bugs.
 - A fork has no network, so an app whose build needs the internet may not build in it. Umami's build needs a font from Google, and the copy in the image expires after 24 hours. We [built the image again](../infra/bench/umami.Dockerfile) before its first run. Without that, Bugfork cannot check any fix for Umami.
-- For `rsshub`, Bugfork also compares with a developer's machine of 8 GB. The host had no room for that, so "with" gets less information there than it normally would.
+- For `rsshub`, Bugfork also compares with a developer's machine of 8 GB. The host had no room for that second machine. The diagnosis can still give a fork 8 GB for a moment.
 - The saved failure and its diagnosis already exist when the clock starts. Bugfork makes them in the background after an error. Each run file of "with" says how long every step took (`capsule.ms`).
 - The app's code holds the Bugfork hook, with the list of settings that it records. Both sides can read it.
 - The judge is Bugfork's own verify, with the extra look at the answer.
@@ -124,3 +124,5 @@ We tested two versions, and we never mix their results.
 **These are not unseen bugs.** We built the diagnosis while we tried it on these same bugs. Nothing in its code names or checks for one of them, but we know that it works on them because we tried. Bugs that we did not use may give a worse result.
 
 The prompt and the rules are the same as for the first version, on both sides.
+
+**`rsshub` has two pairs.** In the first one the diagnosis had failed while the capsule was made, so the side with Bugfork ran without it. The harness did not notice. We keep that pair, and ran one extra pair with the diagnosis. We report both. Since then the harness looks before each run whether the diagnosis gives the same kind of answer as in our check. If not, it makes the capsule again, before Claude starts, and writes down why.

@@ -1,0 +1,39 @@
+{
+  "bug": "aurral",
+  "arm": "with",
+  "at": "2027-01-01T16:51:45.437Z",
+  "void": false,
+  "seconds": 50,
+  "inputTokens": 16,
+  "outputTokens": 5573,
+  "cachedTokens": 277367,
+  "usd": 0.453624,
+  "turns": 21,
+  "started": 1798822305437,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "592431e",
+  "capsule": {
+    "id": "cap_01MB8GFFQYFDH8XJWSF41M5VJW",
+    "needs": "environment",
+    "diagnosis": "period.timeZone on /app/backend/services/wrapped/metrics.ts:464: \"Etc/Unknown\" fails, \"UTC\" works",
+    "ms": {
+      "ingest": 1,
+      "image": 40,
+      "boot": 1832,
+      "seed": 3268,
+      "control": 23562,
+      "replay": 1657,
+      "verify": 0,
+      "capture": 196,
+      "diagnose": 20362
+    },
+    "room": 63
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 27,
+  "lookups": []
+}

@@ -1,0 +1,57 @@
+diff --git a/lib/utils/parse-js.test.ts b/lib/utils/parse-js.test.ts
+new file mode 100644
+index 0000000..b1577a9
+--- /dev/null
++++ b/lib/utils/parse-js.test.ts
+@@ -0,0 +1,30 @@
++import { afterEach, describe, expect, it, vi } from 'vitest';
++
++import { parseScriptSource } from './parse-js';
++
++afterEach(() => {
++    vi.unstubAllGlobals();
++});
++
++describe('parseScriptSource', () => {
++    it('parses on hosts that cannot allocate very large array buffers', () => {
++        const NativeArrayBuffer = ArrayBuffer;
++        vi.stubGlobal(
++            'ArrayBuffer',
++            class extends NativeArrayBuffer {
++                constructor(byteLength: number) {
++                    if (byteLength > 2 ** 30) {
++                        throw new RangeError('Array buffer allocation failed');
++                    }
++                    super(byteLength);
++                }
++            }
++        );
++
++        const { program, errors } = parseScriptSource('window.__DATA__ = { title: "世界" };');
++
++        expect(errors).toEqual([]);
++        expect(program.body).toHaveLength(1);
++        expect(program.body[0].type).toBe('ExpressionStatement');
++    });
++});
+diff --git a/lib/utils/parse-js.ts b/lib/utils/parse-js.ts
+index 6d2e06d..b08ce27 100644
+--- a/lib/utils/parse-js.ts
++++ b/lib/utils/parse-js.ts
+@@ -1,11 +1,13 @@
+-import { type OxcError, parseSync, type Program, rawTransferSupported } from 'oxc-parser';
++import { type OxcError, parseSync, type Program } from 'oxc-parser';
+ 
++// Do not enable `experimentalRawTransfer`: it allocates a 6 GiB ArrayBuffer for every parser buffer, whatever the source size.
++// Hosts that cannot reserve that much memory fail with "RangeError: Array buffer allocation failed",
++// and `rawTransferSupported()` only checks the platform and the runtime version, not the available memory.
+ export const parseScriptSource = (source: string): { program: Program; errors: OxcError[] } => {
+     const { program, errors } = parseSync('script.js', source, {
+         lang: 'js',
+         sourceType: 'script',
+         preserveParens: false,
+-        experimentalRawTransfer: rawTransferSupported(),
+-    } as never);
++    });
+     return { program, errors };
+ };
