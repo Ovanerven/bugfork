@@ -17,7 +17,7 @@
   "differs": "headers[\"Content-Length\"]: 91 in the failing copy, undefined in the working one. Changing it alone did not fix the request."
  },
  "immich-empty-album": {
-  "where": "/usr/srcdist/services/album.service.js:53"
+  "where": "dist/services/album.service.js:53"
  },
  "kysely-migrations": {
   "where": "packages/kysely/dist/esm/migration/migrator.js:352",
