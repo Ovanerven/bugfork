@@ -68,7 +68,7 @@ const HIDDEN = "[hidden]";
 const secretName = /pass|secret|token|key(?!board)|auth(?!or)|cookie|session|credential|dsn|private/i;
 const secretValue = /eyJ[\w-]+\.[\w-]+\.[\w-]*|\b(?:sk|pk|rk|whsec)[_-][\w-]{8,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}|\bgh[a-z]_\w{20,}|\bgithub_pat_\w+|\bxox[a-z]-[\w-]+|\b(?:Bearer|Basic)\s+[^\s"]+|-----BEGIN [^-]*PRIVATE KEY-----[^"]*/gi;
 const inUrl = /(\w:\/\/)[^\s\/@"]+@/g;
-const hideIn = (text: string) => text.replace(secretValue, HIDDEN).replace(inUrl, `$1${HIDDEN}@`);
+export const hideIn = (text: string) => text.replace(secretValue, HIDDEN).replace(inUrl, `$1${HIDDEN}@`);
 
 /** A value as it may leave the machine: without what is secret by its name or its form. The forks use the real one. */
 export function shown(name: string, text: string): string {

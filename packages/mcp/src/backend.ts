@@ -8,11 +8,18 @@ type Machine = { machineId: string };
 type Result = { code: number; stdout: string; stderr: string };
 type Replay = { status: number; fingerprint?: string; reproduced: boolean; body: unknown };
 export type Verification = {
-  /** The trigger answered 2xx or 3xx and without the original fingerprint. */
+  /** The trigger answered 2xx or 3xx, without the original fingerprint and not another answer than a working copy's. */
   passed: boolean;
   reproduced: boolean;
   fingerprint?: string;
   status: number;
+  answer?: {
+    result: "same" | "different" | "not-compared";
+    message: string;
+    differences?: { field: string; got: string; working: string }[];
+    leftOut?: string[];
+    accepted?: true;
+  };
   ms: number;
   steps: { step: string; ms: number; status?: number; detail?: string }[];
 };

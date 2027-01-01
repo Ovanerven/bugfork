@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { loadConfig, type Config } from "./config.ts";
 import { createApp } from "./http.ts";
 import { prCommand } from "./pull-request.ts";
-import { bigMs, bold, dim, green, NEEDS, red, renderNeeds, renderRecord, renderStep } from "./render.ts";
+import { bigMs, bold, dim, green, NEEDS, red, renderNeeds, renderRecord, renderStep, renderVerification } from "./render.ts";
 import { BugforkService, ServiceError } from "./service.ts";
 import { virtaxVm, type Vm } from "./vm.ts";
 
@@ -18,6 +18,7 @@ const USAGE = `bugfork <command>
   open <id> [--rm]                     human fork with a shell at the bug (--rm: remove it on exit)
   fork <id> [--agent] [--by <name>]
   reset <machineId>
+  verify <machineId> [--accept-answer]  check a fix (--accept-answer: pass it although a working copy answers differently)
   pr <capsule> [--fork <machineId>] [--repo <path>] [--path <subdir>] [--base <branch>]
                [--exclude <pattern>]... [--allow-ci] [--dry-run]
                                        open a pull request from a diff that passed verify
@@ -91,6 +92,7 @@ async function main(argv: string[]): Promise<number> {
       fake: { type: "boolean", default: false },
       replace: { type: "boolean", default: false },
       json: { type: "boolean", default: false },
+      "accept-answer": { type: "boolean", default: false },
       rm: { type: "boolean", default: false },
       agent: { type: "boolean", default: false },
       by: { type: "string" },
@@ -193,6 +195,11 @@ async function main(argv: string[]): Promise<number> {
         const made = await service.reset(needs("machineId"), values.by ?? userInfo().username);
         console.log(`${made.machineId}\n${green(bigMs(made.ms))}`);
         return 0;
+      }
+      case "verify": {
+        const done = await service.verify(needs("machineId"), values.by ?? userInfo().username, undefined, values["accept-answer"]);
+        console.log(renderVerification(done));
+        return done.passed ? 0 : 2;
       }
       case "purge": {
         if (!values.subject) throw new Error("usage: bugfork purge --subject <hashedId>");

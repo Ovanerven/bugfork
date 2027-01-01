@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AuditEntry, CapsuleRecord } from "@bugfork/contract";
+import type { AnswerCheck, Reference } from "./answer.ts";
 
 export interface Stored {
   record: CapsuleRecord;
@@ -16,7 +17,9 @@ export interface Stored {
     /** The commit of /app when the point was taken. */
     baseCommit?: string;
     /** By fork: the hash of the diff that passed verify, so that only that diff becomes a pull request. */
-    verified?: Record<string, { sha256: string; at: string; status: number; expectStatus?: number }>;
+    verified?: Record<string, { sha256: string; at: string; status: number; expectStatus?: number; answer: AnswerCheck["result"] }>;
+    /** What a working copy answered to the failing request. Never part of an API answer, and no fork holds it. */
+    reference?: Reference;
     /** Machines that still have to be removed. */
     doomed: string[];
     /** What a later failure must equal to count as a repeat of this one. */

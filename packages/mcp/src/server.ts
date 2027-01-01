@@ -105,7 +105,7 @@ export function createServer(backend: BugforkBackend, actor = "mcp") {
   }, ({ id, path, content }) => run(id, () => backend.write(current(id), path, content)));
 
   server.registerTool("capsule_verify", {
-    description: "The real pass/fail check of a fix: restarts the app on the current code, seeds the captured state again and replays the whole request sequence and the trigger. passed=true means the trigger answered 2xx or 3xx without the original error. Check steps too: earlier requests should answer as they did in production. This changes the database and memory; capsule_reset brings the failing moment back. When it passes, show the diff, leave the fork open and tell the person to run `bugfork pr <id>`. Any edit after that needs a new capsule_verify.",
+    description: "The real pass/fail check of a fix: restarts the app on the current code, seeds the captured state again and replays the whole request sequence and the trigger. passed=true means the trigger answered 2xx or 3xx without the original error, and not something else than a working copy answers. Read answer: it says which fields differ from the working copy, or why the answer could not be compared, in which case you check it yourself. Never write the expected value into the code to pass. If you think a different answer is right, say so and let the person decide: only they can accept it. Check steps too: earlier requests should answer as they did in production. This changes the database and memory; capsule_reset brings the failing moment back. When it passes, show the diff, leave the fork open and tell the person to run `bugfork pr <id>`. Any edit after that needs a new capsule_verify.",
     inputSchema: capsule,
   }, ({ id }) => run(id, () => backend.verify(current(id))));
 

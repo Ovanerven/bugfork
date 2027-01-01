@@ -104,14 +104,14 @@ describe("control runs", () => {
     });
     expect(ran("dev")[0]!.got).toEqual(["health", "seed", "trail", "trail", "trigger"]);
     const dev = h.creates().find((c) => c.described.labels.labels.role === "control" && c.start.oci)!;
-    expect(h.creates().map((c) => c.described.labels.labels.role)).toEqual(["source", "control", "control"]);
+    expect(h.creates().map((c) => c.described.labels.labels.role)).toEqual(["source", "control", "control", "control"]);
     expect(h.control.server.calls.filter((c) => c.method === "Disk.FromImage").map((c) => (c.request as any).image)).toContain(`${DEV}:a1b2c3d`);
     expect(Number(dev.start.oci.size.cpus)).toBe(8);
     expect(Number(dev.start.oci.size.memory)).toBe(3000 * 2 ** 20);
     const tokens = h.creates().filter((c) => c.start.oci).map((c) => c.start.oci.inside.environment.env.CAPSULE_TOKEN.value);
     expect(new Set(tokens).size).toBe(2);
     expectNoEgress(h, 3);
-    expect(controlSteps().map((s) => s.ok)).toEqual([true, true, true]);
+    expect(controlSteps().map((s) => s.ok)).toEqual([true, true, true, true]);
     expect(controlSteps().map((s) => s.detail)).toContain(`dev-environment: HTTP 200, not reproduced on ${DEV}:a1b2c3d, 8 CPUs, 3000 MiB`);
     expectClean();
   });

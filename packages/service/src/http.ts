@@ -69,8 +69,9 @@ export function createApp(service: BugforkService): Server {
     ["POST", /^\/api\/forks\/([^/]+)\/replay$/, ([machine], _r, _u, actor) => service.replay(machine!, actor)],
     ["POST", /^\/api\/forks\/([^/]+)\/reset$/, ([machine], _r, _u, actor) => service.reset(machine!, actor)],
     ["POST", /^\/api\/forks\/([^/]+)\/verify$/, async ([machine], request, _u, actor) => {
-      const { expectStatus } = await json(request, true);
-      return service.verify(machine!, actor, expectStatus as number | undefined);
+      const { expectStatus, acceptAnswer } = await json(request, true);
+      if (acceptAnswer !== undefined && typeof acceptAnswer !== "boolean") throw new ServiceError(400, "acceptAnswer must be true or false");
+      return service.verify(machine!, actor, expectStatus as number | undefined, acceptAnswer);
     }],
     ["POST", /^\/api\/forks\/([^/]+)\/apply$/, async ([machine], request, _u, actor) => {
       const { patch } = await json(request);

@@ -1,4 +1,5 @@
 import type { CapsuleRecord, TimelineStep } from "@bugfork/contract";
+import type { Verification } from "./service.ts";
 
 // Digits large enough to read in a screen recording.
 const FONT: Record<string, string[]> = {
@@ -27,6 +28,15 @@ export function renderStep(step: TimelineStep): string {
   const mark = step.ok ? green("✓") : red("✗");
   const head = `${mark} ${bold(step.step.toUpperCase())}${step.detail ? `  ${dim(step.detail)}` : ""}`;
   return `${head}\n${(step.ok ? green : red)(bigMs(step.ms))}\n`;
+}
+
+export function renderVerification({ passed, reproduced, status, answer, ms }: Verification): string {
+  return [
+    `${passed ? green("✓") : red("✗")} ${bold(passed ? "PASSED" : "FAILED")}  HTTP ${status}${reproduced ? ", the same error" : ""}  ${ms} ms`,
+    ...(answer ? [`  ${answer.message}`] : []),
+    ...(answer?.differences ?? []).flatMap((d) => [`    ${bold(d.field)}`, `      this fix      ${d.got}`, `      working copy  ${d.working}`]),
+    ...(answer?.leftOut ? [`  not compared: ${answer.leftOut.join(", ")}`] : []),
+  ].join("\n");
 }
 
 export const NEEDS = {

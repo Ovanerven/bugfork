@@ -7,6 +7,7 @@ import { tmpdir, userInfo } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { CapsuleRecord } from "@bugfork/contract";
+import type { AnswerCheck } from "./answer.ts";
 import { CAPSULE_ID } from "./store.ts";
 
 export interface VerifiedDiff {
@@ -16,6 +17,8 @@ export interface VerifiedDiff {
   status: number;
   /** Set when the person told verify which status to expect. */
   expectStatus?: number;
+  /** How its answer compared with a working copy's. "different" passed only because a person accepted it. */
+  answer?: AnswerCheck["result"];
 }
 
 export interface PullRequestInput {
@@ -109,6 +112,12 @@ function verdict(record: CapsuleRecord): string | undefined {
     : "Control runs: the error depends on production's environment.";
 }
 
+const ANSWER: Record<AnswerCheck["result"], string> = {
+  same: "The answer is the one that a working copy gives to the same request.",
+  different: "**The answer is not the one that a working copy gives. A person accepted that when they ran verify.**",
+  "not-compared": "The answer itself was not compared with a working copy's: check that it is right.",
+};
+
 function bodyFor(record: CapsuleRecord, verified: VerifiedDiff, leftOut: PullRequest["leftOut"]): string {
   const { error, trigger, trail } = record.bundle;
   const matched = record.matched;
@@ -121,6 +130,7 @@ function bodyFor(record: CapsuleRecord, verified: VerifiedDiff, leftOut: PullReq
     "## What verify checked",
     "",
     `The app was restarted on the changed code, the captured state was seeded again, and ${trail.length} earlier request${trail.length === 1 ? "" : "s"} and the failing request were replayed. It answered HTTP ${Number(verified.status)}${verified.expectStatus ? " (the status verify was told to expect)" : ""} without the original error, at ${code(verified.verifiedAt)}.`,
+    ...(verified.answer ? [ANSWER[verified.answer]] : []),
     ...(leftOut.length
       ? ["", "## Left out", "", "Verify ran with these changes too. This branch without them was not run.", "", ...leftOut.map((f) => `- ${code(f.path)} (${f.why})`)]
       : []),

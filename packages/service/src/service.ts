@@ -3,6 +3,7 @@ import { posix } from "node:path";
 import type { BundleV1, CapsuleRecord, CapsuleStatus, TimelineStep } from "@bugfork/contract";
 import { REPLAY } from "@bugfork/contract";
 import { verify } from "@bugfork/sdk";
+import { answerOf, compare, type Answer, type AnswerCheck } from "./answer.ts";
 import { invalidBundle, scrub } from "./bundle.ts";
 import type { Config } from "./config.ts";
 import { Controls } from "./controls.ts";
@@ -28,13 +29,18 @@ export interface VerifyStep {
   detail?: string;
 }
 export interface Verification {
-  /** The trigger answered 2xx or 3xx, or exactly `expectStatus` when given, and without the original fingerprint. */
+  /**
+   * The trigger answered 2xx or 3xx, or exactly `expectStatus` when given, without the original fingerprint, and not
+   * another answer than a working copy gives, unless a person accepted that.
+   */
   passed: boolean;
   reproduced: boolean;
   fingerprint?: string;
   status: number;
   /** Only when the caller named it, so that a reviewer sees the default was changed. */
   expectStatus?: number;
+  /** How the answer compares with a working copy's. Left out when the request failed anyway. */
+  answer?: AnswerCheck;
   ms: number;
   steps: VerifyStep[];
 }
@@ -48,6 +54,8 @@ const OUTPUT_LIMIT = 1_000_000;
 const APP_DIR = "/app";
 /** A fork has no network. Without this, npm and npx try the registry for over a minute before they say so. */
 const OFFLINE = { npm_config_offline: "true" };
+/** For the log, which holds no answers. */
+const ANSWERS: Record<AnswerCheck["result"], string> = { same: ", same answer as a working copy", different: ", another answer than a working copy", "not-compared": "" };
 /** How long a capsule that failed still takes repeats: a broken one must not cost a machine per error, nor swallow a bug for good. */
 const FAILED_TAKES_REPEATS_MS = 10 * 60_000;
 /** After a reboot a pid can belong to another program, so an owner that did nothing for this long is taken for dead. */
@@ -325,7 +333,7 @@ export class BugforkService {
     for (const machineId of internal.doomed) await this.removeDoomed(id, machineId);
     await this.#controls.dropTracePoints(id);
     // Its control runs died with the process: they start again from the seeded point, which they remove at the end.
-    if (record.status === "captured" && !record.needs) this.control(id, record.pointId!);
+    if (record.status === "captured" && !(record.needs && internal.reference)) this.control(id, record.pointId!);
     else if (internal.seededPointId) await this.#controls.dropPoint(id, internal.seededPointId);
   }
 
@@ -654,7 +662,7 @@ export class BugforkService {
    * The real check of a fix: restarts the app in the fork so that it runs the code on disk, seeds the captured state
    * again and replays the whole trail and the trigger. It changes the fork's database and memory.
    */
-  verify(machineId: string, actor?: string, expectStatus?: number): Promise<Verification> {
+  verify(machineId: string, actor?: string, expectStatus?: number, acceptAnswer = false): Promise<Verification> {
     // A 4xx is no fix unless the caller says it is the right answer: rejecting the customer also loses the error.
     if (expectStatus !== undefined && !(Number.isInteger(expectStatus) && expectStatus >= 200 && expectStatus <= 499)) {
       throw new ServiceError(400, "expectStatus must be an integer from 200 to 499");
@@ -699,14 +707,25 @@ export class BugforkService {
         const reproduced = fingerprint === record.bundle.error.fingerprint;
         const answered = expectStatus === undefined ? got.status >= 200 && got.status < 400 : got.status === expectStatus;
         passed = answered && !reproduced;
+        const answer = passed ? await this.checkAnswer(record.id, answerOf(got), expectStatus) : undefined;
+        if (answer?.result === "different") {
+          if (acceptAnswer) {
+            answer.accepted = true;
+            answer.message += " A person accepted it.";
+          } else {
+            passed = false;
+            answer.message += ` If this answer is right too, a person can accept it: bugfork verify ${machineId} --accept-answer`;
+          }
+        }
         const needs = !expected && !reproduced && got.status >= 400 && got.status < 500 ? ", needs 2xx or 3xx" : "";
-        outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${expected}${reproduced ? ", same error" : needs}`;
+        outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${expected}${reproduced ? ", same error" : needs}${answer ? ANSWERS[answer.result] + (answer.accepted ? ", accepted" : "") : ""}`;
         const result = {
           passed,
           reproduced,
           ...(fingerprint ? { fingerprint } : {}),
           status: got.status,
           ...(expectStatus === undefined ? {} : { expectStatus }),
+          ...(answer ? { answer } : {}),
           ms: elapsed(since),
           steps,
         };
@@ -714,7 +733,7 @@ export class BugforkService {
         if (passed && tested && tested === (await current())) {
           this.store.update(record.id, (s) => {
             if (!s.record.forks.some((f) => f.machineId === machineId)) return;
-            (s.internal.verified ??= {})[machineId] = { sha256: sha256(tested), at: new Date().toISOString(), status: got.status, ...(expectStatus === undefined ? {} : { expectStatus }) };
+            (s.internal.verified ??= {})[machineId] = { sha256: sha256(tested), at: new Date().toISOString(), status: got.status, ...(expectStatus === undefined ? {} : { expectStatus }), answer: answer!.result };
           });
         }
         return result;
@@ -727,6 +746,17 @@ export class BugforkService {
           void s.record.timeline.push({ step: "verify", startedAt, ms: elapsed(since), ok: passed, detail: `fix check in ${machineId}: ${outcome}` }));
       }
     });
+  }
+
+  private async checkAnswer(id: string, got: Answer, expectStatus?: number): Promise<AnswerCheck> {
+    await this.#controls.answered(id);
+    const { internal } = this.require(id);
+    const working = internal.reference?.answers?.[0].status;
+    if (expectStatus !== undefined && working !== undefined && working !== expectStatus) {
+      return compare({ from: internal.reference!.from, why: `verify was told to expect HTTP ${expectStatus}, and the working copy answers HTTP ${working}` }, got);
+    }
+    const why = internal.owner ? "the control runs have not finished, so run verify again later" : undefined;
+    return compare(internal.reference ?? (why ? { from: "no-history", why } : undefined), got);
   }
 
   /** Applies a patch, such as a diff taken before a reset, to the fork's /app. */
@@ -769,7 +799,7 @@ export class BugforkService {
       if (!verified) throw new ServiceError(409, "this fork has no changes that passed its last verify: run verify");
       const patch = await this.patchOf(record.id, machineId);
       if (sha256(patch) !== verified.sha256) throw new ServiceError(409, "the fork changed after verify passed: run verify again");
-      return { machineId, patch, verifiedAt: verified.at, status: verified.status, ...(verified.expectStatus ? { expectStatus: verified.expectStatus } : {}) };
+      return { machineId, patch, verifiedAt: verified.at, status: verified.status, answer: verified.answer, ...(verified.expectStatus ? { expectStatus: verified.expectStatus } : {}) };
     });
   }
 
@@ -883,6 +913,7 @@ export class BugforkService {
           scrub(s.record);
           delete s.internal.replayToken;
           delete s.internal.verified;
+          delete s.internal.reference;
           delete s.internal.repeats;
           delete s.internal.group;
         }, { expired: true });
@@ -904,6 +935,7 @@ export class BugforkService {
         scrub(s.record, true);
         delete s.internal.replayToken;
         delete s.internal.verified;
+        delete s.internal.reference;
         delete s.internal.repeats;
         delete s.internal.group;
       }, { expired: true });
