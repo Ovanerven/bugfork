@@ -13,7 +13,7 @@ const start = (root, r) => {
     });
   };
   const pause = () => { cancelAnimationFrame(frame); frame = 0; play.textContent = 'Play'; };
-  const tick = ms => { t = Math.min(end, t + (ms - last) / 1000 * q('[name=speed]:checked').value); last = ms; show(); if (t >= end) pause(); else frame = requestAnimationFrame(tick); };
+  const tick = ms => { t = Math.min(end, t + (ms - last) / 1000 * q('.bar input:checked').value); last = ms; show(); if (t >= end) pause(); else frame = requestAnimationFrame(tick); };
   play.onclick = () => { if (frame) return pause(); if (t >= end) t = 0; play.textContent = 'Pause'; show(); last = performance.now(); frame = requestAnimationFrame(tick); };
   range.oninput = () => { t = +range.value; last = performance.now(); show(); };
   show(); return pause;
