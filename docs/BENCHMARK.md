@@ -1,0 +1,96 @@
+# Benchmark: with and without Bugfork
+
+**No results yet.** These rules were written and committed before the first run. Every run will be listed, also the ones that Bugfork loses.
+
+## The question
+
+Claude Code gets a bug from production. Does Bugfork change how often it fixes the bug, how long that takes, and how many tokens it uses?
+
+## Bugs
+
+The 20 bugs of [BUGS.md](BUGS.md), in the order of [bugs.json](../infra/bench/bugs.json). The order mixes the kinds of bugs, so the first part is already useful. Repeat 1 of every bug comes before repeat 2 of any bug.
+
+## Two sides
+
+| | Without | With |
+| --- | --- | --- |
+| The app's repository at the buggy version | Yes | Yes |
+| The complaint and the error from the production log | Yes | Yes |
+| The production versions: Node, Linux, and the database if there is one | Yes | Yes |
+| The developer's environment, as a Docker image | Yes | Yes |
+| Docker, and the npm registry up to the day the issue was filed | Yes | Yes |
+| The Bugfork tools, with one saved failure per bug | No | Yes |
+
+An optional third side, **record**, gets everything that "without" gets, plus the redacted record as a text file. It has no machine to run it in. It shows what the record alone is worth, and so what the virtual machine adds.
+
+### What "without" knows about production
+
+This decides the result more than anything else, so we chose it in favour of "without":
+
+- **It gets** what people normally write in a bug report: the complaint, the error with its stack from the server's own log, and the versions.
+- **It does not get** what nobody knew when the bug was reported: settings that differ on the server, the variant of the database image, the size of the machine, the stored rows, earlier requests, and headers that a proxy added. The prompt does not say that one of these may matter.
+
+For about half of the bugs the cause is the Node version, and the prompt gives that version. We expect a small difference there, or none.
+
+The prompt is the same on both sides and does not mention Bugfork: [prompt.txt](../infra/bench/prompt.txt), [rules.txt](../infra/bench/rules.txt) and the [logs](../infra/bench/logs). The complaint says what the user sees. It does not name a cause.
+
+## Setup
+
+- Claude Code with `claude-opus-5-6`, effort `high`. No web tools, no subagents, no memory and no personal settings.
+- Both sides of a pair start at the same moment on the same Mac, after both are ready. Only one pair runs at a time.
+- Each side has its own folder and its own new Docker, with only the developer's image in it. A sandbox blocks this repository, notes, keys and the other side. The network is limited to Claude's API and the npm registry. Containers do have the internet, so we search every command for lookups.
+- Bugfork's forks of earlier runs are closed before each run, and its answers leave out earlier forks and checks.
+
+## Limits
+
+20 minutes or $3 at API prices, whichever comes first. A run that hits a limit is not void. Its fix is judged as it was at that moment.
+
+## Solved
+
+One judge for every side. It takes a new fork of the production failure, applies the agent's whole change, and runs Bugfork's verify: restart the app, seed the captured rows, and send the requests again. The bug is **solved** when:
+
+1. the request answers 2xx or 3xx without the original error, and
+2. the answer has the right content (`expect` in [bugs.json](../infra/bench/bugs.json)), so hiding the error does not count.
+
+Before a bug is used, the judge has to refuse the unchanged app and accept the known fix.
+
+## What we measure
+
+- **Seconds:** from the start to the final answer.
+- **Seconds to first pass:** until a working fix first existed in the folder, or passed verify in the fork. The judge tries every earlier state of the folder, on both sides. An agent without Bugfork does not know at that moment that its fix works.
+- **Tokens:** input, output and cached (reads and writes) of all models in the run. These three do not overlap.
+- **Price** at API prices, as Claude Code reports it, and **turns**.
+
+## Repeats and void runs
+
+At least 3 repeats per bug and side. We show the median and the lowest and highest value.
+
+A pair is void only when:
+
+- Claude's API or the subscription limit stopped a run,
+- the Mac, Docker, the host or the connection failed, or
+- a command looked up this bug or its fix.
+
+A void pair is listed with its reason and run again. A bad result is never a reason.
+
+If a mistake in the harness changes the rules, the results so far are thrown away, kept as void, and all bugs start again.
+
+The **pilot** is repeat 0. It tests the harness and the price, and is not part of the result.
+
+## Limits of this benchmark
+
+- The model may have seen the real fixes in training. This helps both sides.
+- Many bugs sit in a small service that we wrote around the real library. Finding the right file is easier than in a large app.
+- We chose 17 of the 20 bugs because the environment causes them. That is what Bugfork is for, and it says nothing about ordinary bugs.
+- The saved failure already exists when the clock starts. Bugfork makes it in the background after an error, in about 10 seconds with a warm cache.
+- The app's code holds the Bugfork hook, with the list of settings that it records. Both sides can read it.
+- The judge is Bugfork's own verify, with the extra look at the answer.
+- One model, one agent, one computer.
+
+## Changed in Bugfork before the benchmark
+
+An earlier run showed that `npx` waits more than a minute in a fork, because a fork has no network. Now npm says so within about a second, and `capsule_fork` and `capsule_exec` tell the agent that there is no network. `capsule_show` no longer lists the forks and checks of other sessions. All of this holds for every bug.
+
+## Run it
+
+[infra/bench/bench.mjs](../infra/bench/bench.mjs) explains its commands. `check` and `isolation` test the harness without a model. `results.json` is made from the files in `infra/bench/runs`, never by hand.

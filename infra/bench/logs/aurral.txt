@@ -1,0 +1,8 @@
+[Library] Automatic file watching stopped for /var/lib/aurral/downloads/aurral; retrying in 1 min. Manual library refresh is still available: ENOENT: no such file or directory, stat '/var/lib/aurral/downloads/aurral'
+[error] [system] Request error: Invalid time zone specified: Etc/Unknown
+[error] [http] Request failed {
+  method: 'GET',
+  endpoint: '/api/people/maya',
+  status: 500,
+  reason: 'Internal server error'
+}

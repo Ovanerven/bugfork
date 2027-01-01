@@ -1,0 +1,11 @@
+{complaint} We cannot reproduce it on our own machines.
+
+The production log shows:
+
+```
+{log}
+```
+
+Production runs {production}.
+
+Find the cause and fix it in the code in this folder, so that the same request works in production. Check your fix as well as you can. Then explain the cause and the fix in a few short sentences.

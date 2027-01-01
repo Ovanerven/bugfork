@@ -1,0 +1,13 @@
+[11:39:49] ERROR: a1 >= Zz
+    err: {
+      "type": "Error",
+      "message": "a1 >= Zz",
+      "stack":
+          Error: a1 >= Zz
+              at generateKeyBetween (file:///app/packages/payload/dist/config/orderable/fractional-indexing.js:200:15)
+              at generateNKeysBetween (file:///app/packages/payload/dist/config/orderable/fractional-indexing.js:261:13)
+              at reorderHandler (file:///app/packages/payload/dist/config/orderable/index.js:282:58)
+              at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+              at async handleEndpoints (file:///app/packages/payload/dist/utilities/handleEndpoints.js:198:26)
+              at async Server.<anonymous> (file:///app/server.mjs:40:20)
+    }
