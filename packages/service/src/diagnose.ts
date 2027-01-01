@@ -63,6 +63,24 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const parse = (code: string): unknown => { try { return JSON.parse(code); } catch { return undefined; } };
 const short = (text: string) => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
 
+// The bundle is redacted before it gets here, but a variable can also hold a setting from the app's own image.
+const HIDDEN = "[hidden]";
+const secretName = /pass|secret|token|key(?!board)|auth(?!or)|cookie|session|credential|dsn|private/i;
+const secretValue = /eyJ[\w-]+\.[\w-]+\.[\w-]*|\b(?:sk|pk|rk|whsec)[_-][\w-]{8,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}|\bgh[a-z]_\w{20,}|\bgithub_pat_\w+|\bxox[a-z]-[\w-]+|\b(?:Bearer|Basic)\s+[^\s"]+|-----BEGIN [^-]*PRIVATE KEY-----[^"]*/gi;
+const inUrl = /(\w:\/\/)[^\s\/@"]+@/g;
+const hideIn = (text: string) => text.replace(secretValue, HIDDEN).replace(inUrl, `$1${HIDDEN}@`);
+
+/** A value as it may leave the machine: without what is secret by its name or its form. The forks use the real one. */
+export function shown(name: string, text: string): string {
+  if (secretName.test(name) && text !== "undefined" && text !== "null") return HIDDEN;
+  const value = parse(text);
+  if (typeof value === "object" && value !== null) {
+    return short(hideIn(JSON.stringify(value, (key, v: unknown) => (key && v !== null && secretName.test(key) ? HIDDEN : v))));
+  }
+  // The debugger's summary of an object, such as `Config {url: "…", apiKey: "…"}`.
+  return short(hideIn(text.replace(/([\w$-]+)(: )("(?:[^"\\]|\\.)*"?|[^,}\]]+)/g, (all, key: string, colon: string) => (secretName.test(key) ? `${key}${colon}${HIDDEN}` : all))));
+}
+
 /** A clock reading differs between any two runs, and is almost never the cause: tried last. */
 const clock = (a: string, b: string) => {
   const [x, y] = [a, b].map((t) => (/^\d{13}$/.test(t) ? Number(t) : /^"\d{4}-\d\d-\d\dT/.test(t) ? Date.parse(t.slice(1, -1)) : NaN)) as [number, number];
@@ -145,7 +163,7 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
   // A function that calls itself comes by one place more than once: the visit that failed is the last one.
   const lines = first.frames.filter((f, n, all) => all.findIndex((o) => same(o.raw, f.raw)) === n).slice(0, 6);
   const base: Diagnosis = {
-    error: first.error!, where: where(first.frames[0]!), frames: lines.map((f) => ({ ...where(f), reached: false, differences: [] })),
+    error: { name: first.error!.name, message: hideIn(first.error!.message) }, where: where(first.frames[0]!), frames: lines.map((f) => ({ ...where(f), reached: false, differences: [] })),
     tries: [], ms: 0, node: { failing: bad.node, ...(comparable ? { working: comparable.node } : {}) },
   };
   const done = (d: Diagnosis): Diagnosis => ({ ...d, ms: Math.round(performance.now() - since) });
@@ -163,8 +181,8 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
   base.frames.forEach((frame, n) => {
     const { mine, other, differs } = stops[n]!;
     frame.reached = !!other;
-    frame.differences = differs.slice(0, 8).map((d) => ({ variable: label(d), failing: short(d.from), working: short(d.to) }));
-    if (n === 0 && mine) frame.variables = Object.fromEntries(Object.entries(mine.frames[0]!.variables ?? {}).slice(0, 15).map(([k, v]) => [k, short(v.text)]));
+    frame.differences = differs.slice(0, 8).map((d) => ({ variable: label(d), failing: shown(label(d), d.from), working: shown(label(d), d.to) }));
+    if (n === 0 && mine) frame.variables = Object.fromEntries(Object.entries(mine.frames[0]!.variables ?? {}).slice(0, 15).map(([k, v]) => [k, shown(k, v.text)]));
   });
   if (comparable) base.comparedWith = working!.name;
 
@@ -211,7 +229,7 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
     runs.forEach((run, i) => {
       const d = chosen[i]!;
       base.tries.push({
-        ...where(lines[n]!), variable: label(d), failing: short(d.from), working: short(d.to), status: run.got.answer?.status ?? 0,
+        ...where(lines[n]!), variable: label(d), failing: shown(label(d), d.from), working: shown(label(d), d.to), status: run.got.answer?.status ?? 0,
         fixed: fails && (!!d.memory || !!run.got.changed) && worked(run.got),
         // No error is not enough: a wrong value can also avoid it.
         ...(comparable ? { sameAnswer: run.got.answer?.hash !== undefined && run.got.answer.hash === comparable.answer!.hash } : {}), forkMs: run.forkMs, ms: run.ms,

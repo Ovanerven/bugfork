@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { differences } from "../src/diagnose.ts";
+import { differences, shown } from "../src/diagnose.ts";
 
 const value = (v: unknown) => ({ text: JSON.stringify(v) ?? "undefined", code: JSON.stringify(v) ?? "undefined" });
 const labels = (found: ReturnType<typeof differences>) => found.map((d) => [d.name, ...d.path].join("."));
@@ -24,6 +24,20 @@ describe("differences between two copies", () => {
   });
   it("leaves out what cannot be made again in another copy", () => {
     expect(differences({ socket: { text: "Socket {}" } }, { socket: { text: "Socket {…}" } })).toEqual([]);
+  });
+});
+
+describe("values that are shown", () => {
+  it("hides secrets by name and by form, at any depth", () => {
+    expect(shown("config.apiKey", '"abc"')).toBe("[hidden]");
+    expect(shown("config", '{"db":{"password":"abc","port":5432},"auth":{"user":"u"}}')).toBe('{"db":{"password":"[hidden]","port":5432},"auth":"[hidden]"}');
+    expect(shown("config", 'Config {port: 80, apiKey: "a, b", next: 1}')).toBe("Config {port: 80, apiKey: [hidden], next: 1}");
+    expect(shown("url", '"postgres://me:abc@db:5432/app"')).toBe('"postgres://[hidden]@db:5432/app"');
+    expect(shown("h", '"Bearer abc.def"')).toBe('"[hidden]"');
+  });
+  it("leaves ordinary values alone", () => {
+    for (const [name, text] of [["period.timeZone", '"Etc/Unknown"'], ["ARRAY_BUFFER_SIZE", "6442450928"], ["author", '"Sam"'], ["token", "undefined"], ["the machine's memory", "1969 MiB"]] as const)
+      expect(shown(name, text)).toBe(text);
   });
 });
 

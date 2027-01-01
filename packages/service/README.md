@@ -86,7 +86,7 @@ After the control runs, the service looks for the cause in forks, without a mode
 3. The failing copy is paused on such a line and saved as a point, with the request half done. Each difference gets a fork in which only that value is changed. When `BUGFORK_DEV_MEMORY_MIB` is more than production's memory, one fork grows to that size instead. One fork is left alone, and has to fail as before.
 4. A change is the `cause` when the request then works and answers the same as the working copy. Otherwise `sameAnswer` is false: it only avoided the error.
 
-At most 5 differences on 3 lines are tried. All forks and points are removed again. The result is `diagnosis` on the record, and `BUGFORK_DIAGNOSE=off` turns it off. Every step is one run, so a failure that comes and goes can mislead it. Keep well over 10 GB of the storage pool free: below that, Virtax lets writes wait.
+At most 5 differences on 3 lines are tried. All forks and points are removed again. Values that look secret, by their name or their form, show as `[hidden]` in the result: a variable can hold a setting from the app's own image. This is a pattern match, so it is no guarantee. The result is `diagnosis` on the record, and `BUGFORK_DIAGNOSE=off` turns it off. Every step is one run, so a failure that comes and goes can mislead it. Keep well over 10 GB of the storage pool free: below that, Virtax lets writes wait.
 
 `BUGFORK_MAX_REBUILDS` (default `2`) is how many reproductions one process runs at once. The rest wait in arrival order with status `received`.
 
