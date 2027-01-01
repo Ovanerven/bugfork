@@ -6,14 +6,15 @@
 
 Bugfork rebuilds the server where a production bug happened, in a [Virtax](https://virtax.dev) VM that your coding agent can fork.
 
-[**See the 20 real bugs and play back the runs**](https://ovanerven.github.io/bugfork/)
+[**See the 20 real bugs and the results**](https://ovanerven.github.io/bugfork/)
 
 ## How it works
 
 1. **Save.** The SDK sits next to your error handling, for example beside Sentry. When a request fails, it sends a small, signed and redacted record: the request, up to 20 earlier ones from that session, the rows you choose, the commit, and what the server was like (Node version, database image, CPUs, memory). Production is never snapshotted.
 2. **Rebuild.** Bugfork starts a microVM with the same versions, CPUs and memory and no internet access, and sends the requests again. Only when the same error comes back does it save the whole running machine.
 3. **Find the cause.** No AI is used here. See below.
-4. **Fix.** Claude Code gets its own copy of the failing machine in about 0.3 s, with the cause already on the table. Bugfork then restarts the app with the new code and sends the user's requests again. The fix counts only when they work.
+4. **Fix.** Claude Code gets its own copy of the failing machine in about 0.3 s, with the cause already on the table. Bugfork then restarts the app with the new code and sends the user's requests again.
+5. **Check the fix for everyone.** The answer has to be right, stay right, and work for other affected users too. See below.
 
 ## Pausing a request and letting it finish twice
 
@@ -34,13 +35,27 @@ When the cause is a value instead of the machine, Bugfork compares the variables
 
 The idea of isolating a cause by changing program state comes from delta debugging ([Zeller, 2002](https://doi.org/10.1145/587051.587053)). Doing it on a failure from production, in forks of a running machine, is what we added.
 
+## When is a bug really fixed?
+
+"The error is gone" is not enough. Bugfork asks three more questions, in its own VMs and without AI:
+
+| Question | How | What happened on real bugs |
+| --- | --- | --- |
+| **Is the answer right?** | It compares the answer with the one from a copy that works | In [Luxon #1675](https://github.com/moment/luxon/issues/1675), we wrote three wrong fixes that book another time. All three answer 200 and all three are now caught. 40 correct fixes for 16 bugs still pass |
+| **Does it stay fixed?** | It sends the same request twice more, without a restart | In [Hono #400](https://github.com/honojs/node-server/issues/400), a fix that we wrote to work only once is now caught |
+| **Who else has this problem?** | It sends the request with every other time zone, language or country, to copies of both machines | One user of [Umami](https://github.com/umami-software/umami/issues/4739) reported a broken time zone. In 33 s, Bugfork found 17 that fail. The project's own first fix still left 8 of them, and a [second fix](https://github.com/umami-software/umami/pull/4748) was needed for exactly those 8 |
+
+A wrong answer or an error that comes back fails the check. A person can accept a different answer, the agent cannot. Values that still fail do not fail the check, but the pull request lists them.
+
+The last question only works when the request holds such a value, which was so for 4 of our 20 bugs. The answers in our tests are small, so a large app may give false alarms that we have not seen. The raw results are in [infra/trace](infra/trace).
+
 ## Tested on real bugs
 
 We took 20 bugs from the issue trackers of open-source projects, among them Node.js, Datadog, Payload, Immich, Hono, NextAuth.js, OpenPGP.js and AWS Powertools. Each one depends on something outside the code: a Node version, a setting, the memory, an earlier request, or what is in the database.
 
 - **Same error again:** Bugfork rebuilt all 20 from their records.
 - **The line:** in the 19 bugs we diagnosed, it found the line in the app or its libraries where the error first shows up. For some, such as Hono #400, that line only throws the error and the cause is elsewhere.
-- **The cause:** for 5 of the 19, changing one value, or the memory, made the same paused request work. For most of the others the cause is the Node version, which is no variable. Bugfork then says which two versions it compared.
+- **The cause:** for 6 of the 19, changing one value, or the memory, made the same paused request work. For most of the others the cause is the Node version, which is no variable. Bugfork then says which two versions it compared.
 - **The fix:** for all 20, a fix passed the check.
 
 We built the diagnosis while looking at these bugs, so they are not unseen ones. Many of them are the real library in a small service that we wrote. [docs/BUGS.md](docs/BUGS.md) lists what is real in each, and [infra/trace/results](infra/trace/results) has every diagnosis.
@@ -60,7 +75,7 @@ The same prompt with the newest version, where Claude also gets the line and the
 
 Both sides fixed every bug. These are single runs, so small differences say little. RSSHub ran twice. The first time the search for the cause failed, and it took 1:18 with Bugfork and 3:38 without: there, having the failing machine made the difference, not knowing the cause. The clock starts after Bugfork has rebuilt the failure and looked for the cause, which took 7 to 54 seconds for these four.
 
-In seven earlier pairs, made before Bugfork could find causes, it was faster on 4, slower on 2 and equal on 1. Both sides fixed all seven. The [website](https://ovanerven.github.io/bugfork/) plays back every pair, and [docs/BENCHMARK.md](docs/BENCHMARK.md) has the rules.
+In seven earlier pairs, made before Bugfork could find causes, it was faster on 4, slower on 2 and equal on 1. Both sides fixed all seven. The [website](https://ovanerven.github.io/bugfork/) shows every bug, and [docs/BENCHMARK.md](docs/BENCHMARK.md) has the rules.
 
 ## Try it
 
@@ -123,7 +138,7 @@ After the check passes, `bugfork pr <capsule id>` opens a pull request with exac
 - The diagnosis is for Node apps. Bugs in a browser, or between several services, are out of scope.
 - It changes one thing at a time. When two values have to change together, it reports the line and the differences and claims no cause. That happened with Payload.
 - A change that works shows what matters, not what the right fix is. That is the job of your agent, and yours.
-- It compares one run with one run. A failure that comes and goes can mislead it.
+- The diagnosis compares one run with one run. A failure that comes and goes can mislead it.
 
 ## Safety
 

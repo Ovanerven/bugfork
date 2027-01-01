@@ -88,6 +88,14 @@ After the control runs, the service looks for the cause in forks, without a mode
 
 At most 5 differences on 3 lines are tried. All forks and points are removed again. Values that look secret, by their name or their form, show as `[hidden]` in the result: a variable can hold a setting from the app's own image. This is a pattern match, so it is no guarantee. The result is `diagnosis` on the record, and `BUGFORK_DIAGNOSE=off` turns it off. Every step is one run, so a failure that comes and goes can mislead it. Keep well over 10 GB of the storage pool free: below that, Virtax lets writes wait.
 
+### The working copy's answer
+
+When a control run worked, the service asks that copy again in a second fork, which goes through what a fix goes through: the requests, a restart, the seed and the requests again (`src/answer.ts`). Both answers are kept in the service, out of reach of any fork, and are erased on expiry or purge. What differs between the two, such as an id or a time, is left out of the comparison.
+
+### Other values that fail
+
+When the developer's copy works and the request holds a time zone, a locale or a country, the service sends the request with every other value that Node in the machine knows, to forks of both copies (`src/neighbours.ts`). Everything is sent twice, in new forks and in the opposite order. A value is affected when it fails in production's copy and works in the developer's, both times. The result is `neighbours` on the record. One run over the list stops after 30 s, and the result then says that it is a sample. Cookies and form bodies are not read.
+
 `BUGFORK_MAX_REBUILDS` (default `2`) is how many reproductions one process runs at once. The rest wait in arrival order with status `received`.
 
 `serve` picks up after a process that died, at start and on every sweep: a capsule that was only received is started again, an interrupted one becomes `failed` and its machine is removed, a captured one keeps its point and gets its control runs again if they had not ended. A network made for a machine that never came is removed after 30 minutes. A machine whose id was not yet saved when the process died is not found by this.
@@ -105,18 +113,21 @@ At most 5 differences on 3 lines are tried. All forks and points are removed aga
 | `POST /api/forks/:m/exec` `{argv, timeoutSec?}` | `{code, stdout, stderr}` |
 | `GET /api/forks/:m/files?path=`, `PUT` `{path, content}` | `{content}`, `{ok}` |
 | `POST /api/forks/:m/replay` | `{status, fingerprint?, reproduced, body}` |
-| `POST /api/forks/:m/verify` `{expectStatus?}`, body optional | `{passed, reproduced, fingerprint?, status, expectStatus?, ms, steps}` |
+| `POST /api/forks/:m/verify` `{expectStatus?}`, body optional | `{passed, reproduced, fingerprint?, status, expectStatus?, answer?, again?, neighbours?, ms, steps}` |
 | `POST /api/forks/:m/apply` `{patch}` | `{ok}`, or 409 when it does not apply |
 | `POST /api/forks/:m/reset` | `{machineId, ms}` |
 | `GET /api/forks/:m/diff` | `{patch}` |
-| `GET /api/forks/:m/verified-diff` | `{machineId, patch, verifiedAt, status, expectStatus?}`, or 409 |
+| `GET /api/forks/:m/verified-diff` | `{machineId, patch, verifiedAt, status, expectStatus?, answer?, stillFail?}`, or 409 |
 | `DELETE /api/forks/:m` | `{ok}` |
 | `GET /api/audit` | entries |
 
 ## Replay, verify, reset
 
 - **replay** sends only the trigger to the app as it runs, with the memory of the failing moment. It does not load edited code.
-- **verify** checks a fix. It restarts the app (`BUGFORK_RESTART_CMD`, default `ledgerly-restart`), waits for health, seeds the bundle's state, then replays the trail and the trigger. `passed` means the trigger answered 2xx or 3xx without the original fingerprint. When the right answer really is a 4xx, send `expectStatus` (200 to 499): the trigger must then answer exactly that, still without the fingerprint, and the answer, audit log and timeline name it. It changes the fork's database and memory.
+- **verify** checks a fix. It restarts the app (`BUGFORK_RESTART_CMD`, default `ledgerly-restart`), waits for health, seeds the bundle's state, then replays the trail and the trigger. `passed` means the trigger answered 2xx or 3xx without the original fingerprint. When the right answer really is a 4xx, send `expectStatus` (200 to 499): the trigger must then answer exactly that, still without the fingerprint, and the answer, audit log and timeline name it. It changes the fork's database and memory. After that it looks at three more things:
+  - `answer`: `same`, `different` or `not-compared`, next to the working copy's answer. A different one does not pass, unless a person runs `bugfork verify <machineId> --accept-answer`. The pull request says so. The agent sees which fields are wrong, not the expected values.
+  - `again`: the trigger twice more, without a restart. Only the original error fails the check, because a second POST may rightly be refused.
+  - `neighbours`: the affected values from above. What still fails is in `stillFail` and in the pull request, and does not change `passed`. A verify that runs before that search has ended does not have it.
 - **reset** replaces the fork with a new one from the point. Edits are gone; take `diff` first and `apply` it to keep them.
 
 The token a seed needs is kept beside each record on disk, never in an API answer, and is deleted when the capsule expires or is purged.
