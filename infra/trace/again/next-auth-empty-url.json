@@ -1,0 +1,207 @@
+{
+ "name": "next-auth-empty-url",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 12798,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-dev:d5052b5c03a1, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-prod:00adee8294f0",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "diagnosis": {
+  "error": {
+   "name": "TypeError",
+   "message": "TypeError: Invalid URL"
+  },
+  "where": {
+   "file": "/app/packages/next-auth/lib/parse-url.js",
+   "line": 17,
+   "function": "parseUrl",
+   "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);"
+  },
+  "frames": [
+   {
+    "file": "/app/packages/next-auth/lib/parse-url.js",
+    "line": 17,
+    "function": "parseUrl",
+    "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "url",
+      "failing": "\"\"",
+      "working": "undefined"
+     }
+    ],
+    "variables": {
+     "url": "\"\"",
+     "_url2": "undefined",
+     "defaultUrl": "URL {#context: URLContext, #searchParams: undefined}",
+     "_url": "undefined",
+     "path": "undefined",
+     "base": "undefined"
+    }
+   },
+   {
+    "file": "/app/packages/next-auth/react/index.js",
+    "line": 70,
+    "function": "(anonymous)",
+    "code": "baseUrl: (0, _parseUrl.default)((_process$env$NEXTAUTH = process.env.NEXTAUTH_URL) !== null && _process$env$NEXTAUTH !== void 0 ? _process$env$NEXTAUTH : process.env.VERCEL_URL).origin,",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/server.js",
+    "line": 11,
+    "function": "GET /sign-in",
+    "code": "const { SessionProvider } = require(\"next-auth/react\");",
+    "reached": true,
+    "differences": []
+   }
+  ],
+  "tries": [
+   {
+    "file": "/app/packages/next-auth/lib/parse-url.js",
+    "line": 17,
+    "function": "parseUrl",
+    "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);",
+    "variable": "url",
+    "failing": "\"\"",
+    "working": "undefined",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": true,
+    "again": {
+     "statuses": [
+      200,
+      200
+     ],
+     "ms": 31
+    },
+    "forkMs": 351,
+    "ms": 981
+   }
+  ],
+  "ms": 7126,
+  "node": {
+   "failing": "v20.11.1",
+   "working": "v20.11.1"
+  },
+  "comparedWith": "dev-environment",
+  "paused": {
+   "file": "/app/packages/next-auth/lib/parse-url.js",
+   "line": 17,
+   "function": "parseUrl",
+   "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);",
+   "ms": 1102,
+   "saveMs": 196
+  },
+  "untouched": {
+   "status": 500,
+   "sameError": true,
+   "forkMs": 235,
+   "ms": 697
+  },
+  "cause": {
+   "file": "/app/packages/next-auth/lib/parse-url.js",
+   "line": 17,
+   "function": "parseUrl",
+   "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);",
+   "variable": "url",
+   "failing": "\"\"",
+   "working": "undefined",
+   "sameAnswer": true,
+   "again": {
+    "statuses": [
+     200,
+     200
+    ],
+    "ms": 31
+   }
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:11:00.059Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:11:00.061Z",
+   "ms": 9775,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-prod:00adee8294f0 for bugfork-next-auth-empty-url:prod"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:11:09.837Z",
+   "ms": 1920,
+   "ok": true,
+   "detail": "mch_932fb9bf01b415c27d0a, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:11:11.757Z",
+   "ms": 1353,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:11:13.111Z",
+   "ms": 931,
+   "ok": true,
+   "detail": "point pnt_5eb14eefb9610e9d0fd1 of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:11:14.042Z",
+   "ms": 1410,
+   "ok": true,
+   "detail": "GET /sign-in 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:11:15.453Z",
+   "ms": 1,
+   "ok": true,
+   "detail": "same fingerprint 85f9bddde2f3ecd050fb0bd0783c05b2412d7ea8"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:11:15.453Z",
+   "ms": 406,
+   "ok": true,
+   "detail": "pnt_e5b96b21ab76c9ce4e4d"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:11:16.095Z",
+   "ms": 12798,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-dev:d5052b5c03a1, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T20:11:29.160Z",
+   "ms": 7127,
+   "ok": true,
+   "detail": "url on /app/packages/next-auth/lib/parse-url.js:17: \"\" fails, undefined works"
+  }
+ ]
+}

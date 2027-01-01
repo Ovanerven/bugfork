@@ -1,0 +1,201 @@
+{
+ "name": "kysely-migrations",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 24112,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-kysely-migrations-dev:a3245e0572d3, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-kysely-migrations-prod:ebb750800b81",
+  "services": [
+   "postgres:17.12-bookworm"
+  ],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The recorded app image bugfork-kysely-migrations:prod is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "diagnosis": {
+  "error": {
+   "name": "Error",
+   "message": "Error: corrupted migrations: expected previously executed migration 2024-01-01.2-update-table to be at index 0 but 2024-01-01-create-table was found in its place. New migrations must always have a name that comes alphabetically after the last executed migration."
+  },
+  "where": {
+   "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+   "line": 387,
+   "function": "#ensureMigrationsNotCorrupted",
+   "code": "throw new Error(`corrupted migrations: expected previously executed migration ${executedMigrations[i]} to be at index ${i} but ${migrations[i].name} was found in its place. New migrations must always "
+  },
+  "frames": [
+   {
+    "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+    "line": 387,
+    "function": "#ensureMigrationsNotCorrupted",
+    "code": "throw new Error(`corrupted migrations: expected previously executed migration ${executedMigrations[i]} to be at index ${i} but ${migrations[i].name} was found in its place. New migrations must always ",
+    "reached": false,
+    "differences": [],
+    "variables": {
+     "i": "0",
+     "migrations": "[Object, Object]",
+     "executedMigrations": "[\"2024-01-01.2-update-table\",\"2024-01-01-create-table\"]"
+    }
+   },
+   {
+    "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+    "line": 352,
+    "function": "#getState",
+    "code": "this.#ensureMigrationsNotCorrupted(migrations, executedMigrations);",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "executedMigrations",
+      "failing": "[\"2024-01-01.2-update-table\",\"2024-01-01-create-table\"]",
+      "working": "[\"2024-01-01-create-table\",\"2024-01-01.2-update-table\"]"
+     }
+    ]
+   }
+  ],
+  "tries": [
+   {
+    "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+    "line": 352,
+    "function": "#getState",
+    "code": "this.#ensureMigrationsNotCorrupted(migrations, executedMigrations);",
+    "variable": "executedMigrations",
+    "failing": "[\"2024-01-01.2-update-table\",\"2024-01-01-create-table\"]",
+    "working": "[\"2024-01-01-create-table\",\"2024-01-01.2-update-table\"]",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": true,
+    "again": {
+     "statuses": [
+      500,
+      500
+     ],
+     "errorOn": 2,
+     "ms": 509
+    },
+    "forkMs": 304,
+    "ms": 845
+   }
+  ],
+  "ms": 11287,
+  "node": {
+   "failing": "v22.24.0",
+   "working": "v22.24.0"
+  },
+  "comparedWith": "dev-environment",
+  "paused": {
+   "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+   "line": 352,
+   "function": "#getState",
+   "code": "this.#ensureMigrationsNotCorrupted(migrations, executedMigrations);",
+   "ms": 1588,
+   "saveMs": 1205
+  },
+  "untouched": {
+   "status": 500,
+   "sameError": true,
+   "forkMs": 411,
+   "ms": 1049
+  },
+  "cause": {
+   "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+   "line": 352,
+   "function": "#getState",
+   "code": "this.#ensureMigrationsNotCorrupted(migrations, executedMigrations);",
+   "variable": "executedMigrations",
+   "failing": "[\"2024-01-01.2-update-table\",\"2024-01-01-create-table\"]",
+   "working": "[\"2024-01-01-create-table\",\"2024-01-01.2-update-table\"]",
+   "sameAnswer": true,
+   "again": {
+    "statuses": [
+     500,
+     500
+    ],
+    "errorOn": 2,
+    "ms": 509
+   }
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:11:36.751Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:11:36.754Z",
+   "ms": 29448,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-kysely-migrations-prod:ebb750800b81 for postgres:17.12-bookworm"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:12:06.212Z",
+   "ms": 3820,
+   "ok": true,
+   "detail": "mch_4456ec47c41720be2234, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:12:10.033Z",
+   "ms": 3080,
+   "ok": true,
+   "detail": "2 rows in 1 tables"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:12:13.114Z",
+   "ms": 2270,
+   "ok": true,
+   "detail": "point pnt_1828205d3efd2d1f2a85 of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:12:15.387Z",
+   "ms": 1011,
+   "ok": true,
+   "detail": "POST /deploy 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:12:16.398Z",
+   "ms": 1,
+   "ok": true,
+   "detail": "same fingerprint 9f7973a4c0935cd6c72b6351a89901d851758a86"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:12:16.399Z",
+   "ms": 649,
+   "ok": true,
+   "detail": "pnt_8c3d029e38514101fa78"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:12:17.315Z",
+   "ms": 24112,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-kysely-migrations-dev:a3245e0572d3, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T20:12:41.683Z",
+   "ms": 11290,
+   "ok": true,
+   "detail": "executedMigrations on /app/packages/kysely/dist/esm/migration/migrator.js:352: [\"2024-01-01.2-update-table\",\"2024-01-01-create-table\"] fails, [\"2024-01-01-create-table\",\"2024-01-01.2-update-table\"] works"
+  }
+ ]
+}

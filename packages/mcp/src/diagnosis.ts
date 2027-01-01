@@ -3,7 +3,7 @@ import type { Again, Diagnosis } from "@bugfork/contract";
 /** Whether one change is enough for the requests that come after. */
 function next(again: Again | undefined): string {
   if (!again) return "";
-  if (again.errorOn) return ` It does not last: without a restart, the same error comes back on request ${again.errorOn}. Something makes the value wrong again on every request: fix that, not only this line.`;
+  if (again.errorOn) return ` Changing it once does not last: without a restart, the same error comes back on request ${again.errorOn}, so later requests get the wrong value again.`;
   return again.statuses.every(s => s >= 200 && s < 400) ? " It stays fixed: the same request worked twice more without a restart."
     : ` The same request sent again answered HTTP ${again.statuses.join(" and ")}, not the same error.`;
 }

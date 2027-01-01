@@ -1,0 +1,260 @@
+{
+ "name": "payload",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 28991,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-payload-3.72.0-dev:57c33e1ea62f, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-payload-3.72.0:adb9636dfea8",
+  "services": [
+   "postgres:17.12-bookworm"
+  ],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The recorded app image bugfork-payload:3.72.0 is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "diagnosis": {
+  "error": {
+   "name": "Error",
+   "message": "Error: a1 >= Zz"
+  },
+  "where": {
+   "file": "/app/packages/payload/dist/config/orderable/fractional-indexing.js",
+   "line": 200,
+   "function": "generateKeyBetween",
+   "code": "throw new Error(a + ' >= ' + b);"
+  },
+  "frames": [
+   {
+    "file": "/app/packages/payload/dist/config/orderable/fractional-indexing.js",
+    "line": 200,
+    "function": "generateKeyBetween",
+    "code": "throw new Error(a + ' >= ' + b);",
+    "reached": false,
+    "differences": [],
+    "variables": {
+     "a": "\"a1\"",
+     "b": "\"Zz\"",
+     "digits": "\"0123456789abcdefghijklmnopqrstuvwxyz\""
+    }
+   },
+   {
+    "file": "/app/packages/payload/dist/config/orderable/fractional-indexing.js",
+    "line": 261,
+    "function": "generateNKeysBetween",
+    "code": "generateKeyBetween(a, b, digits)",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "b",
+      "failing": "\"Zz\"",
+      "working": "null"
+     }
+    ]
+   },
+   {
+    "file": "/app/packages/payload/dist/config/orderable/index.js",
+    "line": 282,
+    "function": "reorderHandler",
+    "code": "const orderValues = newKeyWillBe === 'greater' ? generateNKeysBetween(targetKey, adjacentDocKey, docsToMove.length) : generateNKeysBetween(adjacentDocKey, targetKey, docsToMove.length);",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "adjacentDoc",
+      "failing": "{docs: Array(1), hasNextPage: false, hasPrevPage: false, limit: 1, nextPage: null, …}",
+      "working": "{docs: Array(0), hasNextPage: false, hasPrevPage: false, limit: 1, nextPage: null, …}"
+     },
+     {
+      "variable": "adjacentDoc.docs",
+      "failing": "[{\"id\":3,\"_order\":\"Zz\"}]",
+      "working": "[]"
+     },
+     {
+      "variable": "adjacentDoc.totalDocs",
+      "failing": "1",
+      "working": "0"
+     },
+     {
+      "variable": "adjacentDocKey",
+      "failing": "[hidden]",
+      "working": "null"
+     }
+    ]
+   }
+  ],
+  "tries": [
+   {
+    "file": "/app/packages/payload/dist/config/orderable/fractional-indexing.js",
+    "line": 261,
+    "function": "generateNKeysBetween",
+    "code": "generateKeyBetween(a, b, digits)",
+    "variable": "b",
+    "failing": "\"Zz\"",
+    "working": "null",
+    "status": 500,
+    "fixed": false,
+    "sameAnswer": false,
+    "forkMs": 357,
+    "ms": 1040
+   },
+   {
+    "file": "/app/packages/payload/dist/config/orderable/index.js",
+    "line": 282,
+    "function": "reorderHandler",
+    "code": "const orderValues = newKeyWillBe === 'greater' ? generateNKeysBetween(targetKey, adjacentDocKey, docsToMove.length) : generateNKeysBetween(adjacentDocKey, targetKey, docsToMove.length);",
+    "variable": "adjacentDoc",
+    "failing": "{docs: Array(1), hasNextPage: false, hasPrevPage: false, limit: 1, nextPage: null, …}",
+    "working": "{docs: Array(0), hasNextPage: false, hasPrevPage: false, limit: 1, nextPage: null, …}",
+    "status": 500,
+    "fixed": false,
+    "sameAnswer": false,
+    "forkMs": 276,
+    "ms": 1264
+   },
+   {
+    "file": "/app/packages/payload/dist/config/orderable/index.js",
+    "line": 282,
+    "function": "reorderHandler",
+    "code": "const orderValues = newKeyWillBe === 'greater' ? generateNKeysBetween(targetKey, adjacentDocKey, docsToMove.length) : generateNKeysBetween(adjacentDocKey, targetKey, docsToMove.length);",
+    "variable": "adjacentDoc.docs",
+    "failing": "[{\"id\":3,\"_order\":\"Zz\"}]",
+    "working": "[]",
+    "status": 500,
+    "fixed": false,
+    "sameAnswer": false,
+    "forkMs": 380,
+    "ms": 1233
+   },
+   {
+    "file": "/app/packages/payload/dist/config/orderable/index.js",
+    "line": 282,
+    "function": "reorderHandler",
+    "code": "const orderValues = newKeyWillBe === 'greater' ? generateNKeysBetween(targetKey, adjacentDocKey, docsToMove.length) : generateNKeysBetween(adjacentDocKey, targetKey, docsToMove.length);",
+    "variable": "adjacentDoc.totalDocs",
+    "failing": "1",
+    "working": "0",
+    "status": 500,
+    "fixed": false,
+    "sameAnswer": false,
+    "forkMs": 315,
+    "ms": 1131
+   },
+   {
+    "file": "/app/packages/payload/dist/config/orderable/index.js",
+    "line": 282,
+    "function": "reorderHandler",
+    "code": "const orderValues = newKeyWillBe === 'greater' ? generateNKeysBetween(targetKey, adjacentDocKey, docsToMove.length) : generateNKeysBetween(adjacentDocKey, targetKey, docsToMove.length);",
+    "variable": "adjacentDocKey",
+    "failing": "[hidden]",
+    "working": "null",
+    "status": 500,
+    "fixed": false,
+    "sameAnswer": false,
+    "forkMs": 328,
+    "ms": 952
+   }
+  ],
+  "ms": 15776,
+  "node": {
+   "failing": "v22.24.0",
+   "working": "v22.24.0"
+  },
+  "comparedWith": "dev-environment",
+  "paused": {
+   "file": "/app/packages/payload/dist/config/orderable/index.js",
+   "line": 282,
+   "function": "reorderHandler",
+   "code": "const orderValues = newKeyWillBe === 'greater' ? generateNKeysBetween(targetKey, adjacentDocKey, docsToMove.length) : generateNKeysBetween(adjacentDocKey, targetKey, docsToMove.length);",
+   "ms": 1876,
+   "saveMs": 253
+  },
+  "untouched": {
+   "status": 500,
+   "sameError": true,
+   "forkMs": 414,
+   "ms": 1266
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:08:23.751Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:08:23.754Z",
+   "ms": 63,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-payload-3.72.0:adb9636dfea8 for postgres:17.12-bookworm"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:08:23.818Z",
+   "ms": 1850,
+   "ok": true,
+   "detail": "mch_f1be06437b468eda5291, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:08:25.677Z",
+   "ms": 4042,
+   "ok": true,
+   "detail": "3 rows in 1 tables"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:08:29.719Z",
+   "ms": 935,
+   "ok": true,
+   "detail": "point pnt_74ba9ac084a00fd92041 of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:08:30.657Z",
+   "ms": 770,
+   "ok": true,
+   "detail": "POST /api/tasks/1/move 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:08:31.428Z",
+   "ms": 1,
+   "ok": true,
+   "detail": "same fingerprint cc34d65ce174f309036d7c4f4351a4d6dd112187"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:08:31.429Z",
+   "ms": 511,
+   "ok": true,
+   "detail": "pnt_9a568763894af3568357"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:08:32.175Z",
+   "ms": 28991,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-payload-3.72.0-dev:57c33e1ea62f, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T20:09:01.491Z",
+   "ms": 15783,
+   "ok": true,
+   "detail": "starts at /app/packages/payload/dist/config/orderable/fractional-indexing.js:200"
+  }
+ ]
+}
