@@ -8,7 +8,7 @@
 //   bench.mjs all <repeats>                every pair that is still missing. Waits while the subscription is over its share.
 //   bench.mjs judge <bug> <repeat>         judges saved runs again
 //   bench.mjs void <bug> <repeat> <why>    marks the runs of one repeat as void. The next run keeps them.
-//   bench.mjs results                      writes results.json from runs/, and pilot.json from the pilot
+//   bench.mjs results [commit]             writes results.json from runs/, and pilot.json from the pilot
 // Needs macOS, Docker, a signed-in Claude Code, and a Bugfork service with the bugs saved by capsule.ts on its host
 // (BENCH_HOST, default capsule-host.boxd, over ssh): BENCH_API (default http://127.0.0.1:8790) and its token in $BENCH_DIR/token.
 import { execFile, execFileSync, spawn, spawnSync } from "node:child_process";
@@ -55,7 +55,7 @@ async function call(method, path, body) {
 async function makeCapsule(bug) {
   const { code, stdout, stderr } = await later("ssh", ["-o", "BatchMode=yes", process.env.BENCH_HOST ?? "capsule-host.boxd", `cd ~/bench-repo && set -a && . ~/bench.env && set +a && PATH=$HOME/.local/bin:$PATH timeout 400 npx tsx infra/bench/capsule.ts make ${bug.bug}`]);
   if (code) fail(`no capsule for ${bug.bug}: ${(stderr || stdout).slice(-600)}`);
-  return stdout.trim().split("\n").join(", ");
+  return JSON.parse(stdout.trim().split("\n").at(-1));
 }
 async function capsuleOf(bug) {
   const found = (await call("GET", "capsules")).filter((c) => c.bundle.app.name === bug.app && c.status === "captured");
@@ -149,7 +149,7 @@ async function check(name) {
   const made = await makeCapsule(bug);
   const [before, after] = await Promise.all([judge(bug, ""), judge(bug, readFileSync(fix, "utf8"))]);
   const ok = !before.solved && after.solved;
-  console.log(ok ? "ok  " : "FAIL", name, "| buggy:", before.why, "| known fix:", after.why, "|", made);
+  console.log(ok ? "ok  " : "FAIL", name, "| buggy:", before.why, "| known fix:", after.why, "|", made.needs ?? "no finished control run", "| diagnosis:", made.diagnosis ?? "none", `${made.ms.diagnose ?? 0} ms`, "| room", made.room);
   if (!ok) process.exitCode = 1;
 }
 
@@ -354,7 +354,7 @@ async function run(bugName, repeat, arms) {
   // The commit of the rules is pinned once. Nothing that an agent gets may differ from it.
   const rulesCommit = readFileSync(dir + "/rules-commit", "utf8").trim();
   if (sh("git", ["-C", repo, "diff", "--name-only", rulesCommit, "--", "infra/bench/rules.txt", "infra/bench/prompt.txt", "infra/bench/bugs.json", "infra/bench/logs", "packages/mcp/src", "packages/service/src"])) fail("the rules, the prompts or Bugfork changed since " + rulesCommit);
-  await makeCapsule(bug);
+  const capsule = await makeCapsule(bug);
   rmSync(raw, { recursive: true, force: true });
   mkdirSync(raw, { recursive: true });
   mkdirSync(here + "runs", { recursive: true });
@@ -381,7 +381,7 @@ async function run(bugName, repeat, arms) {
     }
     // One void arm voids the pair: the two are compared with each other.
     const broken = runs.find((r) => r.void);
-    for (const r of runs) writeFileSync(`${here}runs/${name(bugName, repeat, r.arm)}.json`, clean(JSON.stringify({ ...r, repeat, ...(broken && { void: true, voidReason: r.voidReason ?? "the other side: " + broken.voidReason }), model: MODEL, effort: EFFORT, ...(repeat === 0 && { pilot: true }), claude: sh("claude", ["--version"]), rulesCommit }, null, 2)) + "\n");
+    for (const r of runs) writeFileSync(`${here}runs/${name(bugName, repeat, r.arm)}.json`, clean(JSON.stringify({ ...r, repeat, ...(broken && { void: true, voidReason: r.voidReason ?? "the other side: " + broken.voidReason }), model: MODEL, effort: EFFORT, ...(repeat === 0 && { pilot: true }), claude: sh("claude", ["--version"]), rulesCommit, ...(r.arm === "with" && { capsule }) }, null, 2)) + "\n");
     writeFileSync(raw + "/shared.json", JSON.stringify({ verifies, blocked: [...blocked] }));
     if (blocked.size) console.log("blocked hosts:", [...blocked].join(" "));
   } finally {
@@ -404,6 +404,11 @@ async function usageNow() {
 
 /** STOP_AT leaves room for the pair that starts just below it. */
 const STOP_AT = 0.72;
+/** Less than that for a while: $BENCH_DIR/stop-at.json, { below, until }. */
+const stopAt = () => {
+  const own = existsSync(dir + "/stop-at.json") && JSON.parse(readFileSync(dir + "/stop-at.json", "utf8"));
+  return own && Date.now() < Date.parse(own.until) ? own.below : STOP_AT;
+};
 async function all(repeats) {
   const say = (...text) => console.log(new Date().toTimeString().slice(0, 5), ...text);
   for (let repeat = 1; repeat <= repeats; repeat++) for (const { bug } of bugs) {
@@ -415,7 +420,7 @@ async function all(repeats) {
       const usage = await usageNow();
       if (!usage) { say("the limit is unknown, looking again in 5 minutes"); await sleep(300_000); continue; }
       say(`limit ${Math.round(usage.used * 100)}%, week ${Math.round(usage.week * 100)}%`);
-      if (usage.used < STOP_AT) break;
+      if (usage.used < stopAt()) break;
       say("waiting for the reset at", new Date(usage.resetsAt).toTimeString().slice(0, 5));
       await sleep(Math.max(60_000, usage.resetsAt - Date.now() + 60_000));
     }
@@ -438,11 +443,13 @@ function voidRepeat(bug, repeat, why) {
   }
 }
 
-function results() {
-  const all = readdirSync(here + "runs").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(here + "runs/" + f, "utf8"))).sort((a, b) => a.at.localeCompare(b.at) || a.arm.localeCompare(b.arm));
+/** Runs of an earlier version of Bugfork are in runs-<commit>/, and their results in results-<commit>.json. */
+function results(version) {
+  const folder = `${here}runs${version ? "-" + version : ""}/`;
+  const all = readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(folder + f, "utf8"))).sort((a, b) => a.at.localeCompare(b.at) || a.arm.localeCompare(b.arm));
   const pick = ({ bug, arm, repeat, void: isVoid, voidReason, solved, seconds, secondsToFirstPass, inputTokens, outputTokens, cachedTokens, usd, turns, limit }) =>
     ({ bug, arm, repeat, void: isVoid, voidReason: voidReason ?? null, solved: solved ?? false, seconds, secondsToFirstPass: secondsToFirstPass ?? null, inputTokens, outputTokens, cachedTokens, usd, turns, ...(limit && { limit }) });
-  for (const [file, runs] of [["pilot.json", all.filter((r) => r.pilot)], ["results.json", all.filter((r) => !r.pilot)]]) {
+  for (const [file, runs] of [["pilot.json", all.filter((r) => r.pilot)], [`results${version ? "-" + version : ""}.json`, all.filter((r) => !r.pilot)]]) {
     if (!runs.length) continue;
     const one = (key) => { const values = [...new Set(runs.filter((r) => !r.void).map((r) => r[key]))]; return values.length === 1 ? values[0] : fail(`${file} would mix more than one ${key}: ${values}`); };
     writeFileSync(here + file, JSON.stringify({ measuredAt: runs.at(-1).at, model: one("model"), rulesCommit: file === "pilot.json" ? runs.at(-1).rulesCommit : one("rulesCommit"), runs: runs.map(pick) }, null, 2) + "\n");
@@ -459,5 +466,5 @@ else if (command === "run") await run(args[0], Number(args[1]), (args[2] ?? "wit
 else if (command === "all") await all(Number(args[0] ?? 3));
 else if (command === "judge") { await makeCapsule(bugOf(args[0])); for (const arm of Object.keys(ARMS)) { if (existsSync(`${here}runs/${name(args[0], args[1], arm)}.json`)) await judgeRun(bugOf(args[0]), Number(args[1]), arm); } }
 else if (command === "void") voidRepeat(...args);
-else if (command === "results") results();
+else if (command === "results") results(args[0]);
 else { console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 15).join("\n")); process.exitCode = 1; }

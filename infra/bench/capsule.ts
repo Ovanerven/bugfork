@@ -55,7 +55,7 @@ if (command === "make") {
   const id = service.ingest(from.bundle, from.bundle.signature, { alone: true }).record.id;
   await service.reproduce(id);
   await service.drain();
-  const { status, needs } = service.show(id);
+  const { status, needs, timeline, diagnosis } = service.show(id);
   assert.equal(status, "captured");
   if (from.needs) assert.equal(needs?.verdict, from.needs, "the control runs say something else than before");
   // The imported images are only needed while the capsule is made.
@@ -64,8 +64,9 @@ if (command === "make") {
   for (const disk of list("disk")) {
     if (!before.has(disk.id) && !used.includes(disk.id) && images.includes(disk.says?.image)) execFileSync("vx", ["disk", "remove", disk.id], { stdio: "ignore" });
   }
-  console.log(`${id} ${needs?.verdict ?? "no finished control run"}`);
+  const ms: Record<string, number> = {};
+  for (const step of timeline) ms[step.step] = (ms[step.step] ?? 0) + step.ms;
+  console.log(JSON.stringify({ id, needs: needs?.verdict, diagnosis: diagnosis && timeline.find((s) => s.step === "diagnose")?.detail, ms, room: room() }));
 }
 await service.close();
-console.log(`room ${room()} segments`);
 process.exit(0);
