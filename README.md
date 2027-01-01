@@ -49,7 +49,18 @@ We built the diagnosis while looking at these bugs, so they are not unseen ones.
 
 Claude Code gets the same prompt twice, at the same moment: once with Bugfork and once without. In the recording for our video, RSSHub had a proven fix after 0:45 with Bugfork and 8:47 without.
 
-That is one bug. In our first seven pairs, made before Bugfork could find causes, it was faster on 4, slower on 2 and equal on 1. Both sides fixed all seven. The [website](https://ovanerven.github.io/bugfork/) plays back every pair, and [docs/BENCHMARK.md](docs/BENCHMARK.md) has the rules.
+The same prompt with the newest version, where Claude also gets the line and the cause. More bugs are being run:
+
+| Bug | With Bugfork | Without |
+| --- | ---: | ---: |
+| RSSHub #23332 | 1:17 | 3:51 |
+| aurral #3055 | 0:50 | 1:22 |
+| Luxon #1675 | 1:46 | 2:02 |
+| NextAuth.js #4363 | 0:53 | 0:44 |
+
+Both sides fixed every bug. These are single runs, so small differences say little. RSSHub ran twice. The first time the search for the cause failed, and it took 1:18 with Bugfork and 3:38 without: there, having the failing machine made the difference, not knowing the cause. The clock starts after Bugfork has rebuilt the failure and looked for the cause, which took 7 to 54 seconds for these four.
+
+In seven earlier pairs, made before Bugfork could find causes, it was faster on 4, slower on 2 and equal on 1. Both sides fixed all seven. The [website](https://ovanerven.github.io/bugfork/) plays back every pair, and [docs/BENCHMARK.md](docs/BENCHMARK.md) has the rules.
 
 ## Try it
 

@@ -1,5 +1,7 @@
 // Writes runs.js from the recorded benchmark runs. Run it from the repo root: node site/build-runs.mjs [repeat] [--diagnosis]
-// repeat: which run of each bug to show, 1 by default. --diagnosis: in these runs Claude already got what Bugfork found
+// repeat: the first run of each bug to show, 1 by default. A pair with a `note`, in which Bugfork did not work fully,
+// makes way for the next pair without one, whoever was faster. The other pairs of the bug stay on the page as times.
+// --diagnosis: in these runs Claude already got what Bugfork found
 // by itself. Without it, the page says that Claude did not have that yet.
 // Steps, times and results come from infra/bench/runs. Only the short name of each kind of step is ours.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -42,14 +44,23 @@ const steps = (lines) => lines.flatMap((d, i) => {
   }
 });
 
-const side = (bug, arm) => {
-  const f = `${dir}${bug}-${repeat}-${arm}`, r = json(f + '.json');
+const side = (bug, arm, n) => {
+  const f = `${dir}${bug}-${n}-${arm}`, r = json(f + '.json');
   const lines = readFileSync(f + '.jsonl', 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   return { void: r.void, solved: r.solved, seconds: r.seconds, pass: r.secondsToFirstPass, end: lines.at(-1).s, at: r.at, steps: steps(lines) };
 };
-const names = readdirSync(dir).filter((f) => f.endsWith(`-${repeat}-with.json`)).map((f) => f.replace(`-${repeat}-with.json`, '')).filter((b) => existsSync(`${dir}${b}-${repeat}-without.json`));
-const runs = names.map((bug) => [bug, { with: side(bug, 'with'), without: side(bug, 'without') }])
-  .filter(([, r]) => !r.with.void && !r.without.void).sort((a, b) => a[1].with.at.localeCompare(b[1].with.at));
+const pairs = {};
+for (const file of readdirSync(dir)) {
+  const [, bug, n] = file.match(/^(.+)-(\d+)-with\.json$/) ?? [];
+  if (!bug || n < repeat || !existsSync(`${dir}${bug}-${n}-without.json`)) continue;
+  const [a, b] = ['with', 'without'].map((arm) => json(`${dir}${bug}-${n}-${arm}.json`));
+  if (!a.void && !b.void) (pairs[bug] ??= []).push({ n: Number(n), with: a.seconds, without: b.seconds, solved: a.solved && b.solved, ...(a.note && { note: 1 }) });
+}
+const runs = Object.entries(pairs).map(([bug, all]) => {
+  all.sort((a, b) => a.n - b.n);
+  const shown = all.find((p) => !p.note) ?? all[0], others = all.filter((p) => p !== shown);
+  return [bug, { with: side(bug, 'with', shown.n), without: side(bug, 'without', shown.n), ...(others.length && { others }) }];
+}).sort((a, b) => a[1].with.at.localeCompare(b[1].with.at));
 if (!runs.length) throw new Error(`No finished pairs for repeat ${repeat}`);
 
 // What Bugfork found by itself. found.json has the short text, infra/trace/results the code and the times.
