@@ -1,0 +1,23 @@
+diff --git a/backend/services/wrapped/topPlays.ts b/backend/services/wrapped/topPlays.ts
+index 7e0ecbf..aa69256 100644
+--- a/backend/services/wrapped/topPlays.ts
++++ b/backend/services/wrapped/topPlays.ts
+@@ -322,10 +322,17 @@ function computeObscurity(
+   };
+ }
+ 
++// With an unusable TZ, such as an empty string, Node reports "Etc/Unknown". It keeps time in UTC
++// then, but Intl.DateTimeFormat rejects that name as an option.
++function serverTimeZone() {
++  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
++  return timeZone === "Etc/Unknown" ? "UTC" : timeZone;
++}
++
+ function collectTop(userId: number, now: number, range: ProfileRange = "30d") {
+   const period = {
+     year: new Date(now).getUTCFullYear(),
+-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
++    timeZone: serverTimeZone(),
+     start: rangeStart(now, range),
+     end: now,
+   };

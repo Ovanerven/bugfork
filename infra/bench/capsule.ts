@@ -50,22 +50,25 @@ for (const record of service.list()) {
   await service.discard(record.id);
 }
 if (command === "make") {
+  // The images of this capsule. The ones imported now are only needed while it is made.
+  const images = [config.appImage, config.devImage, ...config.replayImages?.values() ?? []].filter(Boolean);
   const before = new Set(list("disk").map((d) => d.id));
-  assert.ok(room() >= 20, `only ${room()} segments of the pool are free`);
+  // The diagnosis of rsshub gives a fork 8 GB. With less room than this, writes hang and a step only ends at its time limit.
+  const need = name === "rsshub" ? 120 : 60, had = room();
+  assert.ok(had >= need, `only ${had} segments of the pool are free, and ${name} needs ${need}`);
   const id = service.ingest(from.bundle, from.bundle.signature, { alone: true }).record.id;
   await service.reproduce(id);
   await service.drain();
-  const { status, needs } = service.show(id);
+  const { status, needs, timeline, diagnosis } = service.show(id);
   assert.equal(status, "captured");
   if (from.needs) assert.equal(needs?.verdict, from.needs, "the control runs say something else than before");
-  // The imported images are only needed while the capsule is made.
   const used = JSON.stringify([list("point"), list("machine")]);
-  const images = [from.prod, from.dev].filter(Boolean);
   for (const disk of list("disk")) {
     if (!before.has(disk.id) && !used.includes(disk.id) && images.includes(disk.says?.image)) execFileSync("vx", ["disk", "remove", disk.id], { stdio: "ignore" });
   }
-  console.log(`${id} ${needs?.verdict ?? "no finished control run"}`);
+  const ms: Record<string, number> = {}, diagnose = timeline.find((s) => s.step === "diagnose");
+  for (const step of timeline) ms[step.step] = (ms[step.step] ?? 0) + step.ms;
+  console.log(JSON.stringify({ id, needs: needs?.verdict, diagnosis: diagnosis && diagnose?.detail, diagnose: diagnose && { ok: diagnose.ok, detail: diagnose.detail }, ms, roomBefore: had, room: room() }));
 }
 await service.close();
-console.log(`room ${room()} segments`);
 process.exit(0);

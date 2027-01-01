@@ -1,25 +1,40 @@
 {
   "bug": "rsshub",
   "arm": "with",
-  "at": "2027-01-01T12:47:50.885Z",
+  "at": "2027-01-01T16:46:18.359Z",
   "void": false,
-  "seconds": 98,
-  "inputTokens": 20,
-  "outputTokens": 7431,
-  "cachedTokens": 451003,
-  "usd": 0.652636,
-  "turns": 20,
-  "started": 1798807670885,
+  "seconds": 78,
+  "inputTokens": 18,
+  "outputTokens": 5361,
+  "cachedTokens": 329594,
+  "usd": 0.5854096,
+  "turns": 19,
+  "started": 1798821978359,
   "repeat": 1,
   "model": "claude-opus-5-6",
   "effort": "high",
   "claude": "2.1.358 (Claude Code)",
-  "rulesCommit": "6318583",
+  "rulesCommit": "592431e",
+  "capsule": {
+    "id": "cap_01MB8HSW970RAH0X8MB0BPRHEE",
+    "ms": {
+      "ingest": 1,
+      "image": 35,
+      "boot": 2317,
+      "seed": 11221,
+      "control": 1993,
+      "replay": 3809,
+      "verify": 0,
+      "capture": 329,
+      "diagnose": 104678
+    },
+    "room": 53
+  },
   "solved": true,
   "judge": "HTTP 200",
-  "secondsToFirstPass": 25,
+  "secondsToFirstPass": 35,
   "lookups": [
-    "{\"command\":\"grep -nE '\\\"(vitest|@vitest/[a-z0-9-]*|typescript|@types/node)\\\":' package.json\\nV=$(grep -E '^ +\\\"vitest\\\":' package.json | tail -1 | sed 's/.*: \\\"//;s/\\\".*//'); echo \\\"V=$V\\\"\\ndocker run --rm -v \\\"$PWD/lib/utils/parse-js.ts:/app/lib/utils/parse-js.ts:ro\\\" -v \\\"$TMPDIR/t:/t:ro\\\" app:dev sh -c \\\"mkdir /opt/v && cd /opt/v && npm init -y >/dev/null && npm i --no-audit --no-fund vitest@$V",
-    "{\"command\":\"docker run --rm -v \\\"$PWD/lib/utils/parse-js.ts:/app/lib/utils/parse-js.ts:ro\\\" app:dev sh -c \\\"mkdir /opt/v && cd /opt/v && npm init -y >/dev/null && npm i --no-audit --no-fund typescript@6.0.2 >/dev/null 2>&1; cd /app; /opt/v/node_modules/.bin/tsc --ignoreConfig --noEmit --strict --skipLibCheck --module esnext --moduleResolution bundler --target esnext lib/utils/parse-js.ts lib/utils"
-  ]
+    "{\"command\":\"cat > $TMPDIR/vt.config.mjs <<'E'\\nexport default { root: '/app', resolve: { alias: { '@': '/app/lib' } }, test: { include: ['lib/utils/evaluate-script.test.ts'], watch: false } };\\nE\\ndocker run --rm -v \\\"$PWD/lib/utils/parse-js.ts:/app/lib/utils/parse-js.ts:ro\\\" -v \\\"$TMPDIR/vt.config.mjs:/t/vt.config.mjs:ro\\\" app:dev sh -c 'mkdir -p /v && cd /v && npm init -y >/dev/null && npm i vit"
+  ],
+  "note": "The side with Bugfork ran without the diagnosis: that step failed while the capsule was made, before the clock. Repeat 2 is the extra pair with it."
 }

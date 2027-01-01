@@ -1,0 +1,24 @@
+{
+  "bug": "rsshub",
+  "arm": "without",
+  "at": "2027-01-01T16:57:32.360Z",
+  "void": false,
+  "seconds": 231,
+  "inputTokens": 24,
+  "outputTokens": 12060,
+  "cachedTokens": 614052,
+  "usd": 0.7797996,
+  "turns": 15,
+  "started": 1798822652360,
+  "repeat": 2,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "592431e",
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 152,
+  "lookups": [
+    "{\"command\":\"cd <bench>/one/app\\ndocker run --rm -v $PWD/lib/utils/parse-js.ts:/app/lib/utils/parse-js.ts:ro --entrypoint bash app:dev -c '\\nmkdir /tools && cd /tools && npm init -y >/dev/null && npm i --no-audit --no-fund --silent \\\"typescript@npm:@typescript/typescript6@6.0.2\\\" \\ncd /app; echo \\\"{\\\\\\\"extends\\\\\\\":\\\\\\\"./tsconfig.json\\\\\\\",\\\\\\\"compilerOptions\\\\\\\":{\\\\\\\"type"
+  ]
+}

@@ -1,18 +1,22 @@
 diff --git a/backend/services/wrapped/topPlays.ts b/backend/services/wrapped/topPlays.ts
-index 7e0ecbf..aa69256 100644
+index 7e0ecbf..593da41 100644
 --- a/backend/services/wrapped/topPlays.ts
 +++ b/backend/services/wrapped/topPlays.ts
-@@ -322,10 +322,17 @@ function computeObscurity(
-   };
- }
+@@ -29,6 +29,13 @@ const WEEKDAY_INDEX: Record<string, number> = {
  
-+// With an unusable TZ, such as an empty string, Node reports "Etc/Unknown". It keeps time in UTC
-+// then, but Intl.DateTimeFormat rejects that name as an option.
+ const known = (mbid: string | null | undefined) => (mbid && MBID_PATTERN.test(mbid) ? mbid : null);
+ 
++// ICU reports "Etc/Unknown" when it cannot identify the server's zone (for example with TZ=""). It
++// keeps UTC time in that case, but Intl.DateTimeFormat rejects the name as a timeZone option.
 +function serverTimeZone() {
 +  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
 +  return timeZone === "Etc/Unknown" ? "UTC" : timeZone;
 +}
 +
+ function rangeStart(now: number, range: ProfileRange) {
+   if (range === "all") return 0;
+   if (range === "6m") return now - SIX_MONTHS_DAYS * DAY_MS;
+@@ -325,7 +332,7 @@ function computeObscurity(
  function collectTop(userId: number, now: number, range: ProfileRange = "30d") {
    const period = {
      year: new Date(now).getUTCFullYear(),

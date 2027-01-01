@@ -1,71 +1,66 @@
-diff --git a/packages/luxon/src/impl/meridiems.js b/packages/luxon/src/impl/meridiems.js
-new file mode 100644
-index 0000000..749109b
---- /dev/null
-+++ b/packages/luxon/src/impl/meridiems.js
-@@ -0,0 +1,31 @@
-+// The AM/PM names come from the CLDR data inside the JS engine, and CLDR renames them between versions.
-+// Text written by one engine (say, a browser) can thus hold a name that another engine (say, the server)
-+// doesn't know. These are the [AM, PM] names, by language, that engines with CLDR 40 to 44 write and
-+// that CLDR 46 (Node 22.12) no longer has.
-+const formerMeridiems = {
+diff --git a/packages/luxon/src/impl/locale.js b/packages/luxon/src/impl/locale.js
+index 93c489b..7137870 100644
+--- a/packages/luxon/src/impl/locale.js
++++ b/packages/luxon/src/impl/locale.js
+@@ -323,6 +323,21 @@ const fallbackWeekSettings = {
+   weekend: [6, 7],
+ };
+ 
++// The words for AM and PM come from the runtime's locale data (CLDR), and some of them change between
++// releases: Node 20 writes Tamil PM as "பிற்பகல்", Node 22 writes "PM". A string formatted by another
++// runtime, such as a browser, can therefore use words that this runtime no longer knows.
++// These are the [AM, PM] pairs that older or newer releases use. They are only used for parsing.
++const otherMeridiems = {
 +  as: [["পূৰ্বাহ্ন", "অপৰাহ্ন"]],
-+  doi: [["सवेर", "बाद दपैहर"]],
-+  es: [["a. m.", "p. m."]],
 +  he: [["לפנה״צ", "אחה״צ"]],
 +  kn: [["ಪೂರ್ವಾಹ್ನ", "ಅಪರಾಹ್ನ"]],
-+  kok: [["सकाळ", "सांज"]],
-+  mk: [["претпладне", "попладне"]],
-+  sd: [
-+    ["صبح، منجهند", "منجهند، شام"],
-+    ["मंझंदि खां पहिंरियों", "मंझंदि खां पोइ"],
++  kok: [
++    ["सकाळ", "सांज"],
++    ["सकाळीं", "सांजे"],
 +  ],
 +  ta: [["முற்பகல்", "பிற்பகல்"]],
 +};
 +
-+// Accepted in every language. The parser makes dots and case optional, so this covers "AM" and "am" too.
-+const commonMeridiems = ["a.m.", "p.m."];
+ /**
+  * @private
+  */
+@@ -461,6 +476,13 @@ export default class Locale {
+     );
+   }
+ 
++  // All the [AM, PM] pairs to accept when parsing: this runtime's own words first, then the English
++  // ones (which many locales have switched to or from), then the words other runtimes use.
++  meridiemsForParsing() {
++    const language = this.locale.split("-")[0].toLowerCase();
++    return [this.meridiems(), English.meridiems, ...(otherMeridiems[language] || [])];
++  }
 +
-+/**
-+ * All the AM/PM names to accept when parsing, as a flat list of AM, PM, AM, PM, ...
-+ * The names of the running engine come first.
-+ * @param {Locale} loc
-+ */
-+export function parseableMeridiems(loc) {
-+  const language = loc.locale.split("-")[0].toLowerCase();
-+  return loc.meridiems().concat(...(formerMeridiems[language] || []), commonMeridiems);
-+}
+   eras(length) {
+     return listStuff(this, length, English.eras, () => {
+       const intl = { era: length };
 diff --git a/packages/luxon/src/impl/tokenParser.js b/packages/luxon/src/impl/tokenParser.js
-index 48a7595..51430b5 100644
+index 48a7595..6db9e28 100644
 --- a/packages/luxon/src/impl/tokenParser.js
 +++ b/packages/luxon/src/impl/tokenParser.js
-@@ -4,6 +4,7 @@ import FixedOffsetZone from "../zones/fixedOffsetZone.js";
- import IANAZone from "../zones/IANAZone.js";
- import DateTime from "../datetime.js";
- import { digitRegex, parseDigits } from "./digits.js";
-+import { parseableMeridiems } from "./meridiems.js";
- import { ConflictingSpecificationError } from "../errors.js";
- 
- const MISSING_FTP = "missing Intl.DateTimeFormat.formatToParts support";
-@@ -41,6 +42,12 @@ function oneOf(strings, startIndex) {
+@@ -41,6 +41,12 @@ function oneOf(strings, startIndex) {
    }
  }
  
-+function meridiem(loc) {
-+  const { regex, deser } = oneOf(parseableMeridiems(loc), 0);
-+  // the names alternate between AM and PM
++function meridiem(pairs) {
++  // the pairs are flattened to [AM, PM, AM, PM, ...], so odd positions are PM
++  const { regex, deser } = oneOf(pairs.flat(), 0);
 +  return { regex, deser: (groups) => deser(groups) % 2 };
 +}
 +
  function offset(regex, groups) {
    return { regex, deser: ([, h, m]) => signedOffset(h, m), groups };
  }
-@@ -151,7 +158,7 @@ function unitForToken(token, loc) {
+@@ -151,7 +157,7 @@ function unitForToken(token, loc) {
            return intUnit(one);
          // meridiem
          case "a":
 -          return oneOf(loc.meridiems(), 0);
-+          return meridiem(loc);
++          return meridiem(loc.meridiemsForParsing());
          // weekYear (k)
          case "kkkk":
            return intUnit(four);
