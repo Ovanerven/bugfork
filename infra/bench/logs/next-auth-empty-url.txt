@@ -1,0 +1,14 @@
+TypeError: Invalid URL
+    at new URL (node:internal/url:775:36)
+    at parseUrl (/app/packages/next-auth/lib/parse-url.js:17:16)
+    at Object.<anonymous> (/app/packages/next-auth/react/index.js:70:34)
+    at Module._compile (node:internal/modules/cjs/loader:1376:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1435:10)
+    at Module.load (node:internal/modules/cjs/loader:1207:32)
+    at Module._load (node:internal/modules/cjs/loader:1023:12)
+    at Module.require (node:internal/modules/cjs/loader:1235:19)
+    at require (node:internal/modules/helpers:176:18)
+    at GET /sign-in (file:///app/server.js:11:33) {
+  code: 'ERR_INVALID_URL',
+  input: ''
+}

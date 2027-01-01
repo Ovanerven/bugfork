@@ -1,0 +1,9 @@
+RangeError: Invalid time zone specified: America/Coyhaique
+    at Date.toLocaleString (<anonymous>)
+    at parseDefaultThemeFromCountry (file:///app/packages/lobehub/geo.js:26:32)
+    at GET / (file:///app/server.js:6:45)
+    at file:///opt/capsule/service.mjs:36:25
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)
+    at Object.withRequest (file:///opt/capsule/hook.mjs:675:41)
+    at Server.<anonymous> (file:///opt/capsule/service.mjs:34:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)

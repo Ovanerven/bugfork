@@ -1,0 +1,5 @@
+[Nest] 39  - 01/01/2027, 12:02:05 PM   ERROR [Api:ErrorInterceptor~c9y3gjjb] Unknown error: TypeError: Cannot read properties of undefined (reading 'startDate')
+TypeError: Cannot read properties of undefined (reading 'startDate')
+    at /usr/src/app/dist/services/album.service.js:53:52
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async Promise.all (index 0)

@@ -1,0 +1,9 @@
+Error [ERR_USE_AFTER_CLOSE]: readline was closed
+    at Interface.resume (node:internal/readline/interface:579:13)
+    at Object.next (node:events:1074:19)
+    at POST /import (file:///app/server.js:9:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async file:///opt/capsule/service.mjs:35:19
+    at async Server.<anonymous> (file:///opt/capsule/service.mjs:33:5) {
+  code: 'ERR_USE_AFTER_CLOSE'
+}

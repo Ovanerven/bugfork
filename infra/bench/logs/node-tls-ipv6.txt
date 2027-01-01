@@ -1,0 +1,40 @@
+Error: stock server: Hostname/IP does not match certificate's altnames: Host: ::1. is not cert's CN: stock
+    at ClientRequest.<anonymous> (file:///app/server.js:22:38)
+    at ClientRequest.emit (node:events:509:28)
+    at emitErrorEvent (node:_http_client:109:11)
+    at TLSSocket.socketErrorListener (node:_http_client:593:5)
+    at TLSSocket.emit (node:events:509:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  [cause]: Error [ERR_TLS_CERT_ALTNAME_INVALID]: Hostname/IP does not match certificate's altnames: Host: ::1. is not cert's CN: stock
+      at Object.checkServerIdentity (node:tls:461:12)
+      at TLSSocket.onConnectSecure (node:internal/tls/wrap:1748:27)
+      at TLSSocket.emit (node:events:509:28)
+      at TLSSocket._finishInit (node:internal/tls/wrap:1179:8)
+      at ssl.onhandshakedone (node:internal/tls/wrap:965:12) {
+    code: 'ERR_TLS_CERT_ALTNAME_INVALID',
+    reason: "Host: ::1. is not cert's CN: stock",
+    host: '::1',
+    cert: <ref *1> {
+      subject: [Object: null prototype],
+      issuer: [Object: null prototype],
+      subjectaltname: 'IP Address:0:0:0:0:0:0:0:1',
+      infoAccess: undefined,
+      ca: true,
+      modulus: 'A10662A359C8D20A3230FC2261A94BD23A3ACA126E3F289EB4E31F11B33BB2A7CBA767276CF9F0D7B59CB01BBA4F923D94D32422742CBC27AF70267EAA26995F04320C044633713EF84F04B579021D357A6CDC38A66070578CAC1B49CCA826015ED97A0B2C0ADBBB20C15364F3B41C54522E5C2375C867F97200B68841CCFC4538ED76DE85FD762074BC501CB66EF4831E27954778D4B108EEC66FB433BD73F94D36045DB0075416F93AC80E9ED07DE3161566DB540171D002740957AAA2DD2F6DDB935FE915EA77494CE68A99F4969E41B2CF14E49A0B2D1A90A09B6A2D12BE1BBE6654E2D5117E77F2B9B11288A8DC09843F101028D5AC36FC8B8A7A11C9F7',
+      exponent: '0x10001',
+      pubkey: <Buffer 30 82 01 22 30 0d 06 09 2a 86 48 86 f7 0d 01 01 01 05 00 03 82 01 0f 00 30 82 01 0a 02 82 01 01 00 a1 06 62 a3 59 c8 d2 0a 32 30 fc 22 61 a9 4b d2 3a ... 244 more bytes>,
+      bits: 2048,
+      valid_from: 'Dec 31 18:40:58 2026 GMT',
+      valid_to: 'Dec 28 18:40:58 2036 GMT',
+      fingerprint: '57:9B:DC:B4:D2:55:25:FF:9A:F9:4A:91:89:B5:4F:1E:98:0B:39:19',
+      fingerprint256: 'B7:CB:9F:AD:26:13:AE:FC:6C:70:A5:74:74:09:27:2D:0D:5A:54:2B:C6:16:93:08:8F:30:99:1B:7B:EB:4F:53',
+      fingerprint512: '7F:21:CD:59:2C:D1:BA:3B:2B:4B:43:C5:7A:3A:E7:80:56:CF:DA:46:FA:28:81:99:1E:FF:AD:5B:83:B7:D7:3C:C3:35:3B:97:8D:90:D0:96:29:53:5A:A4:2E:EE:0C:E5:FC:28:BF:05:07:65:2A:00:99:1D:86:03:0A:27:C9:80',
+      ext_key_usage: undefined,
+      serialNumber: '53C95A298AF8606141B91E4C0CDD89FDA3C094CC',
+      raw: <Buffer 30 82 03 1e 30 82 02 06 a0 03 02 01 02 02 14 53 c9 5a 29 8a f8 60 61 41 b9 1e 4c 0c dd 89 fd a3 c0 94 cc 30 0d 06 09 2a 86 48 86 f7 0d 01 01 0b 05 00 ... 752 more bytes>,
+      asn1Curve: undefined,
+      nistCurve: undefined,
+      issuerCertificate: [Circular *1]
+    }

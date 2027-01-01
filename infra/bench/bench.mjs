@@ -5,11 +5,12 @@
 //   bench.mjs check <bug>...               no model: the judge must refuse the buggy app and accept the known fix
 //   bench.mjs isolation                    no model: what an arm must not reach, and what it needs
 //   bench.mjs run <bug> <repeat> [arm,arm] one run per arm, all started together, then judged. Repeat 0 is the pilot.
+//   bench.mjs all <repeats>                every pair that is still missing. Waits while the subscription is over its share.
 //   bench.mjs judge <bug> <repeat>         judges saved runs again
 //   bench.mjs void <bug> <repeat> <why>    marks the runs of one repeat as void. The next run keeps them.
 //   bench.mjs results                      writes results.json from runs/, and pilot.json from the pilot
-// Needs macOS, Docker, a signed-in Claude Code, and a Bugfork service with one capsule per bug:
-// BENCH_API (default http://127.0.0.1:8790) and its token in $BENCH_DIR/token.
+// Needs macOS, Docker, a signed-in Claude Code, and a Bugfork service with the bugs saved by capsule.ts on its host
+// (BENCH_HOST, default capsule-host.boxd, over ssh): BENCH_API (default http://127.0.0.1:8790) and its token in $BENCH_DIR/token.
 import { execFile, execFileSync, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -36,7 +37,7 @@ function fail(why) { throw new Error(why); }
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const sh = (command, args, options = {}) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"], ...options }).trim();
 /** While an agent runs, nothing may block: this process also carries its network traffic. */
-const later = (command, args, options = {}) => new Promise((done) => execFile(command, args, { encoding: "utf8", maxBuffer: 1 << 28, ...options }, (error, stdout, stderr) => done({ code: error ? 1 : 0, stdout, stderr })));
+const later = (command, args, options = {}) => new Promise((done) => execFile(command, args, { encoding: "utf8", maxBuffer: 1 << 28, ...options }, (error, stdout, stderr) => done({ code: error ? 1 : 0, stdout, stderr })).stdin.end());
 const docker = (...args) => sh("docker", args);
 const quiet = (...args) => spawnSync("docker", args, { stdio: "ignore" });
 
@@ -49,6 +50,12 @@ async function call(method, path, body) {
   const text = await answer.text();
   if (!answer.ok) throw Object.assign(new Error(`${method} ${path}: ${answer.status} ${text.slice(0, 300)}`), { status: answer.status });
   return text ? JSON.parse(text) : undefined;
+}
+/** Every pair gets a new capsule of the same saved failure, made by capsule.ts on the host before the clock starts. */
+async function makeCapsule(bug) {
+  const { code, stdout, stderr } = await later("ssh", ["-o", "BatchMode=yes", process.env.BENCH_HOST ?? "capsule-host.boxd", `cd ~/bench-repo && set -a && . ~/bench.env && set +a && PATH=$HOME/.local/bin:$PATH timeout 400 npx tsx infra/bench/capsule.ts make ${bug.bug}`]);
+  if (code) fail(`no capsule for ${bug.bug}: ${(stderr || stdout).slice(-600)}`);
+  return stdout.trim().split("\n").join(", ");
 }
 async function capsuleOf(bug) {
   const found = (await call("GET", "capsules")).filter((c) => c.bundle.app.name === bug.app && c.status === "captured");
@@ -100,7 +107,7 @@ async function dind(name, port, ports, mount, image) {
 }
 
 async function prepare(name) {
-  const bug = bugOf(name), { prod, dev } = images(bug), to = `${dir}/bugs/${name}`;
+  const bug = bugOf(name), { prod } = images(bug), to = `${dir}/bugs/${name}`;
   rmSync(to, { recursive: true, force: true });
   mkdirSync(to, { recursive: true });
   const c = docker("create", prod);
@@ -110,9 +117,6 @@ async function prepare(name) {
   sh("git", ["-c", "safe.directory=*", "clone", "-q", "--no-hardlinks", to + "/image", to + "/app"]);
   sh("git", ["-C", to + "/app", "remote", "remove", "origin"]);
   rmSync(to + "/image", { recursive: true, force: true });
-  docker("tag", dev, "app:dev");
-  docker("save", "-o", to + "/dev.tar", "app:dev");
-  quiet("rmi", "app:dev");
   // The public images of both environments, so that no run waits for a slow download.
   const sources = ["bug.json", "Dockerfile", "build.sh"].map((f) => `${repo}apps/bugs/${name}/${f}`).filter(existsSync).map((f) => readFileSync(f, "utf8")).join("\n");
   const pulls = [...new Set(sources.match(/\b(?:node|postgres):\d[\w.-]*/g))];
@@ -133,7 +137,7 @@ async function prepare(name) {
       console.log(sh(process.execPath, [`${repo}apps/bugs/${name}/trigger.mjs`, base]));
       await sleep(500);
       mkdirSync(here + "logs", { recursive: true });
-      writeFileSync(log, docker("exec", box, "cat", "/var/log/capsule-app.log").replace(/\x1b\[[\d;]*m/g, "").split("\n").slice(-40).join("\n") + "\n");
+      writeFileSync(log, docker("exec", box, "cat", "/var/log/capsule-app.log").replace(/\x1b\[[\d;]*m/g, "").split("\n").slice(0, 40).join("\n") + "\n");
     } finally { quiet("rm", "-f", "-v", box); }
   }
   console.log(name, "prepared:", pulls.join(" "));
@@ -142,9 +146,10 @@ async function prepare(name) {
 async function check(name) {
   const bug = bugOf(name), folder = `${repo}apps/bugs/${name}/`;
   const fix = name === "umami" ? repo + "infra/killtest/claude-code-fix.patch" : existsSync(folder + "fix.patch") ? folder + "fix.patch" : folder + "upstream.patch";
+  const made = await makeCapsule(bug);
   const [before, after] = await Promise.all([judge(bug, ""), judge(bug, readFileSync(fix, "utf8"))]);
   const ok = !before.solved && after.solved;
-  console.log(ok ? "ok  " : "FAIL", name, "| buggy:", before.why, "| known fix:", after.why);
+  console.log(ok ? "ok  " : "FAIL", name, "| buggy:", before.why, "| known fix:", after.why, "|", made);
   if (!ok) process.exitCode = 1;
 }
 
@@ -346,10 +351,10 @@ async function judgeRun(bug, repeat, arm) {
 async function run(bugName, repeat, arms) {
   const bug = bugOf(bugName), raw = `${dir}/raw/${bugName}-${repeat}`;
   for (const arm of arms) if (existsSync(`${here}runs/${name(bugName, repeat, arm)}.json`)) fail(`${name(bugName, repeat, arm)} exists. Void it first, or take another repeat.`);
-  if (sh("git", ["-C", repo, "status", "--porcelain", "infra/bench/rules.txt", "infra/bench/prompt.txt", "infra/bench/bugs.json", "infra/bench/bench.mjs", "docs/BENCHMARK.md"])) fail("commit the rules first");
-  const rulesCommit = sh("git", ["-C", repo, "log", "-1", "--format=%h", "--", "docs/BENCHMARK.md", "infra/bench/rules.txt", "infra/bench/prompt.txt", "infra/bench/bugs.json"]);
-  const capsule = await capsuleOf(bug);
-  for (const fork of capsule.forks) fail(`fork ${fork.machineId} of ${capsule.id} is still open (${fork.by})`);
+  // The commit of the rules is pinned once. Nothing that an agent gets may differ from it.
+  const rulesCommit = readFileSync(dir + "/rules-commit", "utf8").trim();
+  if (sh("git", ["-C", repo, "diff", "--name-only", rulesCommit, "--", "infra/bench/rules.txt", "infra/bench/prompt.txt", "infra/bench/bugs.json", "infra/bench/logs", "packages/mcp/src", "packages/service/src"])) fail("the rules, the prompts or Bugfork changed since " + rulesCommit);
+  await makeCapsule(bug);
   rmSync(raw, { recursive: true, force: true });
   mkdirSync(raw, { recursive: true });
   mkdirSync(here + "runs", { recursive: true });
@@ -358,6 +363,11 @@ async function run(bugName, repeat, arms) {
   const awake = spawn("caffeinate", ["-dims"]);
   const prompt = readFileSync(here + "prompt.txt", "utf8").trim().replace("{complaint}", () => bug.complaint).replace("{production}", () => bug.production)
     .replace("{log}", () => readFileSync(`${here}logs/${bugName}.txt`, "utf8").trimEnd());
+  // Made per run and removed after it: twenty of these do not fit next to everything else on the disk.
+  const tar = `${dir}/bugs/${bugName}/dev.tar`;
+  docker("tag", images(bug).dev, "app:dev");
+  docker("save", "-o", tar, "app:dev");
+  quiet("rmi", "app:dev");
   // Every arm waits until all are ready.
   let waiting = arms.length, open;
   const gate = new Promise((done) => (open = done));
@@ -375,9 +385,47 @@ async function run(bugName, repeat, arms) {
     writeFileSync(raw + "/shared.json", JSON.stringify({ verifies, blocked: [...blocked] }));
     if (blocked.size) console.log("blocked hosts:", [...blocked].join(" "));
   } finally {
+    rmSync(tar, { force: true });
+    for (const arm of arms) rmSync(`${dir}/${ARMS[arm].folder}`, { recursive: true, force: true });
     awake.kill(); proxy.close(); gateway.close(); proxy.closeAllConnections(); gateway.closeAllConnections();
   }
   await Promise.all(arms.map((arm) => judgeRun(bug, repeat, arm)));
+}
+
+// ---- the full set ----
+
+/** The share of the five-hour limit that is in use, now. Costs one very short answer of the smallest model. */
+async function usageNow() {
+  const { stdout } = await later("claude", ["-p", "Say ok.", "--model", "claude-haiku-5-5", "--setting-sources", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--tools", "", "--no-session-persistence", "--output-format", "stream-json", "--verbose"], { cwd: dir, timeout: 60_000 });
+  const info = stdout.split("\n").filter((l) => l.includes('"rate_limit_event"')).map((l) => JSON.parse(l).rate_limit_info).at(-1);
+  const five = info?.unifiedWindows?.five_hour;
+  return five && { used: five.utilization, resetsAt: five.resetsAt * 1000, week: info.unifiedWindows.seven_day?.utilization };
+}
+
+/** STOP_AT leaves room for the pair that starts just below it. */
+const STOP_AT = 0.72;
+async function all(repeats) {
+  const say = (...text) => console.log(new Date().toTimeString().slice(0, 5), ...text);
+  for (let repeat = 1; repeat <= repeats; repeat++) for (const { bug } of bugs) {
+    // A bug that did not pass `check` yet. It runs later, with the same repeats.
+    if (existsSync(dir + "/skip") && readFileSync(dir + "/skip", "utf8").split(/\s+/).includes(bug)) { say("skipped for now:", bug); continue; }
+    if (["without", "with"].every((arm) => existsSync(`${here}runs/${name(bug, repeat, arm)}.json`))) continue;
+    for (;;) {
+      if (existsSync(dir + "/stop")) return say("stopped: the file stop exists");
+      const usage = await usageNow();
+      if (!usage) { say("the limit is unknown, looking again in 5 minutes"); await sleep(300_000); continue; }
+      say(`limit ${Math.round(usage.used * 100)}%, week ${Math.round(usage.week * 100)}%`);
+      if (usage.used < STOP_AT) break;
+      say("waiting for the reset at", new Date(usage.resetsAt).toTimeString().slice(0, 5));
+      await sleep(Math.max(60_000, usage.resetsAt - Date.now() + 60_000));
+    }
+    const free = Number(sh("df", ["-k", dir]).split("\n")[1].split(/\s+/)[3]) / 1e6;
+    if (free < 6) return say(`stopped: ${free.toFixed(1)} GB free on this Mac`);
+    await run(bug, repeat, ["without", "with"]);
+    const file = `${here}runs/${name(bug, repeat, "without")}.json`;
+    if (JSON.parse(readFileSync(file, "utf8")).void) return say("stopped: a void pair, look at it first");
+  }
+  say("all pairs are done");
 }
 
 function voidRepeat(bug, repeat, why) {
@@ -405,10 +453,11 @@ function results() {
 const [command, ...args] = process.argv.slice(2);
 if (command === "setup") setup();
 else if (command === "prepare") for (const b of args) await prepare(b);
-else if (command === "check") await Promise.all(args.map(check));
+else if (command === "check") for (const b of args.length ? args : bugs.map((x) => x.bug)) await check(b).catch((error) => { console.log("FAIL", b, error.message); process.exitCode = 1; });
 else if (command === "isolation") await isolation();
 else if (command === "run") await run(args[0], Number(args[1]), (args[2] ?? "without,with").split(","));
-else if (command === "judge") for (const arm of Object.keys(ARMS)) { if (existsSync(`${here}runs/${name(args[0], args[1], arm)}.json`)) await judgeRun(bugOf(args[0]), Number(args[1]), arm); }
+else if (command === "all") await all(Number(args[0] ?? 3));
+else if (command === "judge") { await makeCapsule(bugOf(args[0])); for (const arm of Object.keys(ARMS)) { if (existsSync(`${here}runs/${name(args[0], args[1], arm)}.json`)) await judgeRun(bugOf(args[0]), Number(args[1]), arm); } }
 else if (command === "void") voidRepeat(...args);
 else if (command === "results") results();
-else { console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 14).join("\n")); process.exitCode = 1; }
+else { console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 15).join("\n")); process.exitCode = 1; }

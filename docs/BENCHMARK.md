@@ -39,7 +39,7 @@ The prompt is the same on both sides and does not mention Bugfork: [prompt.txt](
 - Claude Code with `claude-opus-5-6`, effort `high`. No web tools, no subagents, no memory and no personal settings.
 - Both sides of a pair start at the same moment on the same Mac, after both are ready. Only one pair runs at a time.
 - Each side has its own folder and its own new Docker, with only the developer's image in it. A sandbox blocks this repository, notes, keys and the other side. The network is limited to Claude's API and the npm registry. Containers do have the internet, so we search every command for lookups.
-- Bugfork's forks of earlier runs are closed before each run, and its answers leave out earlier forks and checks.
+- Each pair gets a new capsule, made again from the same saved failure before the clock starts. So no side can find an earlier fork or fix in it. The host has no room for all 20 capsules at once.
 
 ## Limits
 
@@ -63,13 +63,15 @@ Before a bug is used, the judge has to refuse the unchanged app and accept the k
 
 ## Repeats and void runs
 
-At least 3 repeats per bug and side. We show the median and the lowest and highest value.
+3 repeats per bug and side, so 120 runs. We show the median and the lowest and highest value.
 
 A pair is void only when:
 
 - Claude's API or the subscription limit stopped a run,
 - the Mac, Docker, the host or the connection failed, or
 - a command looked up this bug or its fix.
+
+The runs share a Claude subscription with other work. Before each pair the harness looks at the five-hour limit, and from 72% it waits for the next one.
 
 A void pair is listed with its reason and run again. A bad result is never a reason.
 
@@ -97,6 +99,7 @@ Both sides solved all three bugs. In `dd-trace` the error points at the line wit
 - The model may have seen the real fixes in training. This helps both sides.
 - Many bugs sit in a small service that we wrote around the real library. Finding the right file is easier than in a large app.
 - We chose 17 of the 20 bugs because the environment causes them. That is what Bugfork is for, and it says nothing about ordinary bugs.
+- For `rsshub`, Bugfork also compares with a developer's machine of 8 GB. The host had no room for that, so "with" gets less information there than it normally would.
 - The saved failure already exists when the clock starts. Bugfork makes it in the background after an error, in about 10 seconds with a warm cache.
 - The app's code holds the Bugfork hook, with the list of settings that it records. Both sides can read it.
 - The judge is Bugfork's own verify, with the extra look at the answer.

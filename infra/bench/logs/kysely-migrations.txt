@@ -1,0 +1,11 @@
+Error: corrupted migrations: expected previously executed migration 2024-01-01.2-update-table to be at index 0 but 2024-01-01-create-table was found in its place. New migrations must always have a name that comes alphabetically after the last executed migration.
+    at #ensureMigrationsNotCorrupted (file:///app/packages/kysely/dist/esm/migration/migrator.js:387:23)
+    at #getState (file:///app/packages/kysely/dist/esm/migration/migrator.js:352:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async run (file:///app/packages/kysely/dist/esm/migration/migrator.js:322:31)
+    at async file:///app/packages/kysely/dist/esm/kysely.js:412:32
+    at async DefaultConnectionProvider.provideConnection (file:///app/packages/kysely/dist/esm/driver/default-connection-provider.js:10:20)
+    at async #migrate (file:///app/packages/kysely/dist/esm/migration/migrator.js:184:20)
+    at async migrate (file:///app/migrate.js:13:30)
+    at async file:///opt/capsule/service.mjs:36:19
+    at async Server.<anonymous> (file:///opt/capsule/service.mjs:34:5)
