@@ -1,0 +1,78 @@
+{
+ "name": "immich-empty-album",
+ "needs": null,
+ "diagnosis": {
+  "error": {
+   "name": "TypeError",
+   "message": "TypeError: Cannot read properties of undefined (reading 'startDate')"
+  },
+  "where": {
+   "file": "/usr/src/app/dist/services/album.service.js",
+   "line": 53,
+   "function": "(anonymous)",
+   "code": "startDate: albumMetadata[album.id].startDate ?? undefined,"
+  },
+  "frames": [
+   {
+    "file": "/usr/src/app/dist/services/album.service.js",
+    "line": 53,
+    "function": "(anonymous)",
+    "code": "startDate: albumMetadata[album.id].startDate ?? undefined,",
+    "reached": false,
+    "differences": []
+   }
+  ],
+  "tries": [],
+  "ms": 7373,
+  "node": {
+   "failing": "v22.13.1"
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 97890,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 2214,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 9180,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 671,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 945,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 219,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 7374,
+   "ok": true
+  }
+ ]
+}

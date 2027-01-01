@@ -1,0 +1,90 @@
+{
+ "name": "node-readline",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "Error",
+   "message": "Error: readline was closed"
+  },
+  "where": {
+   "file": "/app/server.js",
+   "line": 9,
+   "function": "POST /import",
+   "code": "for await (const line of createInterface({ input: Readable.from([body.lines]) })) if (line) rows++;"
+  },
+  "frames": [
+   {
+    "file": "/app/server.js",
+    "line": 9,
+    "function": "POST /import",
+    "code": "for await (const line of createInterface({ input: Readable.from([body.lines]) })) if (line) rows++;",
+    "reached": true,
+    "differences": [],
+    "variables": {
+     "line": "\"row38\"",
+     "rows": "39",
+     "body": "{lines: \"row0\\nrow1\\nrow2\\nrow3\\nrow4\\nrow5\\nrow6\\nrow7\\nrow8\\nrow9\\n…3\\nrow1194\\nrow1195\\nrow1196\\nrow1197\\nrow1198\\nrow1199\"}"
+    }
+   }
+  ],
+  "tries": [],
+  "ms": 43495,
+  "node": {
+   "failing": "v24.10.0",
+   "working": "v24.1.0"
+  },
+  "comparedWith": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 5460,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1797,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 1017,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 668,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 854,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 333,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 9396,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 43497,
+   "ok": true
+  }
+ ]
+}

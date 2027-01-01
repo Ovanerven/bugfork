@@ -1,0 +1,100 @@
+{
+ "name": "node-locale-date",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "RangeError",
+   "message": "RangeError: Invalid time value"
+  },
+  "where": {
+   "file": "/app/packages/dayjs/plugin/utc.js",
+   "line": 1,
+   "function": "u.toISOString",
+   "code": "!function(t,i){\"object\"==typeof exports&&\"undefined\"!=typeof module?module.exports=i():\"function\"==typeof define&&define.amd?define(i):(t=\"undefined\"!=typeof globalThis?globalThis:t||self).dayjs_plugi"
+  },
+  "frames": [
+   {
+    "file": "/app/packages/dayjs/plugin/utc.js",
+    "line": 1,
+    "function": "u.toISOString",
+    "code": "!function(t,i){\"object\"==typeof exports&&\"undefined\"!=typeof module?module.exports=i():\"function\"==typeof define&&define.amd?define(i):(t=\"undefined\"!=typeof globalThis?globalThis:t||self).dayjs_plugi",
+    "reached": true,
+    "differences": [],
+    "variables": {
+     "t": "\"minute\"",
+     "i": "/[+-]\\d\\d(?::?\\d\\d)?/g {lastIndex: 0, dotAll: false, flags: \"g\", global: true, hasIndices: false, …}",
+     "e": "/([+-]|\\d\\d)/g {lastIndex: 0, dotAll: false, flags: \"g\", global: true, hasIndices: false, …}",
+     "module": "Module {id: \"/app/packages/dayjs/plugin/utc.js\", path: \"/app/packages/dayjs/plugin\", exports: function, filename: \"/app/packages/dayjs/plugin/utc.js\", loaded: true, …}",
+     "exports": "{}"
+    }
+   },
+   {
+    "file": "/app/server.js",
+    "line": 11,
+    "function": "GET /report",
+    "code": "\"GET /report\": async ({ query }) => ({ start: dayjs.utc(query.at).tz(query.zone).startOf(\"day\").toISOString() }),",
+    "reached": true,
+    "differences": []
+   }
+  ],
+  "tries": [],
+  "ms": 3794,
+  "node": {
+   "failing": "v19.1.0",
+   "working": "v18.12.0"
+  },
+  "comparedWith": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 7461,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1850,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 1408,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 832,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 1356,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 240,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 10516,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 3794,
+   "ok": true
+  }
+ ]
+}

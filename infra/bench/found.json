@@ -1,0 +1,79 @@
+{
+ "aurral": {
+  "where": "backend/services/wrapped/metrics.ts:464",
+  "cause": "period.timeZone is \"Etc/Unknown\". With \"UTC\", the same paused request works.",
+  "differs": "period.timeZone: \"Etc/Unknown\" fails, \"UTC\" works"
+ },
+ "dd-trace": {
+  "where": "packages/dd-trace/packages/dd-trace/src/opentracing/span.js:164",
+  "differs": "No variable. Node 20.11.1 fails, Node 18.12.0 works."
+ },
+ "hono-duplex": {
+  "where": "packages/@hono/node-server/dist/index.mjs:199",
+  "differs": "No variable. Node 26.11.1 fails, Node 26.10.0 works."
+ },
+ "hono-headers": {
+  "where": "hono/dist/context.js:308",
+  "differs": "headers[\"Content-Length\"]: 91 in the failing copy, undefined in the working one. Changing it alone did not fix the request."
+ },
+ "immich-empty-album": {
+  "where": "dist/services/album.service.js:53"
+ },
+ "kysely-migrations": {
+  "where": "packages/kysely/dist/esm/migration/migrator.js:352",
+  "cause": "executedMigrations is [\"2024-01-01.2-update-table\", \"2024-01-01-create-table\"]. With [\"2024-01-01-create-table\", \"2024-01-01.2-update-table\"], the same paused request works.",
+  "differs": "executedMigrations: [\"2024-01-01.2-update-table\", \"2024-01-01-create-table\"] fails, [\"2024-01-01-create-table\", \"2024-01-01.2-update-table\"] works"
+ },
+ "lobehub-timezone": {
+  "where": "packages/lobehub/geo.js:26",
+  "differs": "No variable. Node 22.14.0 fails, Node 22.16.0 works."
+ },
+ "luxon-tamil": {
+  "where": "packages/luxon/src/datetime.js:964",
+  "cause": "vals is {}. With {day: 3, month: 4, year: 2025, hour: 16, minute: 0}, the same paused request works.",
+  "differs": "vals: {} fails, {day: 3, month: 4, year: 2025, hour: 16, minute: 0} works"
+ },
+ "next-auth-empty-url": {
+  "where": "packages/next-auth/lib/parse-url.js:17",
+  "cause": "url is \"\". With undefined, the same paused request works.",
+  "differs": "url: \"\" fails, undefined works"
+ },
+ "node-buffer-pool": {
+  "where": "server.js:7",
+  "differs": "No variable. Node 26.8.1 fails, Node 26.7.0 works."
+ },
+ "node-fetch": {
+  "where": "packages/node-fetch/src/index.js:108",
+  "differs": "No variable. Node 20.11.1 fails, Node 18.12.0 works."
+ },
+ "node-locale-date": {
+  "where": "packages/dayjs/plugin/utc.js:1",
+  "differs": "No variable. Node 19.1.0 fails, Node 18.12.0 works."
+ },
+ "node-readline": {
+  "where": "server.js:9",
+  "differs": "No variable. Node 24.10.0 fails, Node 24.1.0 works."
+ },
+ "node-tls-ipv6": {
+  "where": "server.js:22",
+  "differs": "No variable. Node 24.17.0 fails, Node 24.16.0 works."
+ },
+ "openpgp": {
+  "where": "packages/openpgp/dist/node/openpgp.js:12853",
+  "differs": "No variable. Node 20.11.1 fails, Node 20.11.0 works."
+ },
+ "payload": {
+  "where": "packages/payload/dist/config/orderable/fractional-indexing.js:200",
+  "differs": "b: \"Zz\" in the failing copy, null in the working one. Changing it alone did not fix the request."
+ },
+ "powertools-tz": {
+  "where": "packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js:82"
+ },
+ "rsshub": {
+  "where": "oxc-parser/src-js/raw-transfer/common.js:294",
+  "cause": "The machine has 1,969 MiB. With 8,113 MiB, the same paused request works."
+ },
+ "web-check": {
+  "where": "dist/server/entry.mjs:2018"
+ }
+}

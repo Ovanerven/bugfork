@@ -1,0 +1,137 @@
+{
+ "name": "dd-trace",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "TypeError",
+   "message": "TypeError [ERR_INVALID_ARG_TYPE]: The \"this\" argument must be an instance of Performance. Received undefined"
+  },
+  "where": {
+   "file": "/app/packages/dd-trace/packages/dd-trace/src/opentracing/span.js",
+   "line": 164,
+   "function": "_createContext",
+   "code": "spanContext._trace.ticks = spanContext._trace.ticks || now()"
+  },
+  "frames": [
+   {
+    "file": "/app/packages/dd-trace/packages/dd-trace/src/opentracing/span.js",
+    "line": 164,
+    "function": "_createContext",
+    "code": "spanContext._trace.ticks = spanContext._trace.ticks || now()",
+    "reached": true,
+    "differences": [],
+    "variables": {
+     "parent": "null",
+     "spanContext": "DatadogSpanContext {_traceId: Identifier, _spanId: Identifier, _parentId: null, _name: undefined, _isFinished: false, …}",
+     "tagger": "{add: function}",
+     "metrics": "{start: function, stop: function, track: function, boolean: function, histogram: function, …}",
+     "log": "{_isLogLevelEnabled: function, use: function, toggle: function, reset: function, debug: function, …}",
+     "storage": "AsyncResourceStorage {_enabled: true, _hook: AsyncHook}",
+     "DD_TRACE_EXPERIMENTAL_STATE_TRACKING": "undefined",
+     "DD_TRACE_EXPERIMENTAL_SPAN_COUNTS": "undefined",
+     "unfinishedRegistry": "FinalizationRegistry {}",
+     "finishedRegistry": "FinalizationRegistry {}"
+    }
+   },
+   {
+    "file": "/app/packages/dd-trace/packages/dd-trace/src/opentracing/span.js",
+    "line": 36,
+    "function": "DatadogSpan",
+    "code": "this._spanContext = this._createContext(parent)",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/packages/dd-trace/packages/dd-trace/src/opentracing/tracer.js",
+    "line": 56,
+    "function": "startSpan",
+    "code": "const span = new Span(this, this._processor, this._prioritySampler, {",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/packages/dd-trace/packages/dd-trace/src/tracer.js",
+    "line": 32,
+    "function": "trace",
+    "code": "const span = this.startSpan(name, options)",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/packages/dd-trace/packages/dd-trace/src/noop/proxy.js",
+    "line": 30,
+    "function": "trace",
+    "code": "return this._tracer.trace(name, options, fn)",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/server.js",
+    "line": 8,
+    "function": "GET /price",
+    "code": "\"GET /price\": async ({ query }) => tracer.trace(\"price.lookup\", { resource: query.item }, () => ({ item: query.item, cents: 1299 })),",
+    "reached": true,
+    "differences": []
+   }
+  ],
+  "tries": [],
+  "ms": 5495,
+  "node": {
+   "failing": "v20.11.1",
+   "working": "v18.12.0"
+  },
+  "comparedWith": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 6131,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1829,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 1163,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 664,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 1228,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 394,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 11561,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 5496,
+   "ok": true
+  }
+ ]
+}

@@ -1,8 +1,12 @@
-// Writes runs.js from the recorded benchmark runs. Run it from the repo root: node site/build-runs.mjs
+// Writes runs.js from the recorded benchmark runs. Run it from the repo root: node site/build-runs.mjs [repeat] [--diagnosis]
+// repeat: which run of each bug to show, 1 by default. --diagnosis: in these runs Claude already got what Bugfork found
+// by itself. Without it, the page says that Claude did not have that yet.
 // Steps, times and results come from infra/bench/runs. Only the short name of each kind of step is ours.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const dir = 'infra/bench/runs/', repeat = 1;
+const args = process.argv.slice(2), diagnosis = args.includes('--diagnosis');
+const dir = 'infra/bench/runs/', repeat = Number(args.find((a) => a !== '--diagnosis') ?? 1);
+if (!Number.isInteger(repeat)) throw new Error('The repeat has to be a number');
 const json = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const clean = (s) => s.replace(/^(\s*cd <bench>\/\w+\/app\s*[;\n&]+\s*)+/, '').replace(/<bench>\/\w+\/(app|tmp)\//g, '').replace(/\s+/g, ' ').trim();
 const cut = (s, n = 110) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
@@ -46,7 +50,18 @@ const side = (bug, arm) => {
 const names = readdirSync(dir).filter((f) => f.endsWith(`-${repeat}-with.json`)).map((f) => f.replace(`-${repeat}-with.json`, '')).filter((b) => existsSync(`${dir}${b}-${repeat}-without.json`));
 const runs = names.map((bug) => [bug, { with: side(bug, 'with'), without: side(bug, 'without') }])
   .filter(([, r]) => !r.with.void && !r.without.void).sort((a, b) => a[1].with.at.localeCompare(b[1].with.at));
-// Optional: { "<folder in apps/bugs>": { "cause", "where", "differs" } }, all plain text.
+if (!runs.length) throw new Error(`No finished pairs for repeat ${repeat}`);
+
+// What Bugfork found by itself. found.json has the short text, infra/trace/results the code and the times.
 const found = existsSync('infra/bench/found.json') ? json('infra/bench/found.json') : {};
-writeFileSync('site/runs.js', `// Made by build-runs.mjs from infra/bench/runs. Do not edit.\nconst runs = {\n${runs.map(([b, r]) => `${JSON.stringify(b)}: ${JSON.stringify(r)}`).join(',\n')}\n};\nconst found = ${JSON.stringify(found)};\n`);
+for (const [bug, f] of Object.entries(found)) {
+  const file = `infra/trace/results/${bug}.json`;
+  if (!existsSync(file)) continue;
+  const d = json(file).diagnosis, at = d.cause ?? d.where, c = d.cause;
+  f.ms = d.ms;
+  if (f.where.endsWith(`:${at.line}`) && at.code?.length < 160 && !at.code.startsWith('!function')) f.code = at.code;
+  const changed = c && d.tries.find((t) => t.fixed && t.variable === c.variable && t.line === c.line);
+  if (changed && d.untouched.sameError) f.proof = { variable: c.variable, rows: [[c.failing, d.untouched], [c.working, changed]].map(([value, x]) => ({ value, status: x.status, ms: x.ms })) };
+}
+writeFileSync('site/runs.js', `// Made by build-runs.mjs from infra/bench/runs. Do not edit.\nconst runs = {\n${runs.map(([b, r]) => `${JSON.stringify(b)}: ${JSON.stringify(r)}`).join(',\n')}\n};\nconst runsHadDiagnosis = ${diagnosis};\nconst found = ${JSON.stringify(found)};\n`);
 console.log(runs.map(([b, r]) => `${b} with ${r.with.seconds}s without ${r.without.seconds}s`).join('\n'));
