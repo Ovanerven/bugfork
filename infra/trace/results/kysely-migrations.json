@@ -1,0 +1,143 @@
+{
+ "name": "kysely-migrations",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "Error",
+   "message": "Error: corrupted migrations: expected previously executed migration 2024-01-01.2-update-table to be at index 0 but 2024-01-01-create-table was found in its place. New migrations must always have a name that comes alphabetically after the last executed migration."
+  },
+  "where": {
+   "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+   "line": 387,
+   "function": "#ensureMigrationsNotCorrupted",
+   "code": "throw new Error(`corrupted migrations: expected previously executed migration ${executedMigrations[i]} to be at index ${i} but ${migrations[i].name} was found in its place. New migrations must always "
+  },
+  "frames": [
+   {
+    "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+    "line": 387,
+    "function": "#ensureMigrationsNotCorrupted",
+    "code": "throw new Error(`corrupted migrations: expected previously executed migration ${executedMigrations[i]} to be at index ${i} but ${migrations[i].name} was found in its place. New migrations must always ",
+    "reached": false,
+    "differences": [],
+    "variables": {
+     "i": "0",
+     "migrations": "[Object, Object]",
+     "executedMigrations": "[\"2024-01-01.2-update-table\", \"2024-01-01-create-table\"]"
+    }
+   },
+   {
+    "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+    "line": 352,
+    "function": "#getState",
+    "code": "this.#ensureMigrationsNotCorrupted(migrations, executedMigrations);",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "executedMigrations",
+      "failing": "[\"2024-01-01.2-update-table\", \"2024-01-01-create-table\"]",
+      "working": "[\"2024-01-01-create-table\", \"2024-01-01.2-update-table\"]"
+     }
+    ]
+   }
+  ],
+  "tries": [
+   {
+    "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+    "line": 352,
+    "function": "#getState",
+    "code": "this.#ensureMigrationsNotCorrupted(migrations, executedMigrations);",
+    "variable": "executedMigrations",
+    "failing": "[\"2024-01-01.2-update-table\", \"2024-01-01-create-table\"]",
+    "working": "[\"2024-01-01-create-table\", \"2024-01-01.2-update-table\"]",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": true,
+    "forkMs": 306,
+    "ms": 783
+   }
+  ],
+  "ms": 7997,
+  "node": {
+   "failing": "v22.24.0",
+   "working": "v22.24.0"
+  },
+  "comparedWith": "dev-environment",
+  "paused": {
+   "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+   "line": 352,
+   "function": "#getState",
+   "code": "this.#ensureMigrationsNotCorrupted(migrations, executedMigrations);",
+   "ms": 1524,
+   "saveMs": 105
+  },
+  "untouched": {
+   "status": 500,
+   "sameError": true,
+   "forkMs": 313,
+   "ms": 868
+  },
+  "cause": {
+   "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+   "line": 352,
+   "function": "#getState",
+   "code": "this.#ensureMigrationsNotCorrupted(migrations, executedMigrations);",
+   "variable": "executedMigrations",
+   "failing": "[\"2024-01-01.2-update-table\", \"2024-01-01-create-table\"]",
+   "working": "[\"2024-01-01-create-table\", \"2024-01-01.2-update-table\"]",
+   "sameAnswer": true
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 19780,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1853,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 1795,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 835,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 940,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 0,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 163,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 17977,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 8000,
+   "ok": true
+  }
+ ]
+}

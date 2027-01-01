@@ -1,5 +1,5 @@
 // Diagnoses saved failures on the host, with its own data folder: npx tsx infra/trace/live.ts <bug>...
-// Writes ~/trace-results/<bug>.json and removes the capsule again.
+// The results of 1 January 2027 are in infra/trace/results. Writes ~/trace-results/<bug>.json and removes the capsule again.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { loadConfig } from "../../packages/service/src/config.ts";

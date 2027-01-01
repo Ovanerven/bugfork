@@ -1,0 +1,99 @@
+{
+ "name": "lobehub-timezone",
+ "needs": "environment",
+ "diagnosis": {
+  "error": {
+   "name": "RangeError",
+   "message": "RangeError: Invalid time zone specified: America/Coyhaique"
+  },
+  "where": {
+   "file": "/app/packages/lobehub/geo.js",
+   "line": 26,
+   "function": "parseDefaultThemeFromCountry",
+   "code": "const localTime = new Date().toLocaleString('en-US', {"
+  },
+  "frames": [
+   {
+    "file": "/app/packages/lobehub/geo.js",
+    "line": 26,
+    "function": "parseDefaultThemeFromCountry",
+    "code": "const localTime = new Date().toLocaleString('en-US', {",
+    "reached": true,
+    "differences": [],
+    "variables": {
+     "request": "{headers: _Headers}",
+     "geo": "{city: undefined, country: undefined, flag: undefined, countryRegion: undefined, region: \"dev1\", …}",
+     "countryCode": "\"CL\"",
+     "country": "{id: \"CL\", name: \"Chile\", timezones: Array(4)}"
+    }
+   },
+   {
+    "file": "/app/server.js",
+    "line": 6,
+    "function": "GET /",
+    "code": "\"GET /\": async ({ headers }) => ({ theme: parseDefaultThemeFromCountry({ headers: new Headers(headers) }) }),",
+    "reached": true,
+    "differences": []
+   }
+  ],
+  "tries": [],
+  "ms": 4070,
+  "node": {
+   "failing": "v22.14.0",
+   "working": "v22.16.0"
+  },
+  "comparedWith": "dev-environment"
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "ms": 5389,
+   "ok": true
+  },
+  {
+   "step": "boot",
+   "ms": 1828,
+   "ok": true
+  },
+  {
+   "step": "seed",
+   "ms": 814,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 649,
+   "ok": true
+  },
+  {
+   "step": "replay",
+   "ms": 791,
+   "ok": true
+  },
+  {
+   "step": "verify",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "capture",
+   "ms": 173,
+   "ok": true
+  },
+  {
+   "step": "control",
+   "ms": 9040,
+   "ok": true
+  },
+  {
+   "step": "diagnose",
+   "ms": 4072,
+   "ok": true
+  }
+ ]
+}
