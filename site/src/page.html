@@ -7,21 +7,21 @@
 {{style}}</style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <g id="body"><path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M32 28v-9M19 9v4a6 6 0 0 0 6 6h14a6 6 0 0 0 6-6V9M6.5 37H15M6.5 49H15M49 37h8.5M49 49h8.5"/><circle cx="19" cy="8.5" r="5.5"/><circle cx="45" cy="8.5" r="5.5"/><rect x="15" y="26" width="34" height="34" rx="9"/></g>
-<path id="prompt" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="m24.5 36.4 6.3 6.6-6.3 6.6M35.2 49.6h5"/>
-<path id="paused" fill="none" stroke="#fff" stroke-width="4.8" stroke-linecap="round" d="M27.5 37.5v11M36.5 37.5v11"/>
-<path id="cross" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" d="m26 37 12 12M38 37 26 49"/>
-<path id="check" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="m24.5 43.5 5.2 5.3 10-11"/>
+<path id="prompt" fill="none" style="stroke:var(--face,#fff)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="m24.5 36.4 6.3 6.6-6.3 6.6M35.2 49.6h5"/>
 </defs></svg>
 <header>{{logo}}<a class="gh" href="https://github.com/Ovanerven/bugfork"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a></header>
 <main>
 <h1><span>You can’t reproduce it.</span> <span>You don’t have to.</span></h1>
 <p class="lead">Bugfork rebuilds the server where a production bug happened, in a Virtax VM that your coding agent can fork.</p>
 
-<figure class="fork"><div class="stage">
-<div class="side l"><svg class="bug" viewBox="0 0 64 64" role="img" aria-label="Copy 1 fails"><use href="#body" fill="currentColor"/><use class="wait" href="#paused"/><use class="face" href="#cross"/></svg><h3>Left alone</h3><p>2 GB of memory</p><span class="end">Fails with 503</span></div>
-<div class="mid"><svg class="bug" viewBox="0 0 64 64" role="img" aria-label="The machine, paused"><use href="#body" fill="currentColor"/><use href="#paused"/></svg><h3>The failing request, paused</h3><p>Asks for 6 GB of memory</p></div>
-<div class="side r"><svg class="bug" viewBox="0 0 64 64" role="img" aria-label="Copy 2 works"><use href="#body" fill="currentColor"/><use class="wait" href="#paused"/><use class="face" href="#check"/></svg><h3>More memory</h3><p>8 GB of memory</p><span class="end ok">Works with 200</span></div>
-</div><figcaption>A real bug, <a href="https://github.com/DIYgod/RSSHub/issues/23332">RSSHub #23332</a>. Same code, same request. Virtax copied the running machine in about 0.4&nbsp;s.</figcaption></figure>
+<figure class="fork"><div class="twins">
+<div class="vm one"><div class="bar"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#body" fill="currentColor"/><use href="#prompt"/></svg><b>Bugfork VM</b><span>Copy 1</span></div>
+<div class="screen"><div class="hold first"><i></i><b>Request paused</b><code>new ArrayBuffer(6 GB)</code></div><div class="app last"><div class="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M5 19h.1"/></svg>Hottest deals</div><div class="err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4q2-3 4 0l8 15q1 2-2 2H4q-3 0-2-2ZM12 9v5m0 3v.2"/></svg>Couldn’t load this feed</div></div></div>
+<div class="bar foot">2 GB RAM<span class="bad last">503 Failed</span></div></div>
+<div class="vm two"><div class="bar"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#body" fill="currentColor"/><use href="#prompt"/></svg><b>Bugfork VM</b><span>Copy 2</span></div>
+<div class="screen"><div class="hold first"><i></i><b>Request paused</b><code>new ArrayBuffer(6 GB)</code></div><div class="hold between"><b class="good">2 GB to 8 GB</b><span>Added while paused</span></div><div class="app last"><div class="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M5 19h.1"/></svg>Hottest deals</div><div class="row"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="11" fill="#e1e6e2"/><path d="M38 21C66 12 55 48 42 43" fill="none" stroke="#333c40" stroke-width="5"/><path d="M23 20L8 16L18 34L14 47Q14 52 21 52H41Q47 52 45 45L39 20Z" fill="#517b73"/><path d="M20 20Q30 10 40 20M14 52H46" stroke="#242c2b" stroke-width="4"/><circle cx="30" cy="13" r="3" fill="#242c2b"/></svg>Example kettle<b>£12.00</b></div><div class="row"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="11" fill="#e8e2d9"/><path d="M13 40V31A19 19 0 0 1 51 31V40" fill="none" stroke="#35363a" stroke-width="6"/><g fill="#4a4948" stroke="#262727" stroke-width="2"><rect x="10" y="31" width="13" height="21" rx="5"/><rect x="41" y="31" width="13" height="21" rx="5"/></g></svg>Example headphones<b>£30.00</b></div></div></div>
+<div class="bar foot"><span class="ram"><span class="first">2 GB RAM</span><span class="last">8 GB RAM</span></span><span class="good last">200 OK</span></div></div>
+</div><figcaption>A real bug, <a href="https://github.com/DIYgod/RSSHub/issues/23332">RSSHub #23332</a>. Same code, same request, only more memory. Virtax copied the running machine in about 0.4&nbsp;s. The products are examples.</figcaption></figure>
 
 <section><h2>How it works</h2>
 <ol class="steps">
@@ -62,5 +62,4 @@ app.use("/api/*", hooks.middleware)
 </main>
 <footer><span>Made for the Virtax Holiday Hackathon</span><a href="https://virtax.dev">Virtax</a></footer>
 <script>{
-const runs = {{runs}};
-{{play}}}</script></body></html>
+{{open}}}</script></body></html>
