@@ -87,6 +87,8 @@ async function judge(bug, patch) {
 
 function setup() {
   mkdirSync(dir + "/bugs", { recursive: true });
+  // Bundled from dist, which git ignores: compile first, or an older version would be tested.
+  sh("npm", ["run", "build"], { cwd: repo + "packages/mcp" });
   sh("npx", ["esbuild", repo + "packages/mcp/dist/cli.js", "--bundle", "--platform=node", "--format=esm", `--outfile=${dir}/mcp.mjs`, "--log-level=error",
     '--banner:js=import { createRequire } from "node:module"; const require = createRequire(import.meta.url);'], { cwd: repo });
   quiet("network", "create", "bench");
