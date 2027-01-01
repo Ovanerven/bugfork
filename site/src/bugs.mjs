@@ -1,7 +1,7 @@
 // The 20 bugs. Source: docs/BUGS.md, docs/RESULTS.md, apps/bugs/*/bug.json and infra/runs. Times in ms.
 // dir: folder in apps/bugs. report: what the linked issue says, in our words. fix: one that passed verify. own: the project's own fix.
-const gh = 'https://github.com/';
-const bugs = [
+export const gh = 'https://github.com/';
+export const bugs = [
   { id: 'umami', name: 'Umami #4739', url: 'umami-software/umami/issues/4739', what: 'A visitor in Buenos Aires sees empty charts.', dev: 'Postgres 17.12 on Debian 12', prod: 'Postgres 17.12 on Debian 13', code: 500, boot: 2855, capture: 2122, fork: 563, verify: 36800,
     dir: "umami", real: 1,
     report: "Umami 3.4.1 in Docker with Postgres 17. The reporter’s time zone, America/Buenos_Aires, broke the charts. Another time zone brought the charts back.",

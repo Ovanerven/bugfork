@@ -1,10 +1,11 @@
-// Writes runs.js from the recorded benchmark runs. Run it from the repo root: node site/build-runs.mjs [repeat] [--diagnosis]
+// Makes index.html from site/src and the recorded benchmark runs. Run it from the repo root: node site/build.mjs [repeat] [--diagnosis]
 // repeat: the first run of each bug to show, 1 by default. A pair with a `note`, in which Bugfork did not work fully,
 // makes way for the next pair without one, whoever was faster. The other pairs of the bug stay on the page as times.
 // --diagnosis: in these runs Claude already got what Bugfork found
 // by itself. Without it, the page says that Claude did not have that yet.
 // Steps, times and results come from infra/bench/runs. Only the short name of each kind of step is ours.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { render } from './src/render.mjs';
 
 const args = process.argv.slice(2), diagnosis = args.includes('--diagnosis');
 const dir = 'infra/bench/runs/', repeat = Number(args.find((a) => a !== '--diagnosis') ?? 1);
@@ -74,5 +75,15 @@ for (const [bug, f] of Object.entries(found)) {
   const changed = c && d.tries.find((t) => t.fixed && t.variable === c.variable && t.line === c.line);
   if (changed && d.untouched.sameError) f.proof = { variable: c.variable, rows: [[c.failing, d.untouched], [c.working, changed]].map(([value, x]) => ({ value, status: x.status, ms: x.ms })) };
 }
-writeFileSync('site/runs.js', `// Made by build-runs.mjs from infra/bench/runs. Do not edit.\nconst runs = {\n${runs.map(([b, r]) => `${JSON.stringify(b)}: ${JSON.stringify(r)}`).join(',\n')}\n};\nconst runsHadDiagnosis = ${diagnosis};\nconst found = ${JSON.stringify(found)};\n`);
+
+// One file with everything in it, so that it also works when only index.html is opened.
+const src = (f) => readFileSync('site/src/' + f, 'utf8'), data = Object.fromEntries(runs);
+const { finds, sum, about, list } = render({ runs: data, found, runsHadDiagnosis: diagnosis });
+const parts = {
+  finds, sum, about: about.map((t) => `<li>${t}</li>`).join('\n'), list, style: src('style.css'), play: src('play.js'),
+  icon: 'data:image/svg+xml,' + encodeURIComponent(src('mark.svg')),
+  logo: readFileSync('assets/bugfork-logo-light.svg', 'utf8').replaceAll('#101a2b', '#000').replace('<svg ', '<svg class="logo" ').trim(),
+  runs: JSON.stringify(data).replaceAll('<', '\\u003c'),
+};
+writeFileSync('site/index.html', src('page.html').replace(/\{\{(\w+)\}\}/g, (_, name) => { if (!(name in parts)) throw new Error(`No ${name}`); return parts[name]; }));
 console.log(runs.map(([b, r]) => `${b} with ${r.with.seconds}s without ${r.without.seconds}s`).join('\n'));

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bugfork</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Bugfork rebuilds the server where a production bug happened, in a Virtax VM that your coding agent can fork.">
+<link rel="icon" href="{{icon}}">
+<style>
+{{style}}</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="body"><path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M32 28v-9M19 9v4a6 6 0 0 0 6 6h14a6 6 0 0 0 6-6V9M6.5 37H15M6.5 49H15M49 37h8.5M49 49h8.5"/><circle cx="19" cy="8.5" r="5.5"/><circle cx="45" cy="8.5" r="5.5"/><rect x="15" y="26" width="34" height="34" rx="9"/></g>
+<path id="prompt" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="m24.5 36.4 6.3 6.6-6.3 6.6M35.2 49.6h5"/>
+<path id="paused" fill="none" stroke="#fff" stroke-width="4.8" stroke-linecap="round" d="M27.5 37.5v11M36.5 37.5v11"/>
+<path id="cross" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" d="m26 37 12 12M38 37 26 49"/>
+<path id="check" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" d="m24.5 43.5 5.2 5.3 10-11"/>
+</defs></svg>
+<header>{{logo}}<a class="gh" href="https://github.com/Ovanerven/bugfork"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a></header>
+<main>
+<h1><span>You can’t reproduce it.</span> <span>You don’t have to.</span></h1>
+<p class="lead">Bugfork rebuilds the server where a production bug happened, in a Virtax VM that your coding agent can fork.</p>
+
+<figure class="fork"><div class="stage">
+<div class="side l"><svg class="bug" viewBox="0 0 64 64" role="img" aria-label="Copy 1 fails"><use href="#body" fill="currentColor"/><use class="wait" href="#paused"/><use class="face" href="#cross"/></svg><h3>Left alone</h3><p>2 GB of memory</p><span class="end">Fails with 503</span></div>
+<div class="mid"><svg class="bug" viewBox="0 0 64 64" role="img" aria-label="The machine, paused"><use href="#body" fill="currentColor"/><use href="#paused"/></svg><h3>The failing request, paused</h3><p>Asks for 6 GB of memory</p></div>
+<div class="side r"><svg class="bug" viewBox="0 0 64 64" role="img" aria-label="Copy 2 works"><use href="#body" fill="currentColor"/><use class="wait" href="#paused"/><use class="face" href="#check"/></svg><h3>More memory</h3><p>8 GB of memory</p><span class="end ok">Works with 200</span></div>
+</div><figcaption>A real bug, <a href="https://github.com/DIYgod/RSSHub/issues/23332">RSSHub #23332</a>. Same code, same request. Virtax copied the running machine in about 0.4&nbsp;s.</figcaption></figure>
+
+<section><h2>How it works</h2>
+<ol class="steps">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20ZM12 10v5M12 18v.01"/></svg><h3>Your app</h3><p>A user’s request fails.</p></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11h14v10H5ZM8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Bugfork SDK</h3><p>Sends a small record with private data removed.</p></li>
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#body" fill="#000"/><use href="#prompt"/></svg><h3>Bugfork VM</h3><p>Gets the same error again and looks for the cause.</p></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v16H2ZM6 9l3 3-3 3M12 15h5"/></svg><h3>Your agent</h3><p>Fixes it in a copy. The user’s request proves the fix.</p></li>
+</ol></section>
+
+<section><h2>20 real bugs</h2>
+<p class="text">{{sum}}</p>
+<div class="row cols" id="cols"><span class="what">Bug</span><span>Project</span><span>With<span class="wide"> Bugfork</span></span><span>Without</span></div>
+<div id="list">{{list}}</div>
+<details class="how"><summary>How we measured this</summary><ul>
+<li>{{finds}}</li>
+{{about}}
+<li>Every bug comes from a public issue or pull request. The reports are in our own words.</li>
+<li>Umami, RSSHub, aurral, Immich and Web-Check are the real apps. The others are the real library, source file or Node version in a small service that we wrote to show the bug.</li>
+<li>The machine times were measured on 30 and 31 December 2026. The time to copy a machine is the middle value of 7 runs. The others are single runs.</li></ul></details></section>
+
+<section><h2>Use it</h2>
+<div class="docs"><div><h3>Add the SDK next to your error handling</h3>
+<pre><code>const bugfork = createBugfork({
+  app, endpoint, ingestSecret, hmacKey,
+});
+const hooks = hono(bugfork);
+
+app.use("/api/*", hooks.middleware)
+   .onError(hooks.onError);</code></pre>
+<h3>Connect Claude Code</h3>
+<pre><code>claude mcp add bugfork -- node packages/mcp/dist/cli.js</code></pre></div>
+<div><h3>Read more</h3><ul class="links">
+<li><a href="https://github.com/Ovanerven/bugfork#try-it"><b>Try the demo</b><span>On your own computer, with a simulated VM</span></a></li>
+<li><a href="https://github.com/Ovanerven/bugfork#on-a-real-virtax-host"><b>Run it on Virtax</b><span>Host setup and the real bugs</span></a></li>
+<li><a href="https://github.com/Ovanerven/bugfork/blob/main/docs/INTEGRATIONS.md"><b>Integrations</b><span>Next.js, Express, Sentry, Lambda and more</span></a></li>
+<li><a href="https://github.com/Ovanerven/bugfork/blob/main/docs/SAFETY.md"><b>Safety</b><span>What leaves your app, and what never does</span></a></li>
+<li><a href="https://github.com/Ovanerven/bugfork/blob/main/docs/BENCHMARK.md"><b>Benchmark</b><span>The rules for with and without</span></a></li></ul></div></div></section>
+</main>
+<footer><span>Made for the Virtax Holiday Hackathon</span><a href="https://virtax.dev">Virtax</a></footer>
+<script>{
+const runs = {{runs}};
+{{play}}}</script></body></html>

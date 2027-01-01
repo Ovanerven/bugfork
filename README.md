@@ -4,7 +4,7 @@
 
 **You can't reproduce it. You don't have to.**
 
-A user gets an error that you never see on your own machine. Bugfork rebuilds the server it happened on in a [Virtax](https://virtax.dev) microVM, gets the same error again, and finds the line where it first shows up, and sometimes proves what causes it. Then your coding agent fixes it in a copy of that machine, and Bugfork checks the fix against the user's own request.
+Bugfork rebuilds the server where a production bug happened, in a [Virtax](https://virtax.dev) VM that your coding agent can fork.
 
 [**See the 20 real bugs and play back the runs**](https://ovanerven.github.io/bugfork/)
 
