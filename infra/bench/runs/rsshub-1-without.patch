@@ -1,0 +1,53 @@
+diff --git a/lib/utils/parse-js.test.ts b/lib/utils/parse-js.test.ts
+new file mode 100644
+index 0000000..481f278
+--- /dev/null
++++ b/lib/utils/parse-js.test.ts
+@@ -0,0 +1,26 @@
++import { afterEach, expect, it, vi } from 'vitest';
++
++import { parseScriptSource } from './parse-js';
++
++afterEach(() => {
++    vi.unstubAllGlobals();
++});
++
++it('parses on hosts that refuse very large array buffers', () => {
++    vi.stubGlobal(
++        'ArrayBuffer',
++        class extends ArrayBuffer {
++            constructor(length: number) {
++                if (length > 2 ** 30) {
++                    throw new RangeError('Array buffer allocation failed');
++                }
++                super(length);
++            }
++        }
++    );
++
++    const { program, errors } = parseScriptSource('window.__DATA__ = { title: "世界" };');
++
++    expect(errors).toEqual([]);
++    expect(program.body[0].type).toBe('ExpressionStatement');
++});
+diff --git a/lib/utils/parse-js.ts b/lib/utils/parse-js.ts
+index 6d2e06d..8e159a2 100644
+--- a/lib/utils/parse-js.ts
++++ b/lib/utils/parse-js.ts
+@@ -1,11 +1,13 @@
+-import { type OxcError, parseSync, type Program, rawTransferSupported } from 'oxc-parser';
++import { type OxcError, parseSync, type Program } from 'oxc-parser';
+ 
++// Do not enable `experimentalRawTransfer`: it allocates a 6 GiB ArrayBuffer, which the kernel can refuse
++// depending on the host's memory and limits ("RangeError: Array buffer allocation failed").
++// `rawTransferSupported()` only checks the runtime and architecture, not whether that allocation can succeed.
+ export const parseScriptSource = (source: string): { program: Program; errors: OxcError[] } => {
+     const { program, errors } = parseSync('script.js', source, {
+         lang: 'js',
+         sourceType: 'script',
+         preserveParens: false,
+-        experimentalRawTransfer: rawTransferSupported(),
+-    } as never);
++    });
+     return { program, errors };
+ };

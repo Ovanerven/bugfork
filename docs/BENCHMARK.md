@@ -99,6 +99,7 @@ Both sides solved all three bugs. In `dd-trace` the error points at the line wit
 - The model may have seen the real fixes in training. This helps both sides.
 - Many bugs sit in a small service that we wrote around the real library. Finding the right file is easier than in a large app.
 - We chose 17 of the 20 bugs because the environment causes them. That is what Bugfork is for, and it says nothing about ordinary bugs.
+- A fork has no network, so an app whose build needs the internet may not build in it. Umami's build needs a font from Google, and the copy in the image expires after 24 hours. We [built the image again](../infra/bench/umami.Dockerfile) before its first run. Without that, Bugfork cannot check any fix for Umami.
 - For `rsshub`, Bugfork also compares with a developer's machine of 8 GB. The host had no room for that, so "with" gets less information there than it normally would.
 - The saved failure already exists when the clock starts. Bugfork makes it in the background after an error, in about 10 seconds with a warm cache.
 - The app's code holds the Bugfork hook, with the list of settings that it records. Both sides can read it.

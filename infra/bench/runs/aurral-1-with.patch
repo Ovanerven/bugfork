@@ -1,0 +1,32 @@
+diff --git a/backend/services/wrapped/topPlays.ts b/backend/services/wrapped/topPlays.ts
+index 7e0ecbf..8fbd8f2 100644
+--- a/backend/services/wrapped/topPlays.ts
++++ b/backend/services/wrapped/topPlays.ts
+@@ -29,6 +29,18 @@ const WEEKDAY_INDEX: Record<string, number> = {
+ 
+ const known = (mbid: string | null | undefined) => (mbid && MBID_PATTERN.test(mbid) ? mbid : null);
+ 
++// With TZ set but empty, the runtime reports "Etc/Unknown", a zone Intl then refuses as input.
++// Dates are in UTC in that case, so use UTC.
++function serverTimeZone() {
++  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
++  try {
++    new Intl.DateTimeFormat("en-US", { timeZone });
++    return timeZone;
++  } catch {
++    return "UTC";
++  }
++}
++
+ function rangeStart(now: number, range: ProfileRange) {
+   if (range === "all") return 0;
+   if (range === "6m") return now - SIX_MONTHS_DAYS * DAY_MS;
+@@ -325,7 +337,7 @@ function computeObscurity(
+ function collectTop(userId: number, now: number, range: ProfileRange = "30d") {
+   const period = {
+     year: new Date(now).getUTCFullYear(),
+-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
++    timeZone: serverTimeZone(),
+     start: rangeStart(now, range),
+     end: now,
+   };

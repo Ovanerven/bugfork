@@ -1,0 +1,22 @@
+{
+  "bug": "dd-trace",
+  "arm": "without",
+  "at": "2027-01-01T12:39:14.265Z",
+  "void": false,
+  "seconds": 46,
+  "inputTokens": 10,
+  "outputTokens": 3234,
+  "cachedTokens": 117537,
+  "usd": 0.240109,
+  "turns": 8,
+  "started": 1798807154265,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "6318583",
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 31,
+  "lookups": []
+}
