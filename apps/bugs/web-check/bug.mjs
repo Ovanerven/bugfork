@@ -2,11 +2,11 @@ import { createHook, express, replayed } from "/opt/capsule/hook.mjs";
 
 export default {
   app: { command: ["node", "server.js"], port: 3000, ready: "/robots.txt" },
-  // Web-Check has no database.
+
   seed() {},
 };
 
-/** Called by server.js. The proxy's headers are the point of this bug, so the bundle keeps them. */
+/** Called by server.js. The bundle keeps the proxy's headers. */
 export function capture() {
   const bugfork = createHook({ name: "web-check", runtime: "node22" },
     { keep: ["error.message", "headers.x-forwarded-port", "headers.x-forwarded-proto"] });
