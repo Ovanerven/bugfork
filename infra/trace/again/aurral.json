@@ -1,0 +1,302 @@
+{
+ "name": "aurral",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 39986,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-aurral-dev:ac51797455e7, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-aurral-prod:f13182c2890a",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "diagnosis": {
+  "error": {
+   "name": "RangeError",
+   "message": "RangeError: Invalid time zone specified: Etc/Unknown"
+  },
+  "where": {
+   "file": "/app/backend/services/wrapped/metrics.ts",
+   "line": 464,
+   "function": "calculateWrapped",
+   "code": "const dateOf = new Intl.DateTimeFormat(\"en-CA\", {"
+  },
+  "frames": [
+   {
+    "file": "/app/backend/services/wrapped/metrics.ts",
+    "line": 464,
+    "function": "calculateWrapped",
+    "code": "const dateOf = new Intl.DateTimeFormat(\"en-CA\", {",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "period.timeZone",
+      "failing": "\"Etc/Unknown\"",
+      "working": "\"UTC\""
+     },
+     {
+      "variable": "period.start",
+      "failing": "1796242221149",
+      "working": "1796242221426"
+     },
+     {
+      "variable": "period.end",
+      "failing": "1798834221149",
+      "working": "1798834221426"
+     }
+    ],
+    "variables": {
+     "eligible": "[]",
+     "plays": "[]",
+     "input": "[]",
+     "period": "{year: 2027, timeZone: \"Etc/Unknown\", start: 1796242221149, end: 1798834221149}"
+    }
+   },
+   {
+    "file": "/app/backend/services/wrapped/topPlays.ts",
+    "line": 335,
+    "function": "collectTop",
+    "code": "const top = calculateWrapped(plays, period);",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "period.timeZone",
+      "failing": "\"Etc/Unknown\"",
+      "working": "\"UTC\""
+     },
+     {
+      "variable": "period.start",
+      "failing": "1796242221149",
+      "working": "1796242221426"
+     },
+     {
+      "variable": "period.end",
+      "failing": "1798834221149",
+      "working": "1798834221426"
+     },
+     {
+      "variable": "now",
+      "failing": "1798834221149",
+      "working": "1798834221426"
+     }
+    ]
+   },
+   {
+    "file": "/app/backend/services/wrapped/topPlays.ts",
+    "line": 455,
+    "function": "profileTopPlaysOf",
+    "code": "const data = collectTop(userId, now, range);",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "now",
+      "failing": "1798834221149",
+      "working": "1798834221426"
+     }
+    ]
+   },
+   {
+    "file": "/app/backend/services/localPeople.ts",
+    "line": 44,
+    "function": "personProfile",
+    "code": "topPlays: topPlaysWithArt(await profileTopPlaysOf(user.id, now, range)),",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "now",
+      "failing": "1798834221149",
+      "working": "1798834221426"
+     }
+    ]
+   },
+   {
+    "file": "/app/backend/routes/people.ts",
+    "line": 24,
+    "function": "(anonymous)",
+    "code": "const person = await personProfile(c.var.user, c.req.param(\"username\"), Date.now(), range);",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/node_modules/.pnpm/hono@4.13.23/node_modules/hono/dist/hono-base.js",
+    "line": 113,
+    "function": "(anonymous)",
+    "code": "handler = async (c, next) => (await compose([], app.errorHandler)(c, () => r.handler(c, next))).res;",
+    "reached": true,
+    "differences": []
+   }
+  ],
+  "tries": [
+   {
+    "file": "/app/backend/services/wrapped/metrics.ts",
+    "line": 464,
+    "function": "calculateWrapped",
+    "code": "const dateOf = new Intl.DateTimeFormat(\"en-CA\", {",
+    "variable": "period.timeZone",
+    "failing": "\"Etc/Unknown\"",
+    "working": "\"UTC\"",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": true,
+    "again": {
+     "statuses": [
+      500,
+      500
+     ],
+     "errorOn": 2,
+     "ms": 248
+    },
+    "forkMs": 422,
+    "ms": 1011
+   },
+   {
+    "file": "/app/backend/services/wrapped/metrics.ts",
+    "line": 464,
+    "function": "calculateWrapped",
+    "code": "const dateOf = new Intl.DateTimeFormat(\"en-CA\", {",
+    "variable": "period.start",
+    "failing": "1796242221149",
+    "working": "1796242221426",
+    "status": 500,
+    "fixed": false,
+    "sameAnswer": false,
+    "forkMs": 232,
+    "ms": 1015
+   },
+   {
+    "file": "/app/backend/services/wrapped/metrics.ts",
+    "line": 464,
+    "function": "calculateWrapped",
+    "code": "const dateOf = new Intl.DateTimeFormat(\"en-CA\", {",
+    "variable": "period.end",
+    "failing": "1798834221149",
+    "working": "1798834221426",
+    "status": 500,
+    "fixed": false,
+    "sameAnswer": false,
+    "forkMs": 337,
+    "ms": 1045
+   }
+  ],
+  "ms": 23276,
+  "node": {
+   "failing": "v26.15.1",
+   "working": "v26.15.1"
+  },
+  "comparedWith": "dev-environment",
+  "paused": {
+   "file": "/app/backend/services/wrapped/metrics.ts",
+   "line": 464,
+   "function": "calculateWrapped",
+   "code": "const dateOf = new Intl.DateTimeFormat(\"en-CA\", {",
+   "ms": 3533,
+   "saveMs": 1563
+  },
+  "untouched": {
+   "status": 500,
+   "sameError": true,
+   "forkMs": 432,
+   "ms": 1167
+  },
+  "cause": {
+   "file": "/app/backend/services/wrapped/metrics.ts",
+   "line": 464,
+   "function": "calculateWrapped",
+   "code": "const dateOf = new Intl.DateTimeFormat(\"en-CA\", {",
+   "variable": "period.timeZone",
+   "failing": "\"Etc/Unknown\"",
+   "working": "\"UTC\"",
+   "sameAnswer": true,
+   "again": {
+    "statuses": [
+     500,
+     500
+    ],
+    "errorOn": 2,
+    "ms": 248
+   }
+  }
+ },
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:09:17.806Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:09:17.810Z",
+   "ms": 61,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-aurral-prod:f13182c2890a for aurral:3.4.1-compose"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:09:17.873Z",
+   "ms": 1834,
+   "ok": true,
+   "detail": "mch_93b322a9fd52a61f505b, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:09:19.707Z",
+   "ms": 3223,
+   "ok": true,
+   "detail": "1 rows in 1 tables"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:09:22.931Z",
+   "ms": 740,
+   "ok": true,
+   "detail": "point pnt_56eaeec330aae2f9ac4c of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:09:23.671Z",
+   "ms": 1836,
+   "ok": true,
+   "detail": "GET /api/people/maya 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:09:25.508Z",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 581bd70a1a41882c14806bdb15060ef9aeb450c7"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:09:25.509Z",
+   "ms": 1337,
+   "ok": true,
+   "detail": "pnt_c144d24420c656c14402"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:09:27.247Z",
+   "ms": 39986,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-aurral-dev:ac51797455e7, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T20:10:07.506Z",
+   "ms": 23281,
+   "ok": true,
+   "detail": "period.timeZone on /app/backend/services/wrapped/metrics.ts:464: \"Etc/Unknown\" fails, \"UTC\" works"
+  }
+ ]
+}

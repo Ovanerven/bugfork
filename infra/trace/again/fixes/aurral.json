@@ -1,0 +1,146 @@
+{
+ "name": "aurral",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 19161,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-aurral-dev:ac51797455e7, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-aurral-prod:f13182c2890a",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "checks": [
+  {
+   "label": "real",
+   "file": "apps/bugs/aurral/upstream.patch",
+   "result": {
+    "passed": true,
+    "reproduced": false,
+    "status": 200,
+    "again": {
+     "statuses": [
+      200,
+      200
+     ],
+     "ms": 306
+    },
+    "ms": 5226,
+    "steps": [
+     {
+      "step": "restart",
+      "ms": 2615
+     },
+     {
+      "step": "health",
+      "ms": 494
+     },
+     {
+      "step": "seed",
+      "ms": 474
+     },
+     {
+      "step": "trigger",
+      "ms": 445,
+      "status": 200,
+      "detail": "GET /api/people/maya 200"
+     },
+     {
+      "step": "again",
+      "ms": 197,
+      "status": 200,
+      "detail": "request 2: GET /api/people/maya 200"
+     },
+     {
+      "step": "again",
+      "ms": 109,
+      "status": 200,
+      "detail": "request 3: GET /api/people/maya 200"
+     }
+    ]
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:33:14.303Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:33:14.306Z",
+   "ms": 56,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-aurral-prod:f13182c2890a for aurral:3.4.1-compose"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:33:14.363Z",
+   "ms": 1866,
+   "ok": true,
+   "detail": "mch_feab92fd896db3d54fe6, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:33:16.229Z",
+   "ms": 3652,
+   "ok": true,
+   "detail": "1 rows in 1 tables"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:33:19.882Z",
+   "ms": 499,
+   "ok": true,
+   "detail": "GET /api/people/maya 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:33:20.382Z",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint 581bd70a1a41882c14806bdb15060ef9aeb450c7"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:33:20.383Z",
+   "ms": 879,
+   "ok": true,
+   "detail": "pnt_b9d2abadb7042922ef04"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:33:21.519Z",
+   "ms": 19161,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-aurral-dev:ac51797455e7, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:33:40.973Z",
+   "ms": 283,
+   "ok": true,
+   "detail": "mch_6f0e488542809a13d91a"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:33:41.340Z",
+   "ms": 5240,
+   "ok": true,
+   "detail": "fix check in mch_6f0e488542809a13d91a: passed, HTTP 200, stays fixed"
+  }
+ ]
+}

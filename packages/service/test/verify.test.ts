@@ -61,10 +61,37 @@ describe("verify", () => {
     // Replay alone still runs the old process.
     expect((await h.api("POST", `/api/forks/${machineId}/replay`)).body.reproduced).toBe(true);
     const after = await h.api("POST", `/api/forks/${machineId}/verify`);
-    expect(after.body).toMatchObject({ passed: true, reproduced: false, status: 200 });
+    expect(after.body).toMatchObject({ passed: true, reproduced: false, status: 200, again: { statuses: [200, 200] } });
+    expect(after.body.steps.map((s: any) => s.step).slice(-3)).toEqual(["trigger", "again", "again"]);
+    // No restart in between.
+    expect(app.commands.filter((c) => c.command[0] === "sh")).toHaveLength(2);
     expect(after.body.ms).toBeGreaterThanOrEqual(0);
     expect(h.service.show(record.id).timeline.at(-1)).toMatchObject({ step: "verify", ok: true });
-    expect(h.service.store.readAudit().at(-1)).toMatchObject({ action: "exec", capsuleId: record.id, detail: `verify ${machineId} passed, HTTP 200` });
+    expect(h.service.store.readAudit().at(-1)).toMatchObject({ action: "exec", capsuleId: record.id, detail: `verify ${machineId} passed, HTTP 200, stays fixed` });
+  });
+
+  /** A fork whose trigger answers these in turn. */
+  async function inTurn(...answers: { status: number; same?: true }[]) {
+    let on = false;
+    const { machineId } = await forked({ app: { request: (r) => {
+      const next = r.role === "trigger" && on ? answers.shift() : undefined;
+      return next && { status: next.status, headers: { "x-capsule-fingerprint": next.same ? fixture().error.fingerprint : "" } };
+    } } });
+    on = true;
+    return { result: await h.service.verify(machineId), machineId };
+  }
+
+  it("does not pass a fix that works once", async () => {
+    const { result, machineId } = await inTurn({ status: 200 }, { status: 500, same: true }, { status: 500, same: true });
+    expect(result).toMatchObject({ passed: false, reproduced: true, status: 200, again: { statuses: [500, 500], errorOn: 2 } });
+    expect(h.service.store.readAudit().at(-1)!.detail).toBe(`verify ${machineId} failed, HTTP 200, comes back on request 2`);
+    await expect(h.service.verifiedDiff(machineId, "me")).rejects.toThrow();
+  });
+
+  it("passes when the second time is rightly refused", async () => {
+    const { result, machineId } = await inTurn({ status: 201 }, { status: 409 }, { status: 409 });
+    expect(result).toMatchObject({ passed: true, reproduced: false, status: 201, again: { statuses: [409, 409] } });
+    expect(h.service.store.readAudit().at(-1)!.detail).toBe(`verify ${machineId} passed, HTTP 201, then HTTP 409 and 409, not the same error`);
   });
 
   it("does not pass another 500", async () => {
@@ -110,8 +137,8 @@ describe("verify", () => {
     const { record, machineId, next, verify, detail } = await answering();
     next.status = 409;
     expect((await verify({ expectStatus: 409 })).body).toMatchObject({ passed: true, status: 409, expectStatus: 409 });
-    expect(detail()).toBe(`verify ${machineId} passed, HTTP 409 (expected 409)`);
-    expect(h.service.show(record.id).timeline.at(-1)).toMatchObject({ ok: true, detail: `fix check in ${machineId}: passed, HTTP 409 (expected 409)` });
+    expect(detail()).toBe(`verify ${machineId} passed, HTTP 409 (expected 409), then HTTP 409 and 409, not the same error`);
+    expect(h.service.show(record.id).timeline.at(-1)).toMatchObject({ ok: true, detail: `fix check in ${machineId}: passed, HTTP 409 (expected 409), then HTTP 409 and 409, not the same error` });
     for (const status of [200, 500]) {
       next.status = status;
       expect((await verify({ expectStatus: 409 })).body).toMatchObject({ passed: false, status, expectStatus: 409 });

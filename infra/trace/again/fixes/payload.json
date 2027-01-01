@@ -1,0 +1,149 @@
+{
+ "name": "payload",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 27068,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-payload-3.72.0-dev:57c33e1ea62f, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-payload-3.72.0:adb9636dfea8",
+  "services": [
+   "postgres:17.12-bookworm"
+  ],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The recorded app image bugfork-payload:3.72.0 is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "checks": [
+  {
+   "label": "real",
+   "file": "apps/bugs/payload/fix.patch",
+   "result": {
+    "passed": true,
+    "reproduced": false,
+    "status": 200,
+    "again": {
+     "statuses": [
+      200,
+      200
+     ],
+     "ms": 156
+    },
+    "ms": 3381,
+    "steps": [
+     {
+      "step": "restart",
+      "ms": 2446
+     },
+     {
+      "step": "health",
+      "ms": 73
+     },
+     {
+      "step": "seed",
+      "ms": 128
+     },
+     {
+      "step": "trigger",
+      "ms": 119,
+      "status": 200,
+      "detail": "POST /api/tasks/1/move 200"
+     },
+     {
+      "step": "again",
+      "ms": 79,
+      "status": 200,
+      "detail": "request 2: POST /api/tasks/1/move 200"
+     },
+     {
+      "step": "again",
+      "ms": 77,
+      "status": 200,
+      "detail": "request 3: POST /api/tasks/1/move 200"
+     }
+    ]
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:32:34.420Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:32:34.423Z",
+   "ms": 53,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-payload-3.72.0:adb9636dfea8 for postgres:17.12-bookworm"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:32:34.477Z",
+   "ms": 1803,
+   "ok": true,
+   "detail": "mch_92a593339d168899c235, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:32:36.280Z",
+   "ms": 5055,
+   "ok": true,
+   "detail": "3 rows in 1 tables"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:32:41.337Z",
+   "ms": 128,
+   "ok": true,
+   "detail": "POST /api/tasks/1/move 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:32:41.466Z",
+   "ms": 1,
+   "ok": true,
+   "detail": "same fingerprint cc34d65ce174f309036d7c4f4351a4d6dd112187"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:32:41.466Z",
+   "ms": 733,
+   "ok": true,
+   "detail": "pnt_67e74bf6778d854bb758"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:32:42.478Z",
+   "ms": 27068,
+   "ok": true,
+   "detail": "dev-environment: HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-payload-3.72.0-dev:57c33e1ea62f, 2 CPUs, 1024 MiB"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:33:09.844Z",
+   "ms": 272,
+   "ok": true,
+   "detail": "mch_1857ce1eabb40647f202"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:33:10.179Z",
+   "ms": 3400,
+   "ok": true,
+   "detail": "fix check in mch_1857ce1eabb40647f202: passed, HTTP 200, stays fixed"
+  }
+ ]
+}

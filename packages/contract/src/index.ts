@@ -107,6 +107,15 @@ export interface TimelineStep {
 
 export interface CodePlace { file: string; line: number; function: string; code?: string }
 
+/** The same request sent again, without a restart, after it worked. */
+export interface Again {
+  /** What requests 2 and 3 answered. 0: no answer. */
+  statuses: number[];
+  /** The first of them that gave the original error again. */
+  errorOn?: number;
+  ms: number;
+}
+
 /** Where the failure starts and which value causes it, found by comparing and changing forks. No model is used. */
 export interface Diagnosis {
   /** The first error that only the failing copy throws. Often earlier than the one the customer saw. */
@@ -125,14 +134,15 @@ export interface Diagnosis {
   /** The line on which the machine was saved, with the request half done. */
   paused?: CodePlace & { ms: number; saveMs: number };
   /** One fork each: this variable got the working copy's value, and the request went on. */
-  tries: (CodePlace & { variable: string; failing: string; working: string; status: number; fixed: boolean; sameAnswer?: boolean; forkMs: number; ms: number })[];
+  tries: (CodePlace & { variable: string; failing: string; working: string; status: number; fixed: boolean; sameAnswer?: boolean; again?: Again; forkMs: number; ms: number })[];
   /** The fork in which nothing was changed. */
   untouched?: { status: number; sameError: boolean; forkMs: number; ms: number };
   /**
    * The change that was enough to make the same request work. `sameAnswer`: it then answered exactly what the working
    * copy answers. False: it only avoided the error. Left out when there was no working copy to ask.
+   * `again`: whether it also works for the next requests. Left out when that could not be checked.
    */
-  cause?: CodePlace & { variable: string; failing: string; working: string; sameAnswer?: boolean };
+  cause?: CodePlace & { variable: string; failing: string; working: string; sameAnswer?: boolean; again?: Again };
   /** Why not everything was tried. What was found before that is still here. */
   incomplete?: string;
   ms: number;

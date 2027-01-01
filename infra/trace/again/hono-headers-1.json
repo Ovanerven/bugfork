@@ -1,0 +1,405 @@
+{
+ "name": "hono-headers",
+ "needs": {
+  "verdict": "history",
+  "controls": [
+   {
+    "name": "no-history",
+    "reproduced": false,
+    "status": 200,
+    "ms": 972,
+    "detail": "HTTP 200, not reproduced without the earlier requests"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-hono-headers-prod:d37b32158aff",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "diagnosis": {
+  "error": {
+   "name": "TypeError",
+   "message": "TypeError: v is not iterable"
+  },
+  "where": {
+   "file": "/app/node_modules/hono/dist/context.js",
+   "line": 308,
+   "function": "#newResponse",
+   "code": "for (const v2 of v) {"
+  },
+  "frames": [
+   {
+    "file": "/app/node_modules/hono/dist/context.js",
+    "line": 308,
+    "function": "#newResponse",
+    "code": "for (const v2 of v) {",
+    "reached": false,
+    "differences": [],
+    "variables": {
+     "v": "91",
+     "k": "\"Content-Length\"",
+     "data": "Uint8Array(91) {0: 60, 1: 115, 2: 118, 3: 103, 4: 32, 5: 120, 6: 109, 7: 108, 8: 110, 9: 115, 10: 61, 11: 34}",
+     "arg": "200",
+     "headers": "{content-type: \"image/svg+xml\", Content-Length: 91}",
+     "responseHeaders": "_Headers {#guard: \"none\", #headersList: _HeadersList}"
+    }
+   },
+   {
+    "file": "/app/node_modules/hono/dist/context.js",
+    "line": 343,
+    "function": "body",
+    "code": "body = (data, arg, headers) => this.#newResponse(data, arg, headers);",
+    "reached": true,
+    "differences": [
+     {
+      "variable": "headers[\"Content-Length\"]",
+      "failing": "91",
+      "working": "missing"
+     }
+    ]
+   },
+   {
+    "file": "/app/server.js",
+    "line": 20,
+    "function": "(anonymous)",
+    "code": "app.get(\"/badge.svg\", (c) => c.body(badge, 200, HEADERS));",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/node_modules/hono/dist/compose.js",
+    "line": 22,
+    "function": "dispatch",
+    "code": "res = await handler(context, () => dispatch(i + 1));",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/node_modules/hono/dist/compose.js",
+    "line": 22,
+    "function": "(anonymous)",
+    "code": "res = await handler(context, () => dispatch(i + 1));",
+    "reached": true,
+    "differences": []
+   },
+   {
+    "file": "/app/node_modules/hono/dist/compose.js",
+    "line": 5,
+    "function": "(anonymous)",
+    "code": "return dispatch(0);",
+    "reached": true,
+    "differences": []
+   }
+  ],
+  "tries": [
+   {
+    "file": "/app/node_modules/hono/dist/context.js",
+    "line": 343,
+    "function": "body",
+    "code": "body = (data, arg, headers) => this.#newResponse(data, arg, headers);",
+    "variable": "headers[\"Content-Length\"]",
+    "failing": "91",
+    "working": "missing",
+    "status": 200,
+    "fixed": true,
+    "sameAnswer": true,
+    "again": {
+     "statuses": [
+      500,
+      500
+     ],
+     "errorOn": 2,
+     "ms": 119
+    },
+    "forkMs": 370,
+    "ms": 669
+   }
+  ],
+  "ms": 8387,
+  "node": {
+   "failing": "v24.16.0",
+   "working": "v24.16.0"
+  },
+  "comparedWith": "no-history",
+  "paused": {
+   "file": "/app/node_modules/hono/dist/context.js",
+   "line": 343,
+   "function": "body",
+   "code": "body = (data, arg, headers) => this.#newResponse(data, arg, headers);",
+   "ms": 1568,
+   "saveMs": 183
+  },
+  "untouched": {
+   "status": 500,
+   "sameError": true,
+   "forkMs": 387,
+   "ms": 775
+  },
+  "cause": {
+   "file": "/app/node_modules/hono/dist/context.js",
+   "line": 343,
+   "function": "body",
+   "code": "body = (data, arg, headers) => this.#newResponse(data, arg, headers);",
+   "variable": "headers[\"Content-Length\"]",
+   "failing": "91",
+   "working": "missing",
+   "sameAnswer": true,
+   "again": {
+    "statuses": [
+     500,
+     500
+    ],
+    "errorOn": 2,
+    "ms": 119
+   }
+  }
+ },
+ "checks": [
+  {
+   "label": "unchanged",
+   "result": {
+    "passed": false,
+    "reproduced": true,
+    "fingerprint": "d2be3cb53cbe799452e37a4d80e48143570b45a9",
+    "status": 500,
+    "ms": 1672,
+    "steps": [
+     {
+      "step": "restart",
+      "ms": 968
+     },
+     {
+      "step": "health",
+      "ms": 141
+     },
+     {
+      "step": "seed",
+      "ms": 216
+     },
+     {
+      "step": "trail",
+      "ms": 142,
+      "status": 200,
+      "detail": "GET /badge.svg 200"
+     },
+     {
+      "step": "trigger",
+      "ms": 111,
+      "status": 500,
+      "detail": "GET /badge.svg 500"
+     }
+    ]
+   }
+  },
+  {
+   "label": "narrow",
+   "file": "infra/trace/again/narrow-hono-headers.patch",
+   "result": {
+    "passed": false,
+    "reproduced": true,
+    "fingerprint": "d2be3cb53cbe799452e37a4d80e48143570b45a9",
+    "status": 500,
+    "ms": 1780,
+    "steps": [
+     {
+      "step": "restart",
+      "ms": 1016
+     },
+     {
+      "step": "health",
+      "ms": 216
+     },
+     {
+      "step": "seed",
+      "ms": 251
+     },
+     {
+      "step": "trail",
+      "ms": 125,
+      "status": 200,
+      "detail": "GET /badge.svg 200"
+     },
+     {
+      "step": "trigger",
+      "ms": 120,
+      "status": 500,
+      "detail": "GET /badge.svg 500"
+     }
+    ]
+   }
+  },
+  {
+   "label": "real",
+   "file": "apps/bugs/hono-headers/fix.patch",
+   "result": {
+    "passed": true,
+    "reproduced": false,
+    "status": 200,
+    "again": {
+     "statuses": [
+      200,
+      200
+     ],
+     "ms": 214
+    },
+    "ms": 1919,
+    "steps": [
+     {
+      "step": "restart",
+      "ms": 993
+     },
+     {
+      "step": "health",
+      "ms": 227
+     },
+     {
+      "step": "seed",
+      "ms": 199
+     },
+     {
+      "step": "trail",
+      "ms": 114,
+      "status": 200,
+      "detail": "GET /badge.svg 200"
+     },
+     {
+      "step": "trigger",
+      "ms": 108,
+      "status": 200,
+      "detail": "GET /badge.svg 200"
+     },
+     {
+      "step": "again",
+      "ms": 114,
+      "status": 200,
+      "detail": "request 2: GET /badge.svg 200"
+     },
+     {
+      "step": "again",
+      "ms": 101,
+      "status": 200,
+      "detail": "request 3: GET /badge.svg 200"
+     }
+    ]
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "step": "ingest",
+   "startedAt": "2027-01-01T20:04:39.687Z",
+   "ms": 1,
+   "ok": true
+  },
+  {
+   "step": "image",
+   "startedAt": "2027-01-01T20:04:39.690Z",
+   "ms": 80,
+   "ok": true,
+   "detail": "10.49.36.12:5000/bugs/bugfork-hono-headers-prod:d37b32158aff for bugfork-hono-headers:prod"
+  },
+  {
+   "step": "boot",
+   "startedAt": "2027-01-01T20:04:39.772Z",
+   "ms": 2104,
+   "ok": true,
+   "detail": "mch_4642b8b56cbc3fa72654, 2 CPU, 1024 MiB, egress off"
+  },
+  {
+   "step": "seed",
+   "startedAt": "2027-01-01T20:04:41.877Z",
+   "ms": 1324,
+   "ok": true,
+   "detail": "0 rows in 0 tables"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:04:43.202Z",
+   "ms": 439,
+   "ok": true,
+   "detail": "point pnt_1d94d4dc5bb578a129f0 of the seeded machine, before the requests"
+  },
+  {
+   "step": "replay",
+   "startedAt": "2027-01-01T20:04:43.641Z",
+   "ms": 1057,
+   "ok": true,
+   "detail": "GET /badge.svg 200 | GET /badge.svg 500"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:04:44.699Z",
+   "ms": 0,
+   "ok": true,
+   "detail": "same fingerprint d2be3cb53cbe799452e37a4d80e48143570b45a9"
+  },
+  {
+   "step": "capture",
+   "startedAt": "2027-01-01T20:04:44.699Z",
+   "ms": 151,
+   "ok": true,
+   "detail": "pnt_69b2bdb10bc400a12971"
+  },
+  {
+   "step": "control",
+   "startedAt": "2027-01-01T20:04:45.081Z",
+   "ms": 972,
+   "ok": true,
+   "detail": "no-history: HTTP 200, not reproduced without the earlier requests"
+  },
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T20:04:46.278Z",
+   "ms": 8389,
+   "ok": true,
+   "detail": "headers[\"Content-Length\"] on /app/node_modules/hono/dist/context.js:343: 91 fails, missing works"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:04:54.674Z",
+   "ms": 263,
+   "ok": true,
+   "detail": "mch_2127cc7317205d972c45"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:04:54.939Z",
+   "ms": 1673,
+   "ok": false,
+   "detail": "fix check in mch_2127cc7317205d972c45: failed, HTTP 500, same error"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:04:56.612Z",
+   "ms": 234,
+   "ok": true,
+   "detail": "mch_8878f7a81a017e686286"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:04:56.907Z",
+   "ms": 1781,
+   "ok": false,
+   "detail": "fix check in mch_8878f7a81a017e686286: failed, HTTP 500, same error"
+  },
+  {
+   "step": "fork",
+   "startedAt": "2027-01-01T20:04:58.689Z",
+   "ms": 228,
+   "ok": true,
+   "detail": "mch_2817b1b4210d4dc214dc"
+  },
+  {
+   "step": "verify",
+   "startedAt": "2027-01-01T20:04:58.981Z",
+   "ms": 1930,
+   "ok": true,
+   "detail": "fix check in mch_2817b1b4210d4dc214dc: passed, HTTP 200, stays fixed"
+  }
+ ]
+}

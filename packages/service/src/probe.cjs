@@ -8,12 +8,15 @@
 //   at       places to stop at: [{ url, line, column }], as the debugger counts (from 0)
 //   throws   also stop at every error that is thrown
 //   hold     { visit }: wait at the first place, on that visit, until <out>.go exists. It says what to change there:
-//            { set: [{ name, path, code }] }
-// Output: <out>.held when it waits, <out> when the request has an answer.
+//            { set: [{ name, path, code }], again }. The code "missing" takes the key away.
+//            again: how often to send the request once more, without the debugger, when the change made it work
+// Output: <out>.held when it waits, <out> when the request has an answer, <out>.again after the ones that follow.
 "use strict";
 const fs = require("fs"), http = require("http"), net = require("net");
 const input = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-const MAX_EVENTS = 300, MAX_VISITS = 40, MAX_MS = 40_000;
+const MAX_EVENTS = 300, MAX_VISITS = 40, MAX_MS = 40_000, MAX_AGAIN_MS = 20_000;
+/** JSON has no undefined, and a key that holds it is not a missing key. */
+const UNDEFINED = '"\\u0000undefined"';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const save = (path, value) => { fs.writeFileSync(path + ".tmp", JSON.stringify(value)); fs.renameSync(path + ".tmp", path); };
 
@@ -83,7 +86,7 @@ function socket(path, onMessage) {
           chunks = [all.subarray(end + 4)];
           size = chunks[0].length;
           open = true;
-          ok(send);
+          ok({ send, close: () => new Promise((done) => s.once("close", done).destroy()) });
         }
         if (size < 2) return;
         if (chunks[0].length < 10) join();
@@ -108,7 +111,7 @@ function socket(path, onMessage) {
 const AS_CODE = `function () {
   const seen = new Set();
   const plain = (v, deep) => {
-    if (v === null || ["string", "boolean"].includes(typeof v)) return true;
+    if (v === null || ["string", "boolean", "undefined"].includes(typeof v)) return true;
     if (typeof v === "number") return Number.isFinite(v);
     if (typeof v !== "object" || deep > 6 || seen.has(v) || seen.size > 2000) return false;
     seen.add(v);
@@ -120,7 +123,7 @@ const AS_CODE = `function () {
     });
   };
   if (!plain(this, 0)) return;
-  const code = JSON.stringify(this);
+  const code = JSON.stringify(this, (key, v) => (v === undefined ? "\\0undefined" : v));
   return code.length < 20000 ? code : undefined;
 }`;
 
@@ -135,7 +138,7 @@ async function main() {
   }
   let id = 0, wake = () => {};
   const waiting = new Map(), scripts = new Map(), paused = [];
-  const send = await socket(path, (m) => {
+  const { send, close } = await socket(path, (m) => {
     if (m.id) { waiting.get(m.id)(m); waiting.delete(m.id); }
     else if (m.method === "Debugger.scriptParsed") scripts.set(m.params.scriptId, m.params);
     else if (m.method === "Debugger.paused") { paused.push(m.params); wake(); }
@@ -219,8 +222,17 @@ async function main() {
 
   /** Puts one value in place of another and says whether it is there now. */
   async function change(frame, { name, path = [], code: value }) {
-    const expression = name + path.map((key) => `[${JSON.stringify(key)}]`).join("");
-    const run = (expression) => call("Debugger.evaluateOnCallFrame", { callFrameId: frame.callFrameId, expression, returnByValue: true });
+    const at = (path) => name + path.map((key) => `[${JSON.stringify(key)}]`).join("");
+    const expression = at(path);
+    const run = (expression) => call("Debugger.evaluateOnCallFrame", { callFrameId: frame.callFrameId, expression });
+    if (value === "missing") {
+      // Only an ordinary key that can go, and only when it is gone.
+      const gone = await run(`((t, key) => {
+        const d = Object.getOwnPropertyDescriptor(t, key);
+        return !!d && "value" in d && d.configurable && delete t[key] && !Object.prototype.hasOwnProperty.call(t, key);
+      })(${at(path.slice(0, -1))}, ${JSON.stringify(path.at(-1))})`);
+      return gone.result.value === true;
+    }
     if (!path.length && !/^[[{]/.test(value)) {
       // Also works for a const.
       let scopeNumber;
@@ -234,11 +246,9 @@ async function main() {
         for (const key of Object.keys(t)) delete t[key];
         if (Array.isArray(t)) t.length = v.length;
         Object.assign(t, v);
-      })(${expression}, (${value}))`);
+      })(${expression}, (${value.replaceAll(UNDEFINED, "undefined")}))`);
     }
-    const now = (await run(expression)).result;
-    const read = now.type === "undefined" ? "undefined" : now.unserializableValue ?? JSON.stringify(now.value);
-    return read === value;
+    return (await code((await run(expression)).result)) === value;
   }
 
   const places = [];
@@ -251,15 +261,19 @@ async function main() {
   let answer, asked, before;
   const started = Date.now();
   const r = input.request, url = new URL(r.url);
-  const req = http.request({ host: url.hostname, port: url.port, path: url.pathname + url.search, method: r.method, headers: r.headers }, (res) => {
-    let body = "";
-    res.on("data", (c) => (body += c)).on("end", () => {
-      answer = { status: res.statusCode, fingerprint: res.headers["x-capsule-fingerprint"], body: body.slice(0, 500), hash: require("crypto").createHash("sha256").update(body).digest("hex") };
-      wake();
+  // Every request on a connection of its own, as from another visitor.
+  const ask = (timeout) => new Promise((done) => {
+    const req = http.request({ host: url.hostname, port: url.port, path: url.pathname + url.search, method: r.method, headers: r.headers, agent: new http.Agent(http.globalAgent.options) }, (res) => {
+      let body = "";
+      res.on("data", (c) => (body += c)).on("end", () => {
+        done({ status: res.statusCode, fingerprint: res.headers["x-capsule-fingerprint"], body: body.slice(0, 500), hash: require("crypto").createHash("sha256").update(body).digest("hex") });
+      });
     });
+    req.on("error", (error) => done({ status: 0, body: error.message }));
+    if (timeout) setTimeout(() => req.destroy(new Error("no answer in time")), timeout).unref();
+    req.end(r.body);
   });
-  req.on("error", (error) => { answer = { status: 0, body: error.message }; wake(); });
-  req.end(r.body);
+  ask().then((got) => { answer = got; wake(); });
 
   while (!answer || paused.length) {
     if (!paused.length) {
@@ -297,6 +311,20 @@ async function main() {
     await call("Debugger.resume").catch(() => {});
   }
   save(input.out, { node: process.version, ms: Date.now() - started, answer, events, visits, ...(asked ? { changed: asked.changed } : {}) });
+
+  // The first answer is written: whatever happens from here, it counts.
+  if (!asked?.again || !(answer?.status >= 200 && answer.status < 400)) return;
+  try {
+    // The app runs on its own again. Closing the connection also takes away every breakpoint that is left.
+    await call("Debugger.disable");
+    await close();
+    const from = Date.now(), answers = [];
+    for (let n = 0; n < asked.again; n++) {
+      const { status, fingerprint } = await ask(MAX_AGAIN_MS);
+      answers.push({ status, fingerprint });
+    }
+    save(input.out + ".again", { ms: Date.now() - from, answers });
+  } catch (error) { save(input.out + ".again", { failed: String(error.stack) }); }
 }
 
 main().then(() => process.exit(0), (error) => { save(input.out, { failed: String(error.stack) }); process.exit(1); });
