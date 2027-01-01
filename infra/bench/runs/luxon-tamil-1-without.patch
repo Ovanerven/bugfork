@@ -1,0 +1,66 @@
+diff --git a/packages/luxon/src/impl/locale.js b/packages/luxon/src/impl/locale.js
+index 93c489b..7137870 100644
+--- a/packages/luxon/src/impl/locale.js
++++ b/packages/luxon/src/impl/locale.js
+@@ -323,6 +323,21 @@ const fallbackWeekSettings = {
+   weekend: [6, 7],
+ };
+ 
++// The words for AM and PM come from the runtime's locale data (CLDR), and some of them change between
++// releases: Node 20 writes Tamil PM as "பிற்பகல்", Node 22 writes "PM". A string formatted by another
++// runtime, such as a browser, can therefore use words that this runtime no longer knows.
++// These are the [AM, PM] pairs that older or newer releases use. They are only used for parsing.
++const otherMeridiems = {
++  as: [["পূৰ্বাহ্ন", "অপৰাহ্ন"]],
++  he: [["לפנה״צ", "אחה״צ"]],
++  kn: [["ಪೂರ್ವಾಹ್ನ", "ಅಪರಾಹ್ನ"]],
++  kok: [
++    ["सकाळ", "सांज"],
++    ["सकाळीं", "सांजे"],
++  ],
++  ta: [["முற்பகல்", "பிற்பகல்"]],
++};
++
+ /**
+  * @private
+  */
+@@ -461,6 +476,13 @@ export default class Locale {
+     );
+   }
+ 
++  // All the [AM, PM] pairs to accept when parsing: this runtime's own words first, then the English
++  // ones (which many locales have switched to or from), then the words other runtimes use.
++  meridiemsForParsing() {
++    const language = this.locale.split("-")[0].toLowerCase();
++    return [this.meridiems(), English.meridiems, ...(otherMeridiems[language] || [])];
++  }
++
+   eras(length) {
+     return listStuff(this, length, English.eras, () => {
+       const intl = { era: length };
+diff --git a/packages/luxon/src/impl/tokenParser.js b/packages/luxon/src/impl/tokenParser.js
+index 48a7595..6db9e28 100644
+--- a/packages/luxon/src/impl/tokenParser.js
++++ b/packages/luxon/src/impl/tokenParser.js
+@@ -41,6 +41,12 @@ function oneOf(strings, startIndex) {
+   }
+ }
+ 
++function meridiem(pairs) {
++  // the pairs are flattened to [AM, PM, AM, PM, ...], so odd positions are PM
++  const { regex, deser } = oneOf(pairs.flat(), 0);
++  return { regex, deser: (groups) => deser(groups) % 2 };
++}
++
+ function offset(regex, groups) {
+   return { regex, deser: ([, h, m]) => signedOffset(h, m), groups };
+ }
+@@ -151,7 +157,7 @@ function unitForToken(token, loc) {
+           return intUnit(one);
+         // meridiem
+         case "a":
+-          return oneOf(loc.meridiems(), 0);
++          return meridiem(loc.meridiemsForParsing());
+         // weekYear (k)
+         case "kkkk":
+           return intUnit(four);

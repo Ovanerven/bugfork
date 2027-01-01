@@ -1,0 +1,45 @@
+{
+  "bug": "rsshub",
+  "arm": "with",
+  "at": "2027-01-01T16:57:32.367Z",
+  "void": false,
+  "seconds": 77,
+  "inputTokens": 16,
+  "outputTokens": 5748,
+  "cachedTokens": 308564,
+  "usd": 0.4934402000000001,
+  "turns": 20,
+  "started": 1798822652367,
+  "repeat": 2,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "592431e",
+  "capsule": {
+    "id": "cap_01MB8HSW970RAH0X8MB0BPRHEE",
+    "diagnosis": "the machine's memory on /app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js:294: 1969 MiB fails, 8113 MiB works",
+    "diagnose": {
+      "ok": true,
+      "detail": "the machine's memory on /app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js:294: 1969 MiB fails, 8113 MiB works"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 24,
+      "boot": 2227,
+      "seed": 12567,
+      "control": 2008,
+      "replay": 3745,
+      "verify": 0,
+      "capture": 333,
+      "diagnose": 54425
+    },
+    "roomBefore": 166,
+    "room": 140
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 27,
+  "lookups": [
+    "{\"command\":\"cd <bench>/two/app; grep -nE '\\\"(vitest|typescript|oxlint|oxfmt|oxlint-tsgolint|vite-tsconfig-paths|supertest|msw|@vitest/.*)\\\"|packageManager' package.json; cat vitest.config.ts\\ndocker run --rm -v \\\"$PWD\\\":/src:ro app:dev sh -c \\\"mkdir /w && cd /src && tar cf - --exclude=.git --exclude=node_modules . | tar xf - -C /w; cd /w; export HUSKY=0 CI=1 PUPPETEER_S"
+  ]
+}

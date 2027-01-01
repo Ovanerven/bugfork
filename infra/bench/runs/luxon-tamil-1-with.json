@@ -1,0 +1,44 @@
+{
+  "bug": "luxon-tamil",
+  "arm": "with",
+  "at": "2027-01-01T17:03:02.178Z",
+  "void": false,
+  "seconds": 106,
+  "inputTokens": 18,
+  "outputTokens": 10858,
+  "cachedTokens": 364452,
+  "usd": 0.6716984,
+  "turns": 17,
+  "started": 1798822982178,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "592431e",
+  "capsule": {
+    "id": "cap_01MB8HV5RGA8CFR4WHF4QR6ZK7",
+    "needs": "environment",
+    "diagnosis": "vals on /app/packages/luxon/src/datetime.js:964: {} fails, {day: 3, month: 4, year: 2025, hour: 16, minute: 0} works",
+    "diagnose": {
+      "ok": true,
+      "detail": "vals on /app/packages/luxon/src/datetime.js:964: {} fails, {day: 3, month: 4, year: 2025, hour: 16, minute: 0} works"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 5495,
+      "boot": 1858,
+      "seed": 1171,
+      "control": 11639,
+      "replay": 763,
+      "verify": 0,
+      "capture": 127,
+      "diagnose": 8452
+    },
+    "roomBefore": 166,
+    "room": 151
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 82,
+  "lookups": []
+}
