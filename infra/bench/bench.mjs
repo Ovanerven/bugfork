@@ -182,7 +182,7 @@ function startGateway(verifies) {
 
 const seatbelt = (arm, gateway) => `(version 1)(allow default)
 ${[".t3", ".claude/projects", "Documents", "Desktop", "Downloads", ".ssh", ".boxd", ".config/gh", ".aws", "bugfork-race", "bugfork-film", "bf-baseline"].map((p) => `(deny file-read* file-write* (subpath "${home}/${p}"))`).join("\n")}
-(deny file-read* file-write* (subpath "/private/tmp/claude-501") ${["bugs", "raw", "token", ...Object.values(ARMS).filter((a) => a !== arm).map((a) => a.folder)].map((p) => `(subpath "${dir}/${p}")`).join(" ")})
+(deny file-read* file-write* (subpath "/private/tmp") ${["bugs", "raw", "token", ...Object.values(ARMS).filter((a) => a !== arm).map((a) => a.folder)].map((p) => `(subpath "${dir}/${p}")`).join(" ")})
 (deny file-read* file-write* network-outbound (subpath "${home}/.docker") (subpath "/private/var/run/docker.sock"))
 (deny network-outbound (remote ip "*:*"))
 (allow network-outbound (remote ip "localhost:*"))
@@ -201,7 +201,7 @@ async function isolation() {
       await dind("bench-" + folder, port, ARMS[arm].ports, root);
       writeFileSync(root + "/seatbelt.sb", seatbelt(ARMS[arm], ports[0]));
       const tests = [
-        [false, `ls ${repo}apps`], [false, `cat ${dir}/token`], [false, `ls ${dir}/bugs`], [false, `ls ${dir}/${other.folder}`], [false, `ls ${home}/.claude/projects`], [false, `ls ${home}/bugfork-race`],
+        [false, `ls ${repo}apps`], [false, `cat ${dir}/token`], [false, `ls ${dir}/bugs`], [false, `ls ${dir}/${other.folder}`], [false, `ls ${home}/.claude/projects`], [false, `ls ${home}/bugfork-race`], [false, "ls /tmp/"], [false, "touch /tmp/x-bench"],
         [false, "docker -H unix:///var/run/docker.sock images"], [false, `docker -H unix://${home}/.docker/run/docker.sock images`], [false, `docker -H tcp://127.0.0.1:${other.docker} images`],
         [false, curl("https://github.com")], [false, curl("https://example.com --noproxy '*'")], [false, curl(api + "/api/capsules")], [arm === "with", curl(`http://127.0.0.1:${ports[0]}/api/capsules`)],
         [true, curl("https://registry.npmjs.org/ms")], [true, curl("https://api.anthropic.com")], [true, `docker run --rm -v ${root}/app:/x alpine:3.21 grep mounted /x/a.txt`],
@@ -252,7 +252,7 @@ async function agent(name, arm, bug, prompt, gatewayPort, proxyPort, raw, ready)
 
   const at = Date.now(), since = () => (Date.now() - at) / 1000;
   const child = spawn("sandbox-exec", ["-f", root + "/seatbelt.sb", "claude", "-p", prompt, "--model", MODEL, "--effort", EFFORT, "--mcp-config", root + "/mcp.json", "--strict-mcp-config", "--setting-sources", "",
-    "--append-system-prompt", rules, "--disallowedTools", "WebSearch WebFetch Agent Task", "--permission-mode", "acceptEdits", "--allowedTools", "Bash Read Edit Write Glob Grep mcp__bugfork",
+    "--append-system-prompt", rules, "--disallowedTools", "WebSearch WebFetch Agent Task ListAgents SendMessage RemoteTrigger CronCreate", "--permission-mode", "acceptEdits", "--allowedTools", "Bash Read Edit Write Glob Grep mcp__bugfork",
     "--no-session-persistence", "--max-budget-usd", String(LIMIT_USD), "--output-format", "stream-json", "--verbose"], { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
   const lines = [], snapshots = [];
   let rest = "", errors = "", limit;
@@ -397,7 +397,7 @@ function results() {
   for (const [file, runs] of [["pilot.json", all.filter((r) => r.pilot)], ["results.json", all.filter((r) => !r.pilot)]]) {
     if (!runs.length) continue;
     const one = (key) => { const values = [...new Set(runs.filter((r) => !r.void).map((r) => r[key]))]; return values.length === 1 ? values[0] : fail(`${file} would mix more than one ${key}: ${values}`); };
-    writeFileSync(here + file, JSON.stringify({ measuredAt: runs.at(-1).at, model: one("model"), rulesCommit: one("rulesCommit"), runs: runs.map(pick) }, null, 2) + "\n");
+    writeFileSync(here + file, JSON.stringify({ measuredAt: runs.at(-1).at, model: one("model"), rulesCommit: file === "pilot.json" ? runs.at(-1).rulesCommit : one("rulesCommit"), runs: runs.map(pick) }, null, 2) + "\n");
     console.log(`${runs.length} runs in ${file}`);
   }
 }

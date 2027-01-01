@@ -75,7 +75,7 @@ A void pair is listed with its reason and run again. A bad result is never a rea
 
 If a mistake in the harness changes the rules, the results so far are thrown away, kept as void, and all bugs start again.
 
-The **pilot** is repeat 0. It tests the harness and the price, and is not part of the result.
+The **pilot** is repeat 0. It tests the harness and the price, and is not part of the result. Its first two bugs showed that both sides could use the Mac's `/tmp`, so they could have read each other's files. They did not, and `/tmp` is now closed.
 
 ## Limits of this benchmark
 
