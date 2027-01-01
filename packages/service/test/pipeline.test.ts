@@ -107,7 +107,7 @@ describe("reproduce", () => {
     await h.service.drain();
     const record = h.service.show(fixture().id);
     expect(record.status).toBe("failed");
-    expect(record.timeline.at(-1)).toMatchObject({ step: "seed", ok: false, detail: "seed answered 403: bad token" });
+    expect(record.timeline.at(-1)).toMatchObject({ step: "seed", ok: false, detail: "seed answered 403" });
     expect(h.machines()).toEqual([]);
   });
 

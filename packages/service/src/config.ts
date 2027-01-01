@@ -18,6 +18,8 @@ export interface Config {
   devImage?: string;
   /** Size of the developer's machine where it differs from the matched one. */
   devCpus?: number;
+  /** Other environments to send a reproduced failure to, by name, such as one image per Node version. */
+  tryImages: Map<string, string>;
   devMemoryMiB?: number;
   /** Limits on a recorded size. */
   maxCpus: number;
@@ -57,7 +59,7 @@ function processors(env: NodeJS.ProcessEnv, name: string, fallback: number): num
   return value;
 }
 
-function replayImages(raw: string | undefined): Map<string, string> {
+function images(name: string, raw: string | undefined): Map<string, string> {
   if (!raw) return new Map();
   let value: unknown;
   try {
@@ -67,7 +69,7 @@ function replayImages(raw: string | undefined): Map<string, string> {
   }
   const entries = value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : undefined;
   if (!entries?.every((e): e is [string, string] => !!e[0] && typeof e[1] === "string" && !!e[1])) {
-    throw new Error('BUGFORK_REPLAY_IMAGES must be a JSON object of image references, such as {"postgres:17.12-trixie":"10.0.0.2:5000/umami-trixie"}');
+    throw new Error(`${name} must be a JSON object of image references, such as {"postgres:17.12-trixie":"10.0.0.2:5000/umami-trixie"}`);
   }
   return new Map(entries);
 }
@@ -96,7 +98,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ...(env.BUGFORK_APP_IMAGE ? { appImage: env.BUGFORK_APP_IMAGE } : {}),
     ...(env.BUGFORK_REGISTRY_CREDENTIAL ? { registryCredential: env.BUGFORK_REGISTRY_CREDENTIAL } : {}),
     appPort: number(env, "BUGFORK_APP_PORT", 8080),
-    replayImages: replayImages(env.BUGFORK_REPLAY_IMAGES),
+    replayImages: images("BUGFORK_REPLAY_IMAGES", env.BUGFORK_REPLAY_IMAGES),
+    tryImages: images("BUGFORK_TRY_IMAGES", env.BUGFORK_TRY_IMAGES),
     cpus: processors(env, "BUGFORK_CPUS", 2),
     memoryGiB: number(env, "BUGFORK_MEMORY_GIB", 2),
     ...(env.BUGFORK_DEV_IMAGE ? { devImage: env.BUGFORK_DEV_IMAGE } : {}),

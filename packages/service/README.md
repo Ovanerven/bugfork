@@ -84,7 +84,7 @@ After the control runs, the service looks for the cause in forks, without a mode
 1. The same request goes to the failing copy and, when a control run worked, to that working copy. A small program in the fork (`src/probe.cjs`) turns on Node's own debugger and notes every error. The first one that only the failing copy throws is where it starts. Without a working copy it is the error that production reported.
 2. Both copies stop on the lines that led there, and their variables are compared.
 3. The failing copy is paused on such a line and saved as a point, with the request half done. Each difference gets a fork in which only that value is changed. When `BUGFORK_DEV_MEMORY_MIB` is more than production's memory, one fork grows to that size instead. One fork is left alone, and has to fail as before.
-4. A change is the `cause` when the request then works and answers the same as the working copy. Otherwise `sameAnswer` is false: it only avoided the error.
+4. A change is the `cause` when the request then works and answers the same as the working copy. When no change gives that answer, one that only avoids the error is reported, with `sameAnswer: false`. Without a working copy there is nothing to compare with, and `sameAnswer` is left out.
 
 At most 5 differences on 3 lines are tried. All forks and points are removed again. Values that look secret, by their name or their form, show as `[hidden]` in the result: a variable can hold a setting from the app's own image. This is a pattern match, so it is no guarantee. The result is `diagnosis` on the record, and `BUGFORK_DIAGNOSE=off` turns it off. Every step is one run, so a failure that comes and goes can mislead it. Keep well over 10 GB of the storage pool free: below that, Virtax lets writes wait.
 
@@ -94,7 +94,11 @@ When a control run worked, the service asks that copy again in a second fork, wh
 
 ### Other values that fail
 
-When the developer's copy works and the request holds a time zone, a locale or a country, the service sends the request with every other value that Node in the machine knows, to forks of both copies (`src/neighbours.ts`). Everything is sent twice, in new forks and in the opposite order. A value is affected when it fails in production's copy and works in the developer's, both times. The result is `neighbours` on the record. One run over the list stops after 30 s, and the result then says that it is a sample. Cookies and form bodies are not read.
+When the developer's copy works and the request holds a time zone, a locale or a country, the service sends the request with every other value that Node in the machine knows, to forks of both copies (`src/neighbours.ts`). Everything is sent twice, in new forks and in the opposite order. A value is affected when it gives the reported error in production's copy and works in the developer's, both times. The result is `neighbours` on the record. One run over the list stops after 30 s, and the result then says that it is a sample. Cookies and form bodies are not read.
+
+### One part at a time
+
+After that, the service changes one part of the failure at a time and sends the same requests again (`src/space.ts`). A field of the request, a row, a flag or a setting is left out, in a fork. Half and double production's memory, and 1 and double its CPUs, each get a new machine, within the limits of this service. So does every image in `BUGFORK_TRY_IMAGES`, a JSON object from a name to an image, such as `{"Node 20.20.2":"10.0.0.2:5000/app:node20"}`. A part matters when the request works without it. At most 40 parts are tried, and a table with more than 8 rows is emptied as a whole. The result is `space` on the record. `bugfork elsewhere <machineId>` runs the sizes and versions again with the change in a fork. `infra/trace/space` has the results for 19 real bugs.
 
 `BUGFORK_MAX_REBUILDS` (default `2`) is how many reproductions one process runs at once. The rest wait in arrival order with status `received`.
 

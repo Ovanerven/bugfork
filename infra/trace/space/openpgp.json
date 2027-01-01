@@ -1,0 +1,112 @@
+{
+ "name": "openpgp",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 14577,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-openpgp-dev:004888a1484e, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-openpgp-prod:c4c45f7961f2",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "request",
+    "what": "body message",
+    "outcome": "other",
+    "status": 500,
+    "ms": 2396
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 4182
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3901
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3437
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 4019
+   }
+  ],
+  "skipped": 0,
+  "forks": 2,
+  "ms": 21367
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4725
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4680
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4329
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4496
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:42:07.379Z",
+   "ms": 5938,
+   "ok": true,
+   "detail": "starts at /app/packages/openpgp/dist/node/openpgp.js:12853"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:42:13.318Z",
+   "ms": 21368,
+   "ok": true,
+   "detail": "5 changes, the request works after 0"
+  }
+ ]
+}

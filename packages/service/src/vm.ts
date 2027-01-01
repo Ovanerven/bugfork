@@ -90,8 +90,9 @@ export async function virtaxVm(options: { endpoint?: string; apiKey?: string } =
 class VirtaxVm implements Vm {
   constructor(private readonly client: Client) {}
 
-  // Machines on one network reach each other whatever their egress rules say, so each machine gets its own. `make`
-  // adds to `undo` what it makes; after a failure that is all removed, newest first, and the network last.
+  // Virtax's docs: "Machines on the same network always reach each other." A fork must not reach another capsule's rows,
+  // so every machine gets a network for itself. `make` adds to `undo` what it makes; after a failure that is all
+  // removed, newest first, and the network last.
   private async alone(name: string, make: (network: NetworkId, undo: (() => Promise<unknown>)[]) => Promise<string>): Promise<string> {
     const network = (await this.client.network.create({ name: `bugfork-${name}`.slice(0, 128), labels: { [MACHINE_LABEL]: NO_MACHINE } })).id;
     const undo: (() => Promise<unknown>)[] = [() => this.client.network.remove(network)];

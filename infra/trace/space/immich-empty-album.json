@@ -1,0 +1,123 @@
+{
+ "name": "immich-empty-album",
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-immich-empty-album-prod:94fdddd7410f",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The recorded app image bugfork-immich-empty-album:prod is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+   "No recorded image chose the replay image: BUGFORK_APP_IMAGE is the operator's choice, not a match.",
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "data",
+    "what": "users row 1",
+    "outcome": "not-run",
+    "detail": "seed answered 400",
+    "ms": 2034
+   },
+   {
+    "layer": "data",
+    "what": "albums row 1",
+    "outcome": "not-run",
+    "detail": "seed answered 400",
+    "ms": 2158
+   },
+   {
+    "layer": "data",
+    "what": "assets row 1",
+    "outcome": "not-run",
+    "detail": "seed answered 400",
+    "ms": 2304
+   },
+   {
+    "layer": "data",
+    "what": "albumAssets row 1",
+    "outcome": "works",
+    "status": 200,
+    "ms": 2617
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 10478
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 8781
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 8543
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 9097
+   }
+  ],
+  "skipped": 0,
+  "forks": 5,
+  "ms": 52983
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 15058
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 11097
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 11168
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 11121
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:08:23.510Z",
+   "ms": 11908,
+   "ok": true,
+   "detail": "starts at /usr/src/app/dist/services/album.service.js:53"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:08:35.418Z",
+   "ms": 52989,
+   "ok": true,
+   "detail": "8 changes, the request works after 1: albumAssets row 1"
+  }
+ ]
+}

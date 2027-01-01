@@ -41,7 +41,13 @@ describe("comparing answers", () => {
   it("does not pass a redirect or another address for an answer that worked", () => {
     expect(check(twice({}), "", { status: 302, location: "/login" })).toMatchObject({ result: "different", differences: [{ field: "HTTP status", got: "302", working: "200" }] });
     const to = (location: string) => say("", { status: 302, location });
-    expect(compare({ from: "no-history", answers: [to("/a"), to("/a")] }, to("/login")).differences).toEqual([{ field: "Location header", got: '"/login"', working: '"/a"' }]);
+    const redirects = (a: string, b: string, got: string) => compare({ from: "dev-environment", answers: [to(a), to(b)] }, to(got));
+    expect(redirects("/a", "/a", "/login")).toMatchObject({ result: "different", differences: [{ field: "Location header.to", got: '"/login"', working: '"/a"' }] });
+    // A token that is new each time does not hide that the page is another one, and is not shown.
+    expect(redirects("/reset?token=aaa111", "/reset?token=bbb222", "/reset?token=ccc333")).toMatchObject({ result: "same", leftOut: ["Location header.query.token"] });
+    const login = redirects("/reset?token=aaa111", "/reset?token=bbb222", "/login");
+    expect(login.result).toBe("different");
+    expect(JSON.stringify([login, redirects("/reset?token=aaa111", "/reset?token=aaa111", "/reset?token=ccc333")])).not.toMatch(/aaa111|ccc333/);
     // Also where the text itself cannot be compared.
     expect(check(twice("<p>1", "<p>2"), "", { status: 302 }).result).toBe("different");
   });
@@ -59,6 +65,12 @@ describe("comparing answers", () => {
     expect(why(check(twice("<p>1", "<p>2"), "<p>3"))).toEqual(["not-compared", expect.stringContaining("not give the same text twice")]);
     expect(why(check(twice({ id: 1 }, { id: 2 }), { id: 3 }))).toEqual(["not-compared", expect.stringContaining("nothing in the answer stays the same")]);
     expect(compare({ from: "no-history", answers: [say(""), say("", { status: 404 })] }, say("")).result).toBe("not-compared");
+  });
+
+  it("does not hold another answer against a fix when the working copy had no earlier requests", () => {
+    const empty: Reference = { from: "no-history", answers: [say({ total: 0 }), say({ total: 0 }, { at: later })] };
+    expect(check(empty, { total: 850 })).toMatchObject({ result: "not-compared", message: expect.stringContaining("earlier requests"), differences: [{ field: "total" }] });
+    expect(check(empty, { total: 0 }).result).toBe("same");
   });
 
   it("hides secrets in every value it shows", () => {
@@ -119,9 +131,9 @@ describe("verify and the answer", () => {
     expect(h.service.show(id).timeline.at(-1)).toMatchObject({ ok: false, detail: `fix check in ${machineId}: failed, HTTP 200, another answer than a working copy` });
 
     expect((await verify({ acceptAnswer: "yes" })).status).toBe(400);
-    expect((await verify({ acceptAnswer: true })).body).toMatchObject({ passed: true, answer: { result: "different", accepted: true } });
+    expect((await verify({ acceptAnswer: true })).body).toMatchObject({ passed: true, answer: { result: "different", accepted: true, message: expect.stringContaining("--accept-answer by") } });
     // The answers themselves are in no API answer and no log.
-    for (const path of ["/api/capsules", `/api/capsules/${id}`, "/api/audit"]) expect(JSON.stringify((await h.api("GET", path)).body)).not.toMatch(/s3cret|850/);
+    for (const path of ["/api/capsules", `/api/capsules/${id}`, "/api/audit"]) expect(JSON.stringify((await h.api("GET", path)).body)).not.toMatch(/s3cret|total\W+850/);
   });
 
   it("asks a second fork, which goes through what a fix goes through", async () => {
@@ -129,6 +141,18 @@ describe("verify and the answer", () => {
     const [first, second] = [...new Set(asked.map((a) => a.machine))].map((m) => asked.filter((a) => a.machine === m).map((a) => a.role));
     expect(first).toEqual(["health", "seed", "trail", "trail", "trigger"]);
     expect(second).toEqual(["trail", "trail", "trigger", "health", "seed", "trail", "trail", "trigger"]);
+  });
+
+  it("waits for the working copy's answer, also while another process asks for it", async () => {
+    const { id, next, verify } = await world(() => ({ status: 200, body: '{"total":850}' }));
+    Object.assign(next, { status: 200, body: '{"total":85}' });
+    const { reference } = h.service.require(id).internal;
+    const set = (to: typeof reference, owner?: { pid: number }) => h.service.store.update(id, ({ internal }) => void Object.assign(internal, { reference: to, owner }));
+    set(undefined, { pid: process.ppid });
+    const checked = verify();
+    await new Promise((later) => setTimeout(later, 400));
+    set(reference);
+    expect((await checked).body).toMatchObject({ passed: false, answer: { result: "different" } });
   });
 
   it("does not compare when told to expect another status, and says so", async () => {

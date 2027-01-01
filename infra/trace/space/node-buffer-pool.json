@@ -1,0 +1,196 @@
+{
+ "name": "node-buffer-pool",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 11444,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-node-buffer-pool-dev:05b913b2b4a4, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-node-buffer-pool-prod:3d7d4432e7be",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "request",
+    "what": "body sensor",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 1944
+   },
+   {
+    "layer": "request",
+    "what": "body count",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 2266
+   },
+   {
+    "layer": "request",
+    "what": "body samples",
+    "outcome": "other",
+    "status": 500,
+    "ms": 1295
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3655
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3704
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3266
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3512
+   },
+   {
+    "layer": "version",
+    "what": "Node 18.20.8",
+    "outcome": "works",
+    "status": 200,
+    "ms": 8427
+   },
+   {
+    "layer": "version",
+    "what": "Node 20.20.2",
+    "outcome": "works",
+    "status": 200,
+    "ms": 8603
+   },
+   {
+    "layer": "version",
+    "what": "Node 22.24.0",
+    "outcome": "works",
+    "status": 200,
+    "ms": 8945
+   },
+   {
+    "layer": "version",
+    "what": "Node 24.24.0",
+    "outcome": "works",
+    "status": 200,
+    "ms": 9078
+   },
+   {
+    "layer": "version",
+    "what": "Node 26.15.1",
+    "outcome": "works",
+    "status": 200,
+    "ms": 9138
+   }
+  ],
+  "skipped": 0,
+  "forks": 4,
+  "ms": 64896
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3999
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4228
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3628
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4084
+  },
+  {
+   "layer": "version",
+   "what": "Node 18.20.8",
+   "outcome": "works",
+   "status": 200,
+   "ms": 9521
+  },
+  {
+   "layer": "version",
+   "what": "Node 20.20.2",
+   "outcome": "works",
+   "status": 200,
+   "ms": 9055
+  },
+  {
+   "layer": "version",
+   "what": "Node 22.24.0",
+   "outcome": "works",
+   "status": 200,
+   "ms": 9289
+  },
+  {
+   "layer": "version",
+   "what": "Node 24.24.0",
+   "outcome": "works",
+   "status": 200,
+   "ms": 9666
+  },
+  {
+   "layer": "version",
+   "what": "Node 26.15.1",
+   "outcome": "works",
+   "status": 200,
+   "ms": 10221
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:29:29.251Z",
+   "ms": 4223,
+   "ok": true,
+   "detail": "starts at /app/server.js:7"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:29:33.477Z",
+   "ms": 64897,
+   "ok": true,
+   "detail": "12 changes, the request works after 5: Node 18.20.8, Node 20.20.2, Node 22.24.0, Node 24.24.0, Node 26.15.1"
+  }
+ ]
+}

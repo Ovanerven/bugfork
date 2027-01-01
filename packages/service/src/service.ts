@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { posix } from "node:path";
-import type { Again, BundleV1, CapsuleRecord, CapsuleStatus, NeighboursAfterFix, TimelineStep } from "@bugfork/contract";
+import type { Again, BundleV1, CapsuleRecord, CapsuleStatus, NeighboursAfterFix, TimelineStep, Variation } from "@bugfork/contract";
 import { REPLAY } from "@bugfork/contract";
 import { verify } from "@bugfork/sdk";
 import { answerOf, compare, type Answer, type AnswerCheck } from "./answer.ts";
@@ -65,6 +65,8 @@ const OFFLINE = { npm_config_offline: "true" };
 const ANSWERS: Record<AnswerCheck["result"], string> = { same: ", same answer as a working copy", different: ", another answer than a working copy", "not-compared": "" };
 /** How long a capsule that failed still takes repeats: a broken one must not cost a machine per error, nor swallow a bug for good. */
 const FAILED_TAKES_REPEATS_MS = 10 * 60_000;
+/** How long verify waits for the answer of a working copy. Other capsules can be before this one. */
+const REFERENCE_WAIT_MS = 90_000;
 /** After a reboot a pid can belong to another program, so an owner that did nothing for this long is taken for dead. */
 const OWNER_SILENT_MS = 30 * 60_000;
 const REPEATS_KEPT = 1000;
@@ -718,7 +720,7 @@ export class BugforkService {
         if (answer?.result === "different") {
           if (acceptAnswer) {
             answer.accepted = true;
-            answer.message += " A person accepted it.";
+            answer.message += ` Accepted with --accept-answer by ${actor ?? fork.by}.`;
           } else {
             passed = false;
             answer.message += ` If this answer is right too, a person can accept it: bugfork verify ${machineId} --accept-answer`;
@@ -727,7 +729,8 @@ export class BugforkService {
         // A fix can work for one request and leave something behind that breaks the next. Another answer is not
         // held against it: what was made once may rightly be refused the second time.
         const asked = passed ? await this.askAgain(vm, machineId, record.bundle, steps) : undefined;
-        if (asked?.errorOn) passed = false;
+        // No answer at all: the app went down, or hangs.
+        if (asked?.errorOn || asked?.statuses.includes(0)) passed = false;
         const needs = !expected && !reproduced && got.status >= 400 && got.status < 500 ? ", needs 2xx or 3xx" : "";
         outcome = `${passed ? "passed" : "failed"}, HTTP ${got.status}${expected}${reproduced ? ", same error" : needs}${answer ? ANSWERS[answer.result] + (answer.accepted ? ", accepted" : "") : ""}${asked ? `, ${againText(asked)}` : ""}`;
         let neighbours: NeighboursAfterFix[] = [];
@@ -775,14 +778,24 @@ export class BugforkService {
     });
   }
 
+  /** Waits until it is known what a working copy answers, also when another process is asking it. Until then no fix passes. */
+  private async referenceOf(id: string): Promise<Stored> {
+    for (const until = Date.now() + REFERENCE_WAIT_MS; ; await new Promise((later) => setTimeout(later, 250))) {
+      const stored = this.store.get(id);
+      if (!stored) throw new Gone(id);
+      if (stored.internal.reference || !this.alive(stored)) return stored;
+      if (Date.now() >= until) throw new ServiceError(409, "the request works now, but it is not known yet what the right answer is: run verify again in a minute");
+    }
+  }
+
   private async checkAnswer(id: string, got: Answer, expectStatus?: number): Promise<AnswerCheck> {
-    await this.#controls.answered(id);
-    const { internal } = this.require(id);
+    const stored = await this.referenceOf(id);
+    const { internal } = stored;
     const working = internal.reference?.answers?.[0].status;
     if (expectStatus !== undefined && working !== undefined && working !== expectStatus) {
       return compare({ from: internal.reference!.from, why: `verify was told to expect HTTP ${expectStatus}, and the working copy answers HTTP ${working}` }, got);
     }
-    const why = internal.owner ? "the control runs have not finished, so run verify again later" : undefined;
+    const why = internal.owner ? "the control runs were interrupted" : undefined;
     return compare(internal.reference ?? (why ? { from: "no-history", why } : undefined), got);
   }
 
@@ -827,6 +840,13 @@ export class BugforkService {
     const ran = await (await this.vm()).exec(machineId, ["sh", "-c", script]);
     if (ran.code !== 0) throw new ServiceError(502, `git diff failed: ${ran.stderr.slice(0, 300)}`);
     return ran.stdout;
+  }
+
+  /** The change in this fork on other sizes of the machine and on the operator's other images, each in a new machine. */
+  async elsewhere(machineId: string, actor?: string): Promise<Variation[]> {
+    const { record, fork } = this.owner(machineId);
+    this.store.audit({ actor: actor ?? fork.by, action: "exec", capsuleId: record.id, detail: `${machineId} elsewhere` });
+    return this.#controls.everywhere(record.id, record.bundle, record.matched!, await this.patchOf(record.id, machineId));
   }
 
   /** The fork's diff, only while it is the one that passed verify. */

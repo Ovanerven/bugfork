@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { loadConfig, type Config } from "./config.ts";
 import { createApp } from "./http.ts";
 import { prCommand } from "./pull-request.ts";
-import { bigMs, bold, dim, green, NEEDS, red, renderNeeds, renderRecord, renderStep, renderVerification } from "./render.ts";
+import { bigMs, bold, dim, green, NEEDS, red, renderNeeds, renderRecord, renderStep, renderVariations, renderVerification } from "./render.ts";
 import { BugforkService, ServiceError } from "./service.ts";
 import { virtaxVm, type Vm } from "./vm.ts";
 
@@ -19,6 +19,7 @@ const USAGE = `bugfork <command>
   fork <id> [--agent] [--by <name>]
   reset <machineId>
   verify <machineId> [--accept-answer]  check a fix (--accept-answer: pass it although a working copy answers differently)
+  elsewhere <machineId>                try the change in this fork on other machine sizes, and on every image in BUGFORK_TRY_IMAGES
   pr <capsule> [--fork <machineId>] [--repo <path>] [--path <subdir>] [--base <branch>]
                [--exclude <pattern>]... [--allow-ci] [--dry-run]
                                        open a pull request from a diff that passed verify
@@ -200,6 +201,11 @@ async function main(argv: string[]): Promise<number> {
         const done = await service.verify(needs("machineId"), values.by ?? userInfo().username, undefined, values["accept-answer"]);
         console.log(renderVerification(done));
         return done.passed ? 0 : 2;
+      }
+      case "elsewhere": {
+        const found = await service.elsewhere(needs("machineId"), values.by ?? userInfo().username);
+        console.log(renderVariations(found).join("\n"));
+        return found.every((v) => v.outcome === "works") ? 0 : 2;
       }
       case "purge": {
         if (!values.subject) throw new Error("usage: bugfork purge --subject <hashedId>");

@@ -1,0 +1,182 @@
+{
+ "name": "hono-duplex",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 11436,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-hono-duplex-dev:d28e6e118029, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-hono-duplex-prod:82c5dcf14fb1",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "request",
+    "what": "body device",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 1517
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3605
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3681
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3289
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3565
+   },
+   {
+    "layer": "version",
+    "what": "Node 18.20.8",
+    "outcome": "works",
+    "status": 200,
+    "ms": 8526
+   },
+   {
+    "layer": "version",
+    "what": "Node 20.20.2",
+    "outcome": "works",
+    "status": 200,
+    "ms": 9251
+   },
+   {
+    "layer": "version",
+    "what": "Node 22.24.0",
+    "outcome": "works",
+    "status": 200,
+    "ms": 9862
+   },
+   {
+    "layer": "version",
+    "what": "Node 24.24.0",
+    "outcome": "works",
+    "status": 200,
+    "ms": 9417
+   },
+   {
+    "layer": "version",
+    "what": "Node 26.15.1",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 10510
+   }
+  ],
+  "skipped": 0,
+  "forks": 2,
+  "ms": 66751
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3951
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3883
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3593
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3925
+  },
+  {
+   "layer": "version",
+   "what": "Node 18.20.8",
+   "outcome": "works",
+   "status": 200,
+   "ms": 8608
+  },
+  {
+   "layer": "version",
+   "what": "Node 20.20.2",
+   "outcome": "works",
+   "status": 200,
+   "ms": 8975
+  },
+  {
+   "layer": "version",
+   "what": "Node 22.24.0",
+   "outcome": "works",
+   "status": 200,
+   "ms": 10958
+  },
+  {
+   "layer": "version",
+   "what": "Node 24.24.0",
+   "outcome": "works",
+   "status": 200,
+   "ms": 10329
+  },
+  {
+   "layer": "version",
+   "what": "Node 26.15.1",
+   "outcome": "works",
+   "status": 200,
+   "ms": 11513
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:32:09.170Z",
+   "ms": 5422,
+   "ok": true,
+   "detail": "starts at /app/packages/@hono/node-server/dist/index.mjs:199"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:32:14.593Z",
+   "ms": 66752,
+   "ok": true,
+   "detail": "10 changes, the request works after 4: Node 18.20.8, Node 20.20.2, Node 22.24.0, Node 24.24.0"
+  }
+ ]
+}

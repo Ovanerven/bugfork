@@ -1,0 +1,144 @@
+{
+ "name": "aurral",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 35130,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-aurral-dev:ac51797455e7, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-aurral-prod:f13182c2890a",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "data",
+    "what": "users row 1",
+    "outcome": "other",
+    "status": 401,
+    "ms": 4654
+   },
+   {
+    "layer": "settings",
+    "what": "setting NODE_ENV",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 5037
+   },
+   {
+    "layer": "settings",
+    "what": "setting TZ",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3160
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 6833
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 5886
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 5749
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 5753
+   }
+  ],
+  "skipped": 0,
+  "forks": 4,
+  "ms": 37394
+ },
+ "cause": {
+  "file": "/app/backend/services/wrapped/metrics.ts",
+  "line": 464,
+  "function": "calculateWrapped",
+  "code": "const dateOf = new Intl.DateTimeFormat(\"en-CA\", {",
+  "variable": "period.timeZone",
+  "failing": "\"Etc/Unknown\"",
+  "working": "\"UTC\"",
+  "sameAnswer": true,
+  "again": {
+   "statuses": [
+    500,
+    500
+   ],
+   "errorOn": 2,
+   "ms": 496
+  }
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 8308
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 6577
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 7325
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 7418
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:35:26.408Z",
+   "ms": 21668,
+   "ok": true,
+   "detail": "period.timeZone on /app/backend/services/wrapped/metrics.ts:464: \"Etc/Unknown\" fails, \"UTC\" works"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:35:48.076Z",
+   "ms": 37396,
+   "ok": true,
+   "detail": "7 changes, the request works after 0"
+  }
+ ]
+}

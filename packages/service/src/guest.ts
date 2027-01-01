@@ -104,7 +104,11 @@ export async function seed(vm: Vm, id: string, port: number, token: string, stat
     headers: { "content-type": "application/json", [REPLAY.tokenHeader]: token },
     body: JSON.stringify(state), timeoutMs: 30_000, waitMs: 0,
   });
-  if (answer.status < 200 || answer.status > 299) throw new Error(`seed answered ${answer.status}: ${answer.body.slice(0, 200)}`);
+  if (answer.status < 200 || answer.status > 299) {
+    // The answer can hold a row, and this message reaches the agent: only the log gets it.
+    console.error(`seed answered ${answer.status}: ${answer.body.slice(0, 200)}`);
+    throw new Error(`seed answered ${answer.status}`);
+  }
 }
 
 const DROPPED_HEADERS = new Set(["host", "content-length", "connection", "accept-encoding", "transfer-encoding", "expect", "upgrade", "keep-alive"]);

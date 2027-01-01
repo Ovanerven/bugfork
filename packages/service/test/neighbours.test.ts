@@ -104,12 +104,26 @@ describe("who else is affected", () => {
     expect(found!.summary).toContain("more can be affected");
   });
 
+  it("counts only the reported error, not a limit on requests", async () => {
+    const limit = { status: 429, headers: {}, body: "" } as unknown as typeof bug;
+    const { found } = await run((zone, where) => (where !== "production" ? undefined : zone === ZONE ? bug : zone === "Asia/Tokyo" ? limit : undefined));
+    expect(found).toMatchObject({ affected: [ZONE], otherError: 1 });
+  });
   it("says so when the value does not matter", async () => {
     const { found } = await run((_zone, where) => (where === "production" ? bug : undefined));
     expect(found!.summary).toContain("does not depend on this value");
   });
 });
 
+it("leaves alone what only looks like a time zone", async () => {
+  h = await harness({
+    env: { BUGFORK_DIAGNOSE: "on", BUGFORK_DEV_IMAGE: "registry.invalid/ledgerly-dev" },
+    app: { command: ({ command }) => command[2]?.includes("supportedValuesOf") ? { output: execFileSync(process.execPath, command.slice(1) as string[]).toString(), code: 0 } : command[2]?.includes("bugfork-probe") ? { output: "", code: 1 } : undefined },
+  });
+  const record = await h.captured(signed((b) => { b.trail = []; b.trigger = { ...b.trigger, method: "GET", query: { file: "America/Private/Customer_844" }, headers: {}, body: null }; }));
+  expect(record.neighbours ?? []).toEqual([]);
+  expect(JSON.stringify(record.timeline)).not.toContain("Customer_844");
+});
 it("does nothing for a request without such a value", async () => {
   h = await harness({ env: { BUGFORK_DIAGNOSE: "on", BUGFORK_DEV_IMAGE: "registry.invalid/ledgerly-dev" } });
   const record = await h.captured();

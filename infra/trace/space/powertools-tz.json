@@ -1,0 +1,126 @@
+{
+ "name": "powertools-tz",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 13704,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-powertools-tz-dev:83e5333ab100, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-powertools-tz-prod:a802992ba02e",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "request",
+    "what": "body sku",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 2800
+   },
+   {
+    "layer": "request",
+    "what": "body quantity",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 2416
+   },
+   {
+    "layer": "settings",
+    "what": "setting TZ",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 1931
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3826
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3672
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3401
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3990
+   }
+  ],
+  "skipped": 0,
+  "forks": 4,
+  "ms": 22892
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4137
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4342
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3761
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3923
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:40:58.175Z",
+   "ms": 4130,
+   "ok": true,
+   "detail": "starts at /app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js:82"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:41:02.306Z",
+   "ms": 22893,
+   "ok": true,
+   "detail": "7 changes, the request works after 0"
+  }
+ ]
+}

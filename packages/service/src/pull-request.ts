@@ -17,7 +17,7 @@ export interface VerifiedDiff {
   status: number;
   /** Set when the person told verify which status to expect. */
   expectStatus?: number;
-  /** How its answer compared with a working copy's. "different" passed only because a person accepted it. */
+  /** How its answer compared with a working copy's. "different" passed only because of --accept-answer. */
   answer?: AnswerCheck["result"];
   /** Other values that failed in production and that this fix does not help. */
   stillFail?: string[];
@@ -116,7 +116,7 @@ function verdict(record: CapsuleRecord): string | undefined {
 
 const ANSWER: Record<AnswerCheck["result"], string> = {
   same: "The answer is the one that a working copy gives to the same request.",
-  different: "**The answer is not the one that a working copy gives. A person accepted that when they ran verify.**",
+  different: "**The answer is not the one that a working copy gives. Whoever ran verify accepted that with `--accept-answer`.**",
   "not-compared": "The answer itself was not compared with a working copy's: check that it is right.",
 };
 

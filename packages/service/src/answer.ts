@@ -44,6 +44,18 @@ function isNow(value: unknown, at: string): boolean {
   return Math.abs(time - Date.parse(at)) < 60_000;
 }
 
+/** The place and the parameters of a redirect apart: a token that is new each time says nothing about the page it goes to. */
+function redirect(location: string | undefined): unknown {
+  if (location === undefined) return undefined;
+  try {
+    const base = "http://app.invalid";
+    const { origin, pathname, searchParams, hash } = new URL(location, base);
+    return { to: (origin === base ? "" : origin) + pathname, ...(searchParams.size ? { query: Object.fromEntries(searchParams) } : {}), ...(hash ? { hash } : {}) };
+  } catch {
+    return { to: location };
+  }
+}
+
 /** The part of a long text where it starts to differ. */
 function around(a: string, b: string): [string, string] {
   let n = 0;
@@ -85,7 +97,7 @@ export function compare(reference: Reference | undefined, got: Answer): AnswerCh
   let why: string | undefined;
   if (got.status !== first.status) differences.push({ field: "HTTP status", got: String(got.status), working: String(first.status) });
   else {
-    if (first.location || got.location) walk("Location header", first.location, second.location, got.location);
+    if (first.location || got.location) walk("Location header", redirect(first.location), redirect(second.location), redirect(got.location));
     const [a, b, c] = [first, second, got].map((x) => parse(x.body));
     if (a !== undefined && b !== undefined) {
       if (c === undefined) differences.push({ field: WHOLE, got: "not JSON", working: "JSON" });
@@ -100,6 +112,10 @@ export function compare(reference: Reference | undefined, got: Answer): AnswerCh
   }
 
   const more = { ...(leftOut.length ? { leftOut: leftOut.slice(0, 20) } : {}) };
+  // Without the earlier requests an empty cart can be the right answer: that it differs proves nothing against a fix.
+  if (differences.length && reference.from === "no-history") {
+    return { ...not(`${copy} answers something else, which the earlier requests can explain`), differences: differences.slice(0, MAX_SHOWN), ...more };
+  }
   if (differences.length) {
     const list = differences.slice(0, 3).map((d) => `${d.field} is ${d.got}, there ${d.working}`).join("; ");
     return {

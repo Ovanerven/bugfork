@@ -1,0 +1,129 @@
+{
+ "name": "next-auth-empty-url",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 16087,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-dev:d5052b5c03a1, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-next-auth-empty-url-prod:00adee8294f0",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "settings",
+    "what": "setting VERCEL_URL",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 2208
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3857
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3859
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3371
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3756
+   }
+  ],
+  "skipped": 0,
+  "forks": 2,
+  "ms": 20716
+ },
+ "cause": {
+  "file": "/app/packages/next-auth/lib/parse-url.js",
+  "line": 17,
+  "function": "parseUrl",
+  "code": "const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);",
+  "variable": "url",
+  "failing": "\"\"",
+  "working": "undefined",
+  "sameAnswer": true,
+  "again": {
+   "statuses": [
+    200,
+    200
+   ],
+   "ms": 30
+  }
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4084
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4438
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3694
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4251
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:37:33.378Z",
+   "ms": 8137,
+   "ok": true,
+   "detail": "url on /app/packages/next-auth/lib/parse-url.js:17: \"\" fails, undefined works"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:37:41.515Z",
+   "ms": 20717,
+   "ok": true,
+   "detail": "5 changes, the request works after 0"
+  }
+ ]
+}

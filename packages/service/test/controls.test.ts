@@ -340,6 +340,23 @@ describe("controls and the capsule", () => {
     expect(existsSync(join(h.dir, "capsules", `${fixture().id}.json`))).toBe(false);
   });
 
+  let forks = 0;
+  const made: [string, () => ReturnType<typeof gate>][] = [
+    ["the point of the developer's machine", () => gate("capture", ([, name]) => name.endsWith("-developer"), true)],
+    ["the fork that is asked again", () => ((forks = 0), gate("fork", () => ++forks === 2, true))],
+  ];
+  it.each(made)("removes %s when another process purged while it was made", async (_what, at) => {
+    const moment = at();
+    await world({ env: withDev, answers: { dev: ok }, wrap: moment.wrap });
+    await h.ingest();
+    await moment.reached;
+    const other = new (h.service.constructor as typeof import("../src/service.ts").BugforkService)(h.config, () => h.service.vm());
+    expect((await other.purge(fixture().subjects[0]!)).failed).toEqual([]);
+    moment.release();
+    await h.service.drain();
+    expect([h.machines(), h.points(), h.disks(), h.networks()]).toEqual([[], [], 0, []]);
+  });
+
   it("drops the details on expiry and keeps the verdict", async () => {
     await world({ env: withDev, answers: { dev: ok } });
     await h.captured();

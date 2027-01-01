@@ -61,7 +61,7 @@ describe("the requests after one that worked", () => {
   it("says only that it stays fixed when both worked", () => {
     expect(againText({ statuses: [500, 200], errorOn: 2, ms: 1 })).toBe("comes back on request 2");
     expect(againText({ statuses: [200, 302], ms: 1 })).toBe("stays fixed");
-    expect(againText({ statuses: [409, 0], ms: 1 })).toBe("then HTTP 409 and 0, not the same error");
+    expect(againText({ statuses: [409, 0], ms: 1 })).toBe("then no answer on request 3");
   });
 });
 
@@ -70,12 +70,12 @@ describe("a host that is too busy", () => {
   const frame = { file: "/app/a.js", line: 3, function: "f", code: "new ArrayBuffer(SIZE)", raw: { url: "file:///app/a.js", line: 2, column: 0 }, variables: { SIZE: { text: "6", code: "6" } } };
   const error = { name: bundle.error.name, message: `${bundle.error.name}: no` };
   /** Copies in which every request fails, until one is given more memory. */
-  function host(grow: () => Promise<void>, later?: { status: number; fingerprint?: string }[]) {
+  function host(grow: (memoryMiB: number) => Promise<void>, later?: { status: number; fingerprint?: string }[], enough = 0) {
     const asked = new Map<string, Record<string, any>>(), grown = new Set<string>();
     let n = 0;
     const vm = {
       writeFile: async (id: string, path: string, content: string) => { if (path.endsWith("probe.json")) asked.set(id, JSON.parse(content)); },
-      grow: async (id: string) => { await grow(); grown.add(id); },
+      grow: async (id: string, memoryMiB: number) => { await grow(memoryMiB); if (memoryMiB >= enough) grown.add(id); },
       exec: async (id: string, argv: string[]) => {
         const ask = asked.get(id);
         const answer = grown.has(id) ? { status: 200, body: "" } : { status: 500, body: "", fingerprint: bundle.error.fingerprint };
@@ -100,6 +100,10 @@ describe("a host that is too busy", () => {
     expect(found!.incomplete).toBeUndefined();
     // Nobody could be asked again, and nothing is said about it.
     expect(found!.cause).not.toHaveProperty("again");
+  });
+  it("finds how much memory is enough", async () => {
+    const found = await host(async () => {}, undefined, 7168);
+    expect(found!.sizes!.map((s) => [s.memoryMiB / 1024, s.works])).toEqual([[2, false], [3, false], [4, false], [5, false], [6, false], [7, true], [8, true]]);
   });
   it("says when the error comes back", async () => {
     const found = await host(async () => {}, [{ status: 200 }, { status: 500, fingerprint: bundle.error.fingerprint }]);

@@ -1,0 +1,136 @@
+{
+ "name": "payload",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 35867,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-payload-3.72.0-dev:57c33e1ea62f, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-payload-3.72.0:adb9636dfea8",
+  "services": [
+   "postgres:17.12-bookworm"
+  ],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The recorded app image bugfork-payload:3.72.0 is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "request",
+    "what": "body after",
+    "outcome": "other",
+    "status": 404,
+    "ms": 1764
+   },
+   {
+    "layer": "data",
+    "what": "tasks row 1",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 2304
+   },
+   {
+    "layer": "data",
+    "what": "tasks row 2",
+    "outcome": "other",
+    "status": 404,
+    "ms": 1802
+   },
+   {
+    "layer": "data",
+    "what": "tasks row 3",
+    "outcome": "works",
+    "status": 200,
+    "ms": 1811
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 5934
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 5443
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 4914
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 5706
+   }
+  ],
+  "skipped": 0,
+  "forks": 5,
+  "ms": 31020
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 7329
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 6522
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 6524
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 7545
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:01:54.209Z",
+   "ms": 16106,
+   "ok": true,
+   "detail": "starts at /app/packages/payload/dist/config/orderable/fractional-indexing.js:200"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:02:10.317Z",
+   "ms": 31021,
+   "ok": true,
+   "detail": "8 changes, the request works after 1: tasks row 3"
+  }
+ ]
+}

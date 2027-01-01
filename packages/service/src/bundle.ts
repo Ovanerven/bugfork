@@ -58,6 +58,7 @@ export function scrub(record: CapsuleRecord, keepSubjects = false): void {
   record.status = "expired";
   delete record.diagnosis; // Holds values of the replayed request.
   delete record.neighbours;
+  delete record.space;
   delete record.matched; // Names the images the bundle recorded.
   // The verdict and the numbers say nothing about the data; the details name images.
   if (record.needs) record.needs.controls = record.needs.controls.map(({ detail: _detail, ...control }) => control);

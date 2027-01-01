@@ -2,7 +2,7 @@
 // "dev-environment" keeps the history and replaces the environment with the developer's, "no-history" keeps the
 // environment and replaces the history with nothing but the seeded state.
 import { randomBytes } from "node:crypto";
-import { REPLAY, type BundleV1, type CapsuleRecord } from "@bugfork/contract";
+import { REPLAY, type BundleV1, type CapsuleRecord, type Variation } from "@bugfork/contract";
 import { answerOf, tooLarge, type Answer, type Reference } from "./answer.ts";
 import { diagnose, type Start } from "./diagnose.ts";
 import { neighbours, valuesIn } from "./neighbours.ts";
@@ -10,7 +10,8 @@ import type { Config } from "./config.ts";
 import { replayRequest, seed, waitHealthy, type GuestResponse } from "./guest.ts";
 import { Limiter } from "./limiter.ts";
 import { grownMemory, tagged, type Match } from "./match.ts";
-import { Gone, type Store } from "./store.ts";
+import { outcomeOf, search, sizes, type Place } from "./space.ts";
+import { Gone, type Store, type Stored } from "./store.ts";
 import type { AppImage, Vm } from "./vm.ts";
 
 type Control = NonNullable<CapsuleRecord["needs"]>["controls"][number];
@@ -37,8 +38,6 @@ export class Controls {
   #running = new Map<string, Promise<void>>();
   /** The developer's machine before the requests, for the second answer and the diagnosis that follow. */
   #developerPoints = new Map<string, { pointId: string; token: string }>();
-  /** Until it is known what a working copy answers. */
-  #answering = new Map<string, { known: Promise<void>; done: () => void }>();
 
   constructor(
     private readonly config: Config,
@@ -52,14 +51,10 @@ export class Controls {
 
   run(id: string, pointId: string): Promise<void> {
     return this.#turn.run(async () => {
-      let done = () => {};
-      this.#answering.set(id, { known: new Promise((resolve) => (done = resolve)), done });
       const job = this.both(id, pointId);
       this.#running.set(id, job);
       await job.finally(() => {
         this.#running.delete(id);
-        done();
-        this.#answering.delete(id);
         this.#developerPoints.delete(id);
       });
     });
@@ -68,11 +63,6 @@ export class Controls {
   /** Only controls that have started: one still waiting its turn finds the capsule gone and makes nothing. */
   running(id: string): Promise<void> | undefined {
     return this.#running.get(id);
-  }
-
-  /** Waits for the answer of a working copy, when this process is asking for it. */
-  async answered(id: string): Promise<void> {
-    await this.#answering.get(id)?.known;
   }
 
   /** Removes the point of the seeded machine. When the cluster refuses, expiry and purge try again. */
@@ -112,10 +102,10 @@ export class Controls {
       // No finished control says nothing, so nothing is claimed.
       if (controls.length) this.store.update(id, (s) => void (s.record.needs = { verdict: verdict(controls), controls }));
       await this.reference(id, bundle, working(controls), seeded, answers);
-      this.#answering.get(id)?.done();
       if (this.config.diagnose && seeded) {
         await this.diagnose(id, bundle, seeded, controls);
         await this.neighbours(id, bundle, seeded, controls);
+        await this.space(id, bundle, seeded, matched!);
       }
     } catch (error) {
       if (!(error instanceof Gone)) throw error;
@@ -127,17 +117,28 @@ export class Controls {
 
   /** Writes a point down before anything else can go wrong, so that it is removed whatever happens. */
   private async savePoint(id: string, machineId: string, name: string): Promise<string> {
-    const pointId = await (await this.connect()).capture(machineId, `${id}-${name}`);
-    const { record } = this.store.update(id, (s) => void (s.internal.tracePoints ??= []).push(pointId), { expired: true });
-    if (record.status === "expired") throw new Gone(id);
+    const vm = await this.connect();
+    const pointId = await vm.capture(machineId, `${id}-${name}`);
+    await this.writeDown(id, (s) => void (s.internal.tracePoints ??= []).push(pointId), () => vm.removePoint(pointId));
     return pointId;
+  }
+
+  /** When the capsule was purged while something was made, no record holds it any more: it is removed here. */
+  private async writeDown(id: string, change: (stored: Stored) => void, remove: () => Promise<void>): Promise<void> {
+    try {
+      if (this.store.update(id, change, { expired: true }).record.status !== "expired") return;
+    } catch (error) {
+      if (!(error instanceof Gone)) throw error;
+    }
+    await remove().catch((error) => console.error(`capsule ${id}: left behind after a purge: ${error}`));
+    throw new Gone(id);
   }
 
   /** Writes a fork down, so that it is removed whatever happens. */
   private async spawn(id: string, pointId: string, role: string): Promise<string> {
-    const machineId = await (await this.connect()).fork(pointId, `${id}-${role}-${randomBytes(3).toString("hex")}`, { capsule: id, role });
-    const { record } = this.store.update(id, (s) => void s.internal.doomed.push(machineId), { expired: true });
-    if (record.status === "expired") throw new Gone(id);
+    const vm = await this.connect();
+    const machineId = await vm.fork(pointId, `${id}-${role}-${randomBytes(3).toString("hex")}`, { capsule: id, role });
+    await this.writeDown(id, (s) => void s.internal.doomed.push(machineId), () => vm.remove(machineId));
     return machineId;
   }
 
@@ -261,38 +262,124 @@ export class Controls {
     return { image, cpus, memoryMiB };
   }
 
+  /** Changes one part of the failure at a time. See space.ts. */
+  private async space(id: string, bundle: BundleV1, seeded: string, matched: Match): Promise<void> {
+    const startedAt = new Date().toISOString();
+    const since = performance.now();
+    let detail: string, ok = false;
+    try {
+      const vm = await this.connect();
+      const token = this.store.get(id)?.internal.replayToken;
+      const found = await search({
+        fork: async (changed) => {
+          const machineId = await this.spawn(id, seeded, "space");
+          try {
+            if (JSON.stringify(changed.state) !== JSON.stringify(bundle.state)) await seed(vm, machineId, this.config.appPort, token!, changed.state);
+            return await this.walk(vm, machineId, changed);
+          } finally {
+            await this.removeMachine(id, machineId);
+          }
+        },
+        boot: (place) => this.onPlace(id, bundle, place),
+      }, bundle, this.places(matched), { ...matched, layer: "machine", what: "as in production" }, this.right(id));
+      const matter = found.tried.filter((v) => v.outcome === "works");
+      ok = !found.incomplete;
+      detail = found.incomplete ?? `${found.tried.length} changes, the request works after ${matter.length}${matter.length ? `: ${matter.map((v) => v.what).join(", ")}` : ""}`.slice(0, 500);
+      this.store.update(id, (s) => void (s.record.space = found));
+    } catch (error) {
+      if (error instanceof Gone) return;
+      detail = (error instanceof Error ? error.message : String(error)).slice(0, 500);
+    }
+    this.store.update(id, (s) => void s.record.timeline.push({ step: "space", startedAt, ms: Math.round(performance.now() - since), ok, detail }));
+  }
+
+  /** What a working copy answered. The one without the earlier requests may rightly answer something else. */
+  private right(id: string): Answer | undefined {
+    const reference = this.store.get(id)?.internal.reference;
+    return reference?.from === "dev-environment" ? reference.answers?.[0] : undefined;
+  }
+
+  /** Other sizes of production's machine, and the operator's other images. */
+  private places({ image, cpus, memoryMiB }: Match): Place[] {
+    return [
+      ...sizes({ cpus, memoryMiB }, this.config).map((place) => ({ ...place, image })),
+      ...[...this.config.tryImages].map(([what, other]): Place => ({ layer: "version", what, image: other, cpus, memoryMiB })),
+    ];
+  }
+
+  /** The change of a fork on every other machine: does the fix work there too? */
+  async everywhere(id: string, bundle: BundleV1, matched: Match, patch: string): Promise<Variation[]> {
+    const tried: Variation[] = [];
+    for (const place of this.places(matched)) tried.push({ layer: place.layer, what: place.what, ...(await outcomeOf(bundle, () => this.onPlace(id, bundle, place, patch), this.right(id))) });
+    return tried;
+  }
+
+  /** The bundle's requests on a new machine. With `patch`, the app first gets that change and a restart, as in verify. */
+  private async onPlace(id: string, bundle: BundleV1, place: Place, patch?: string): Promise<GuestResponse> {
+    const { appPort, healthTimeoutSec: timeoutSec, restartCmd, registryCredential } = this.config;
+    const vm = await this.connect();
+    const made: string[] = [];
+    try {
+      // Not kept like the app's own images: there can be many, and each takes room in the storage pool.
+      const image = await vm.image(tagged(place.image!, bundle.app.commit), registryCredential);
+      const { machineId, token } = await this.boot(vm, id, bundle, { ...place, image }, (machineId) => {
+        made.push(machineId);
+        const { record } = this.store.update(id, (s) => void s.internal.doomed.push(machineId), { expired: true });
+        if (record.status === "expired") throw new Gone(id);
+      });
+      if (patch) {
+        const ran = async (what: string, argv: string[], input?: string) => {
+          const { code, stderr, stdout } = await vm.exec(machineId, argv, { cwd: "/app", timeoutSec, ...(input ? { input } : {}) });
+          if (code !== 0) throw new Error(`${what}: ${(stderr || stdout).slice(-200)}`);
+        };
+        await ran("the change does not apply", ["git", "-c", "safe.directory=/app", "apply", "--whitespace=nowarn", "-"], patch);
+        await ran("restart failed", ["sh", "-c", restartCmd]);
+        await waitHealthy(vm, machineId, appPort, timeoutSec);
+      }
+      await seed(vm, machineId, appPort, token, bundle.state);
+      return await this.walk(vm, machineId, bundle);
+    } finally {
+      for (const machineId of made) await this.removeMachine(id, machineId);
+    }
+  }
+
   private async onDeveloper(
     id: string,
     bundle: BundleV1,
     size: Pick<Match, "image" | "cpus" | "memoryMiB">,
     keep: (machineId: string) => void,
   ): Promise<GuestResponse> {
-    const { appPort, healthTimeoutSec } = this.config;
     const vm = await this.connect();
     const image = await this.importImage(vm, size.image, bundle.app.commit);
+    const { machineId, token } = await this.boot(vm, id, bundle, { ...size, image }, keep);
+    await seed(vm, machineId, this.config.appPort, token, bundle.state);
+    await this.savePoint(id, machineId, "developer").then((pointId) => void this.#developerPoints.set(id, { pointId, token }), (error) => {
+      if (error instanceof Gone) throw error;
+    });
+    return this.walk(vm, machineId, bundle);
+  }
+
+  /** A new machine with the app running, before the seed. */
+  private async boot(vm: Vm, id: string, bundle: BundleV1, size: Pick<Match, "cpus" | "memoryMiB"> & { image: AppImage }, keep: (machineId: string) => void): Promise<{ machineId: string; token: string }> {
     const token = randomBytes(24).toString("hex");
     let machineId: string;
     try {
       machineId = await vm.create({
         name: `${id}-control-${randomBytes(3).toString("hex")}`,
-        image,
+        image: size.image,
         cpus: size.cpus,
         memoryMiB: size.memoryMiB,
         env: { CAPSULE_MODE: "replay", CAPSULE_TOKEN: token, CAPSULE_CLOCK: bundle.createdAt },
         labels: { capsule: id, role: "control" },
       });
     } catch (error) {
-      await vm.discardImage(image);
+      await vm.discardImage(size.image);
       throw error;
     }
     keep(machineId);
     await vm.waitRunning(machineId);
-    await waitHealthy(vm, machineId, appPort, healthTimeoutSec);
-    await seed(vm, machineId, appPort, token, bundle.state);
-    await this.savePoint(id, machineId, "developer").then((pointId) => void this.#developerPoints.set(id, { pointId, token }), (error) => {
-      if (error instanceof Gone) throw error;
-    });
-    return this.walk(vm, machineId, bundle);
+    await waitHealthy(vm, machineId, this.config.appPort, this.config.healthTimeoutSec);
+    return { machineId, token };
   }
 
   /** One control run: a timeline step always, a result only when it finished. Never rejects. */

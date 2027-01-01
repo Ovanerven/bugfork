@@ -1,6 +1,6 @@
 // Who else has this problem. A request often holds a value from a list that the installed software knows, such as a
 // time zone. The same request goes out with every other value of that list, to forks of the copy that fails and of the
-// developer's. A value is affected when it fails in the first and works in the second. No model is used.
+// developer's. A value is affected when it gives the reported error in the first and works in the second. No model is used.
 //
 // Many values share a fork, so one may change what the next one gets: an app keeps state, a request can write data.
 // So everything is sent twice, in new forks and in the opposite order, and only an outcome that stays the same counts.
@@ -16,6 +16,7 @@ interface Found { kind: Kind; value: string; paths: string[][] }
 const BUDGET_MS = 30_000;
 const REQUEST_MS = 10_000;
 const MAX_FIELDS = 3;
+const MAX_INPUT = 32e6;
 
 const ZONE = /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Brazil|Canada|Chile|Etc|Europe|Indian|Mexico|Pacific|US)\/[\w+/-]+$/;
 const LOCALE = /^[a-z]{2,3}([-_][A-Z][a-z]{3})?[-_][A-Z]{2}$/;
@@ -61,7 +62,7 @@ export function withValue(request: RequestRecord, paths: string[][], value: stri
 // What the Node in a machine knows. Its time zones have the old names that Chrome sends (Asia/Calcutta); the new ones,
 // which Firefox sends, it accepts but does not list. Countries: without groups, test codes and codes that were replaced.
 const LIST_SCRIPT = `
-const kind = process.argv[1], letters = [..."abcdefghijklmnopqrstuvwxyz"];
+const kind = process.argv[1], reported = process.argv[2], letters = [..."abcdefghijklmnopqrstuvwxyz"];
 const two = letters.flatMap((a) => letters.map((b) => a + b));
 const names = new Intl.DisplayNames("en", { type: "region", fallback: "none" });
 const countries = two.map((c) => c.toUpperCase()).filter((c) => names.of(c) && !["EU", "EZ", "UN", "QO", "XA", "XB", "ZZ"].includes(c) && Intl.getCanonicalLocales("und-" + c)[0] === "und-" + c);
@@ -72,7 +73,11 @@ const lists = {
   country: () => countries,
   locale: () => { const all = [...two, ...two.flatMap((a) => letters.map((b) => a + b))].filter(known); return [...all, ...all.flatMap((l) => countries.map((c) => l + "-" + c)).filter(known)]; },
 };
-process.stdout.write(JSON.stringify(lists[kind]()));
+// One it accepts but does not list is known too. Anything else only looks like one, and can be somebody's data.
+const accepts = { "time zone": () => !!new Intl.DateTimeFormat("en", { timeZone: reported }), country: () => countries.includes(reported), locale: () => known(reported.replaceAll("_", "-")) };
+let real = false;
+try { real = accepts[kind](); } catch {}
+process.stdout.write(JSON.stringify({ values: lists[kind](), real }));
 `;
 
 const worked = ([status]: Short) => status >= 200 && status < 400;
@@ -113,20 +118,25 @@ export async function neighbours({ vm, appPort, fork, remove }: Tools, bundle: B
   for (const { kind, value: reported, paths } of valuesIn(bundle.trigger)) {
     const since = performance.now();
     const list = async (id: string) => {
-      const ran = await vm.exec(id, ["node", "-e", LIST_SCRIPT, kind]);
+      const ran = await vm.exec(id, ["node", "-e", LIST_SCRIPT, kind, reported]);
       if (ran.code !== 0) throw new Error(`the ${kind} list could not be read: ${ran.stderr.slice(0, 200)}`);
       // The app may write a locale with an underscore.
-      return (JSON.parse(ran.stdout) as string[]).map((v) => (kind === "locale" && reported.includes("_") ? v.replaceAll("-", "_") : v));
+      const { values, real } = JSON.parse(ran.stdout) as { values: string[]; real: boolean };
+      return { real, values: values.map((v) => (kind === "locale" && reported.includes("_") ? v.replaceAll("-", "_") : v)) };
     };
     const send = (bad: string, good: string, values: string[], budgetMs: number) =>
       Promise.all([bad, good].map((id) => sendMany(vm, id, requests(appPort, bundle.trigger, paths, values), budgetMs)));
 
     const first = await both(async (bad, good) => {
       const lists = await Promise.all([list(bad), list(good)]);
-      const values = [reported, ...mixed([...new Set(lists.flat())].filter((v) => v !== reported))];
+      if (!lists.some((l) => l.real)) return undefined;
+      const all = [reported, ...mixed([...new Set(lists.flatMap((l) => l.values))].filter((v) => v !== reported))];
+      // A large body, hundreds of times, is more than one command should carry. Then it is a sample.
+      const values = all.slice(0, Math.max(1, Math.floor(MAX_INPUT / JSON.stringify(bundle.trigger).length)));
       const [a, b] = await send(bad, good, values, BUDGET_MS);
-      return { known: values.length, values: values.slice(0, Math.min(a!.length, b!.length)), bad: a!, good: b! };
+      return { known: all.length, values: values.slice(0, Math.min(a!.length, b!.length)), bad: a!, good: b! };
     });
+    if (!first) continue;
     const back = [...first.values].reverse();
     // More time than it needs, because the reported value comes last.
     const [bad, good] = await both((a, b) => send(a, b, back, BUDGET_MS * 2));
@@ -136,14 +146,17 @@ export async function neighbours({ vm, appPort, fork, remove }: Tools, bundle: B
       if (answers.some((a) => !a)) return [];
       const [f1, f2, w1, w2] = answers as [Short, Short, Short, Short];
       const stable = worked(f1) === worked(f2) && worked(w1) === worked(w2);
-      return [{ value, stable, fails: !worked(f1), works: worked(w1), error: f1[1] }];
+      // The reported error, both times. A limit on requests or a timeout also fails, and says nothing about the value.
+      const same = [f1, f2].every(([, error]) => error === bundle.error.fingerprint);
+      return [{ value, stable, fails: !worked(f1), works: worked(w1), same }];
     });
-    const affected = rows.filter((r) => r.stable && r.fails && r.works);
+    const broken = rows.filter((r) => r.stable && r.fails && r.works);
+    const affected = broken.filter((r) => r.same);
     const own = affected.find((r) => r.value === reported);
     const result = {
       fields: paths.map((p) => p.join(".")), kind, reported, known: first.known, tested: rows.length,
       affected: own ? [reported, ...affected.map((r) => r.value).filter((v) => v !== reported).sort()] : [],
-      otherError: own ? affected.filter((r) => r.error !== own.error).length : 0,
+      otherError: own ? broken.length - affected.length : 0,
       failInBoth: rows.filter((r) => r.stable && !r.works).length,
       unstable: rows.filter((r) => !r.stable).length,
       ...(own ? {} : { incomplete: "the reported value itself did not fail and work as before between the others" }),
@@ -154,6 +167,9 @@ export async function neighbours({ vm, appPort, fork, remove }: Tools, bundle: B
   return results;
 }
 
+/** "Already there" and "too many requests": about sending so much to one app, not about the value. */
+const REFUSED = new Set([409, 429]);
+
 /** Sends the affected values to a fork with a fix. One that does not work is sent again, in the opposite order, before it counts. */
 export async function afterFix(vm: Vm, machineId: string, port: number, trigger: RequestRecord, found: Neighbours[], answered: (status: number) => boolean): Promise<NeighboursAfterFix[]> {
   const paths = (n: Neighbours) => valuesIn(trigger).find((f) => f.kind === n.kind && f.value === n.reported)!.paths;
@@ -162,7 +178,7 @@ export async function afterFix(vm: Vm, machineId: string, port: number, trigger:
     const failed = async (values: string[]) => {
       if (!values.length) return { tested: 0, bad: [] };
       const got = await sendMany(vm, machineId, requests(port, trigger, paths(n), values), BUDGET_MS);
-      return { tested: got.length, bad: values.slice(0, got.length).filter((_, i) => !answered(got[i]![0])) };
+      return { tested: got.length, bad: values.slice(0, got.length).filter((_, i) => !answered(got[i]![0]) && !REFUSED.has(got[i]![0])) };
     };
     const { tested, bad } = await failed(n.affected);
     const again = await failed([...bad].reverse());
@@ -176,7 +192,7 @@ export async function afterFix(vm: Vm, machineId: string, port: number, trigger:
 function sentence(n: Omit<Neighbours, "summary">): string {
   const where = `${n.fields.join(" and ")} (${n.kind})`;
   if (n.incomplete) return `${where}: nothing can be said, ${n.incomplete}.`;
-  const judged = n.tested - n.failInBoth - n.unstable;
+  const judged = n.tested - n.failInBoth - n.unstable - n.otherError;
   // When most fail for the developer too, another part of the request goes with the reported value, such as a text in its language.
   const mismatch = n.failInBoth > judged;
   const main = n.affected.length === 1 ? `${n.reported} is the only value found that fails`
@@ -186,7 +202,7 @@ function sentence(n: Omit<Neighbours, "summary">): string {
     n.tested < n.known ? `a sample: ${n.tested} of ${n.known} known values were sent` : `${n.tested} sent`,
     ...(n.failInBoth ? [`${n.failInBoth} not counted because they fail in the developer's environment too${mismatch ? " (the rest of the request may only fit the reported value, so more can be affected)" : ""}`] : []),
     ...(n.unstable ? [`${n.unstable} not counted because their outcome changed with the order`] : []),
-    ...(n.otherError ? [`${n.otherError} fail with another error`] : []),
+    ...(n.otherError ? [`${n.otherError} not counted because they fail with another error`] : []),
   ];
   return `${where}: ${main}; ${notes.join(", ")}.`;
 }

@@ -1,0 +1,121 @@
+{
+ "name": "web-check",
+ "needs": {
+  "verdict": "not-isolated",
+  "controls": [
+   {
+    "name": "no-history",
+    "reproduced": true,
+    "status": 500,
+    "ms": 2038,
+    "detail": "HTTP 500, reproduced without the earlier requests"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-web-check-prod:26fa362bf628",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The recorded app image bugfork-web-check:prod is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+   "No recorded image chose the replay image: BUGFORK_APP_IMAGE is the operator's choice, not a match.",
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "request",
+    "what": "header x-forwarded-port",
+    "outcome": "works",
+    "status": 200,
+    "ms": 3707
+   },
+   {
+    "layer": "request",
+    "what": "header x-forwarded-proto",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 2453
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 5640
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 4952
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 4976
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 5249
+   }
+  ],
+  "skipped": 0,
+  "forks": 3,
+  "ms": 29913
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 9370
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 6308
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 6224
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 6791
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:04:32.487Z",
+   "ms": 6333,
+   "ok": true,
+   "detail": "starts at /app/dist/server/entry.mjs:2018"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:04:38.820Z",
+   "ms": 29915,
+   "ok": true,
+   "detail": "6 changes, the request works after 1: header x-forwarded-port"
+  }
+ ]
+}

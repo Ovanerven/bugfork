@@ -1,0 +1,182 @@
+{
+ "name": "dd-trace",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 13047,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-dd-trace-dev:0d069f9744a0, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-dd-trace-prod:84888221e850",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "request",
+    "what": "query item",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 1831
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3910
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3923
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3477
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3831
+   },
+   {
+    "layer": "version",
+    "what": "Node 18.20.8",
+    "outcome": "works",
+    "status": 200,
+    "ms": 10175
+   },
+   {
+    "layer": "version",
+    "what": "Node 20.20.2",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 9521
+   },
+   {
+    "layer": "version",
+    "what": "Node 22.24.0",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 10089
+   },
+   {
+    "layer": "version",
+    "what": "Node 24.24.0",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 9832
+   },
+   {
+    "layer": "version",
+    "what": "Node 26.15.1",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 13421
+   }
+  ],
+  "skipped": 0,
+  "forks": 2,
+  "ms": 73984
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4213
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4380
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3616
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4138
+  },
+  {
+   "layer": "version",
+   "what": "Node 18.20.8",
+   "outcome": "works",
+   "status": 200,
+   "ms": 10870
+  },
+  {
+   "layer": "version",
+   "what": "Node 20.20.2",
+   "outcome": "works",
+   "status": 200,
+   "ms": 11344
+  },
+  {
+   "layer": "version",
+   "what": "Node 22.24.0",
+   "outcome": "works",
+   "status": 200,
+   "ms": 11121
+  },
+  {
+   "layer": "version",
+   "what": "Node 24.24.0",
+   "outcome": "works",
+   "status": 200,
+   "ms": 12717
+  },
+  {
+   "layer": "version",
+   "what": "Node 26.15.1",
+   "outcome": "works",
+   "status": 200,
+   "ms": 11826
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:17:55.834Z",
+   "ms": 5455,
+   "ok": true,
+   "detail": "starts at /app/packages/dd-trace/packages/dd-trace/src/opentracing/span.js:164"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:18:01.291Z",
+   "ms": 73986,
+   "ok": true,
+   "detail": "10 changes, the request works after 1: Node 18.20.8"
+  }
+ ]
+}

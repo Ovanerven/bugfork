@@ -49,15 +49,15 @@ export function createServer(backend: BugforkBackend, actor = "mcp") {
   }))));
 
   server.registerTool("capsule_show", {
-    description: "Read what the bug needs first: summary, foundBeforeYou and diagnosis (the line and the value that cause it), neighbours (other values of the same kind that fail too), needs (control runs), the environment production had and matched (what the replay really ran on, with notes on differences). Then the error, request sequence, state summary, redaction report and timings. Fork a captured point.",
+    description: "Read what the bug needs first: summary, foundBeforeYou and diagnosis (the line and the value that cause it), neighbours (other values of the same kind that fail too), space (each part of the failure changed on its own, such as one header, row, memory size or version: the ones with outcome works are what the failure depends on), needs (control runs), the environment production had and matched (what the replay really ran on, with notes on differences). Then the error, request sequence, state summary, redaction report and timings. Fork a captured point.",
     inputSchema: capsule,
   }, ({ id }) => run(id, async () => {
     const record = await backend.show(id);
-    const { status, bundle, timeline, pointId, reproducedFingerprint, expiresAt, matched, needs, occurrences, diagnosis, neighbours } = record;
+    const { status, bundle, timeline, pointId, reproducedFingerprint, expiresAt, matched, needs, occurrences, diagnosis, neighbours, space } = record;
     const { app, error, trail, trigger, state, redaction, createdAt, environment } = bundle;
     return {
       id, status, summary: summary(record), foundBeforeYou: diagnosisSummary(diagnosis), diagnosis, needs, matched,
-      neighbours: neighbours?.map((n) => ({ ...n, affected: few(n.affected) })),
+      neighbours: neighbours?.map((n) => ({ ...n, affected: few(n.affected) })), space,
       environment: environment && {
         services: environment.services.map(({ name, image }) => ({ name, image })),
         app: environment.app, machine: environment.machine,

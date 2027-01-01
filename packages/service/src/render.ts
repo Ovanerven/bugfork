@@ -1,4 +1,4 @@
-import type { Again, CapsuleRecord, TimelineStep } from "@bugfork/contract";
+import type { Again, CapsuleRecord, TimelineStep, Variation } from "@bugfork/contract";
 import type { Verification } from "./service.ts";
 
 // Digits large enough to read in a screen recording.
@@ -30,10 +30,11 @@ export function renderStep(step: TimelineStep): string {
   return `${head}\n${(step.ok ? green : red)(bigMs(step.ms))}\n`;
 }
 
-export function renderVerification({ passed, reproduced, status, answer, ms }: Verification): string {
+export function renderVerification({ passed, reproduced, status, answer, again, ms }: Verification): string {
   return [
     `${passed ? green("✓") : red("✗")} ${bold(passed ? "PASSED" : "FAILED")}  HTTP ${status}${reproduced ? ", the same error" : ""}  ${ms} ms`,
     ...(answer ? [`  ${answer.message}`] : []),
+    ...(again ? [`  sent ${again.statuses.length} more times: ${againText(again)}`] : []),
     ...(answer?.differences ?? []).flatMap((d) => [`    ${bold(d.field)}`, `      this fix      ${d.got}`, `      working copy  ${d.working}`]),
     ...(answer?.leftOut ? [`  not compared: ${answer.leftOut.join(", ")}`] : []),
   ].join("\n");
@@ -58,6 +59,7 @@ export function renderNeeds({ needs }: CapsuleRecord): string[] {
 export function againText({ statuses, errorOn }: Again): string {
   if (errorOn) return `comes back on request ${errorOn}`;
   if (statuses.every((s) => s >= 200 && s < 400)) return "stays fixed";
+  if (statuses.includes(0)) return `then no answer on request ${statuses.indexOf(0) + 2}`;
   return `then HTTP ${statuses.join(" and ")}, not the same error`;
 }
 
@@ -68,8 +70,26 @@ export function renderDiagnosis({ diagnosis: d }: CapsuleRecord): string[] {
     `  starts   ${bold(place(d.where))}  ${dim(d.error.message.split("\n")[0]!)}`,
     ...(d.tries.length && d.untouched ? [`    ${"nothing changed".padEnd(40)} HTTP ${d.untouched.status}  ${String(d.untouched.ms).padStart(6)} ms`] : []),
     ...d.tries.map((t) => `    ${`${t.variable} = ${t.working}`.slice(0, 40).padEnd(40)} HTTP ${t.status}  ${String(t.ms).padStart(6)} ms  ${t.fixed ? (t.sameAnswer === false ? "no error, another answer" : green("works")) : ""}${t.fixed && t.again ? `, ${againText(t.again)}` : ""}`),
+    ...(d.sizes ? [`  memory   ${d.sizes.map((s) => `${s.memoryMiB / 1024} GiB ${s.works ? green("works") : "fails"}`).join(", ")}`] : []),
     ...(d.incomplete ? [`  not finished: ${d.incomplete}`] : []),
     ...(d.cause ? [`  cause    ${bold(d.cause.variable)} on ${place(d.cause)}: ${d.cause.failing} fails, ${d.cause.working} works${d.cause.again ? `, ${againText(d.cause.again)}` : ""}`] : []),
+  ];
+}
+
+const OUTCOME: Record<Variation["outcome"], string> = { works: green("works"), "same-error": "same error", other: dim("another error"), "not-run": dim("not tried") };
+
+export function renderVariations(tried: Variation[]): string[] {
+  const width = Math.min(48, Math.max(0, ...tried.map((v) => v.what.length)));
+  return tried.map((v) => `    ${v.layer.padEnd(8)} ${v.what.slice(0, width).padEnd(width)}  ${OUTCOME[v.outcome]}  ${dim(`${v.ms} ms${v.detail ? `, ${v.detail}` : ""}`)}`);
+}
+
+export function renderSpace({ space }: CapsuleRecord): string[] {
+  if (!space) return [];
+  if (space.incomplete && !space.tried.length) return [`  parts    not finished: ${space.incomplete}`];
+  return [
+    `  parts    ${bold(`${space.tried.length} changed one by one`)} in ${(space.ms / 1000).toFixed(0)} s${space.skipped ? `, ${space.skipped} not tried` : ""}`,
+    ...renderVariations(space.tried),
+    ...(space.incomplete ? [`    not finished: ${space.incomplete}`] : []),
   ];
 }
 
@@ -92,6 +112,7 @@ export function renderRecord(record: CapsuleRecord): string {
     ...renderNeeds(record),
     ...renderDiagnosis(record),
     ...(record.neighbours ?? []).flatMap((n) => [`  others   ${bold(n.summary)}`, ...(n.affected.length > 1 ? [`    ${n.affected.join(", ")}`] : [])]),
+    ...renderSpace(record),
     `  point    ${record.pointId ?? "-"}`,
     `  expires  ${record.expiresAt}`,
     "  timeline",

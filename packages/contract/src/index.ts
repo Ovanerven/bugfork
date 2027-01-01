@@ -98,7 +98,7 @@ export type CapsuleStatus =
 
 /** One step of the reproduce pipeline, with real wall-clock timings for the console/video. */
 export interface TimelineStep {
-  step: "ingest" | "image" | "boot" | "seed" | "replay" | "verify" | "capture" | "control" | "diagnose" | "neighbours" | "fork" | "reset";
+  step: "ingest" | "image" | "boot" | "seed" | "replay" | "verify" | "capture" | "control" | "diagnose" | "neighbours" | "space" | "fork" | "reset";
   startedAt: string;
   ms: number;
   ok: boolean;
@@ -143,6 +143,8 @@ export interface Diagnosis {
    * `again`: whether it also works for the next requests. Left out when that could not be checked.
    */
   cause?: CodePlace & { variable: string; failing: string; working: string; sameAnswer?: boolean; again?: Again };
+  /** When memory is the cause: the same paused request in a fork of each size, from production's to the developer's. */
+  sizes?: { memoryMiB: number; status: number; works: boolean; ms: number }[];
   /** Why not everything was tried. What was found before that is still here. */
   incomplete?: string;
   ms: number;
@@ -177,6 +179,28 @@ export interface Neighbours {
 /** The affected values, sent to a fork that holds a fix. */
 export interface NeighboursAfterFix { fields: string[]; kind: Neighbours["kind"]; affected: number; tested: number; stillFail: string[] }
 
+/** The failure with one thing changed: a part left out, or another machine. */
+export interface Variation {
+  layer: "request" | "data" | "settings" | "machine" | "version";
+  /** Never holds a value from the request or a row: those can be private. */
+  what: string;
+  /** "works": this part matters. "same-error": it does not. "other": it failed in another way, which says nothing. */
+  outcome: "same-error" | "works" | "other" | "not-run";
+  status?: number;
+  detail?: string;
+  ms: number;
+}
+
+/** What the failure depends on, and where else it happens. */
+export interface Space {
+  tried: Variation[];
+  /** Parts there was no time for. */
+  skipped: number;
+  incomplete?: string;
+  forks: number;
+  ms: number;
+}
+
 export interface CapsuleRecord {
   id: string;
   status: CapsuleStatus;
@@ -198,6 +222,7 @@ export interface CapsuleRecord {
   diagnosis?: Diagnosis;
   /** Who else has this problem. Left out when the request holds no value of a known kind. */
   neighbours?: Neighbours[];
+  space?: Space;
   forks: { machineId: string; createdAt: string; by: string; purpose: "human" | "agent" }[];
   expiresAt: string;
 }

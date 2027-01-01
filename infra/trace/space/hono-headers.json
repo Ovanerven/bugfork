@@ -1,0 +1,123 @@
+{
+ "name": "hono-headers",
+ "needs": {
+  "verdict": "history",
+  "controls": [
+   {
+    "name": "no-history",
+    "reproduced": false,
+    "status": 200,
+    "ms": 1056,
+    "detail": "HTTP 200, not reproduced without the earlier requests"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-hono-headers-prod:d37b32158aff",
+  "services": [],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3853
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3689
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3541
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3892
+   }
+  ],
+  "skipped": 0,
+  "forks": 1,
+  "ms": 19903
+ },
+ "cause": {
+  "file": "/app/node_modules/hono/dist/context.js",
+  "line": 343,
+  "function": "body",
+  "code": "body = (data, arg, headers) => this.#newResponse(data, arg, headers);",
+  "variable": "headers[\"Content-Length\"]",
+  "failing": "91",
+  "working": "missing",
+  "sameAnswer": true,
+  "again": {
+   "statuses": [
+    500,
+    500
+   ],
+   "errorOn": 2,
+   "ms": 113
+  }
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4110
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4396
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3627
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4403
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T22:53:39.355Z",
+   "ms": 9525,
+   "ok": true,
+   "detail": "headers[\"Content-Length\"] on /app/node_modules/hono/dist/context.js:343: 91 fails, missing works"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T22:53:48.881Z",
+   "ms": 19904,
+   "ok": true,
+   "detail": "4 changes, the request works after 0"
+  }
+ ]
+}

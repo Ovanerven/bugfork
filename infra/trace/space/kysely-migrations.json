@@ -1,0 +1,140 @@
+{
+ "name": "kysely-migrations",
+ "needs": {
+  "verdict": "environment",
+  "controls": [
+   {
+    "name": "dev-environment",
+    "reproduced": false,
+    "status": 200,
+    "ms": 36940,
+    "detail": "HTTP 200, not reproduced on 10.49.36.12:5000/bugs/bugfork-kysely-migrations-dev:a3245e0572d3, 2 CPUs, 1024 MiB"
+   }
+  ]
+ },
+ "matched": {
+  "image": "10.49.36.12:5000/bugs/bugfork-kysely-migrations-prod:ebb750800b81",
+  "services": [
+   "postgres:17.12-bookworm"
+  ],
+  "cpus": 2,
+  "memoryMiB": 1024,
+  "notes": [
+   "The recorded app image bugfork-kysely-migrations:prod is not in BUGFORK_REPLAY_IMAGES, so it did not choose the replay image.",
+   "The app and its services share this VM's memory."
+  ]
+ },
+ "space": {
+  "tried": [
+   {
+    "layer": "data",
+    "what": "migrations row 1",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 2348
+   },
+   {
+    "layer": "data",
+    "what": "migrations row 2",
+    "outcome": "other",
+    "status": 500,
+    "ms": 2465
+   },
+   {
+    "layer": "machine",
+    "what": "1 CPU",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 4463
+   },
+   {
+    "layer": "machine",
+    "what": "4 CPUs",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 4281
+   },
+   {
+    "layer": "machine",
+    "what": "512 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3962
+   },
+   {
+    "layer": "machine",
+    "what": "2048 MiB of memory",
+    "outcome": "same-error",
+    "status": 500,
+    "ms": 3915
+   }
+  ],
+  "skipped": 0,
+  "forks": 3,
+  "ms": 23347
+ },
+ "cause": {
+  "file": "/app/packages/kysely/dist/esm/migration/migrator.js",
+  "line": 352,
+  "function": "#getState",
+  "code": "this.#ensureMigrationsNotCorrupted(migrations, executedMigrations);",
+  "variable": "executedMigrations",
+  "failing": "[\"2024-01-01.2-update-table\",\"2024-01-01-create-table\"]",
+  "working": "[\"2024-01-01-create-table\",\"2024-01-01.2-update-table\"]",
+  "sameAnswer": true,
+  "again": {
+   "statuses": [
+    500,
+    500
+   ],
+   "errorOn": 2,
+   "ms": 282
+  }
+ },
+ "fixed": [
+  {
+   "layer": "machine",
+   "what": "1 CPU",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4490
+  },
+  {
+   "layer": "machine",
+   "what": "4 CPUs",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4443
+  },
+  {
+   "layer": "machine",
+   "what": "512 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 3976
+  },
+  {
+   "layer": "machine",
+   "what": "2048 MiB of memory",
+   "outcome": "works",
+   "status": 200,
+   "ms": 4130
+  }
+ ],
+ "timeline": [
+  {
+   "step": "diagnose",
+   "startedAt": "2027-01-01T23:39:40.923Z",
+   "ms": 10510,
+   "ok": true,
+   "detail": "executedMigrations on /app/packages/kysely/dist/esm/migration/migrator.js:352: [\"2024-01-01.2-update-table\",\"2024-01-01-create-table\"] fails, [\"2024-01-01-create-table\",\"2024-01-01.2-update-table\"] works"
+  },
+  {
+   "step": "space",
+   "startedAt": "2027-01-01T23:39:51.436Z",
+   "ms": 23348,
+   "ok": true,
+   "detail": "6 changes, the request works after 0"
+  }
+ ]
+}

@@ -21,6 +21,8 @@ const TRACE_SEC = 60;
 const MEMORY = "the machine's memory";
 /** Variables tried per line, and lines tried. */
 const MAX_TRIES = 5, MAX_LINES = 3;
+/** Sizes between production's memory and the developer's. */
+const MAX_SIZES = 6;
 /** Requests after one that worked. */
 export const AGAIN = 2;
 /** What the probe calls a key that is not there, and how it writes undefined inside an object. */
@@ -229,6 +231,19 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
         await tools.remove(id);
       }
     });
+    /** How much memory is enough: the same paused request again, in one fork per whole GiB in between. */
+    const sizes = async (enough: Difference): Promise<NonNullable<Diagnosis["sizes"]>> => {
+      const from = tools.memory!.from, to = enough.memory!;
+      const step = Math.ceil((to - from) / 1024 / (MAX_SIZES + 1)) * 1024;
+      const found = [{ memoryMiB: from, status: base.untouched!.status, works: false, ms: base.untouched!.ms }];
+      // One at a time: the host may not have room for two.
+      for (let memory = from + step; memory < to; memory += step) {
+        const run = await finish({ ...enough, memory }).catch(() => undefined);
+        if (run) found.push({ memoryMiB: memory, status: run.got.answer?.status ?? 0, works: worked(run.got), ms: run.ms });
+      }
+      const last = base.tries.find((t) => t.variable === label(enough))!;
+      return [...found, { memoryMiB: to, status: last.status, works: true, ms: last.ms }];
+    };
     const chosen = differs.slice(0, MAX_TRIES);
     // A copy that grows goes last and alone: the host may not have room for it beside others.
     const [alone, ...same] = await Promise.all([finish(), ...chosen.filter((d) => !d.memory).map(finish)]);
@@ -256,6 +271,8 @@ export async function diagnose(tools: Tools, bundle: BundleV1, failing: Start, w
     const cause = exact.length ? exact : fixed;
     if (cause.length) {
       const { file, line, function: fn, code, variable, failing: f, working: w, sameAnswer, again } = cause.sort((a, b) => b.variable.split(".").length - a.variable.split(".").length)[0]!;
+      const grown = chosen.find((d) => d.memory && label(d) === variable);
+      if (grown) base.sizes = await sizes(grown);
       return done({ ...base, cause: { file, line, function: fn, ...(code ? { code } : {}), variable, failing: f, working: w, ...(sameAnswer === undefined ? {} : { sameAnswer }), ...(again ? { again } : {}) } });
     }
   }

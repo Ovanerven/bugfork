@@ -149,7 +149,7 @@ describe("openPullRequest", () => {
   });
 
   it("tells the reviewer whether the answer was the right one", async () => {
-    for (const [answer, said] of [["same", "the one that a working copy gives"], ["different", "A person accepted that"], ["not-compared", "check that it is right"]] as const) {
+    for (const [answer, said] of [["same", "the one that a working copy gives"], ["different", "accepted that with `--accept-answer`"], ["not-compared", "check that it is right"]] as const) {
       const w = world();
       const input = w.input(w.diff(fix));
       await openPullRequest({ ...input, verified: { ...input.verified, answer } });
