@@ -77,6 +77,17 @@ A capsule takes repeats while it is being reproduced, and once captured until it
 
 A repeat's bundle is never written to disk. Only its id and hashed subjects are kept (the newest 1000), so that `show`, `GET /api/capsules/:id` and `fork` also find the capsule by that id. `purge --subject` erases every capsule whose own bundle names the subject. A capsule that knows the subject only from a repeat stays, loses that entry, and is listed as `unlinked`. Counts stay. Expiry and purge delete all entries.
 
+### Diagnosis
+
+After the control runs, the service looks for the cause in forks, without a model (`src/diagnose.ts`). It needs a Node app in `/app`.
+
+1. The same request goes to the failing copy and, when a control run worked, to that working copy. A small program in the fork (`src/probe.cjs`) turns on Node's own debugger and notes every error. The first one that only the failing copy throws is where it starts. Without a working copy it is the error that production reported.
+2. Both copies stop on the lines that led there, and their variables are compared.
+3. The failing copy is paused on such a line and saved as a point, with the request half done. Each difference gets a fork in which only that value is changed. When `BUGFORK_DEV_MEMORY_MIB` is more than production's memory, one fork grows to that size instead. One fork is left alone, and has to fail as before.
+4. A change is the `cause` when the request then works and answers the same as the working copy. Otherwise `sameAnswer` is false: it only avoided the error.
+
+At most 5 differences on 3 lines are tried. All forks and points are removed again. The result is `diagnosis` on the record, and `BUGFORK_DIAGNOSE=off` turns it off. Every step is one run, so a failure that comes and goes can mislead it. Keep well over 10 GB of the storage pool free: below that, Virtax lets writes wait.
+
 `BUGFORK_MAX_REBUILDS` (default `2`) is how many reproductions one process runs at once. The rest wait in arrival order with status `received`.
 
 `serve` picks up after a process that died, at start and on every sweep: a capsule that was only received is started again, an interrupted one becomes `failed` and its machine is removed, a captured one keeps its point and gets its control runs again if they had not ended. A network made for a machine that never came is removed after 30 minutes. A machine whose id was not yet saved when the process died is not found by this.
