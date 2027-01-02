@@ -101,6 +101,17 @@ describe("reproduce", () => {
     expect((await h.api("POST", `/api/capsules/${record.id}/forks`, { purpose: "agent", by: "x" })).status).toBe(409);
   });
 
+  it("says which parts of the request redaction left out when the error stays away", async () => {
+    h = await harness({ app: { request: (r) => (r.role === "trigger" ? { status: 200 } : undefined) } });
+    const bundle = signed((b) => {
+      b.redaction.dropped = ["trigger.headers.cookie", "trigger.query.where[roles][contains]", "state.tables.users[].email"];
+    });
+    expect((await h.ingest(bundle)).status).toBe(202);
+    await h.service.drain();
+    const step = h.service.show(bundle.id).timeline.findLast((s) => s.step === "verify");
+    expect(step?.detail).toContain("Redaction left out 1 field of the requests, which can be why: trigger.query.where[roles][contains]");
+  });
+
   it("records the failing step and removes the machine", async () => {
     h = await harness({ app: { request: (r) => (r.role === "seed" ? { status: 403, body: "bad token" } : undefined) } });
     await h.ingest();

@@ -117,7 +117,7 @@ Next.js has no middleware hook here, so Sentry beside Next.js has no request to 
 ## Core contract
 
 - `recordRequest(sessionKey, request)` stores a detached, redacted `RequestRecord` including response status. Record completed requests only. A request that fails is not part of its own trail.
-- `withRequest({ context }, run)` makes a request current for everything `run` starts. `context()` is called when a capture starts and returns `{ sessionKey, trigger, subjectIds?, trace? }`. The trigger has `method`, `path`, string maps `headers` and `query`, JSON `body` or null, and an ISO `at` timestamp, or a promise for that.
+- `withRequest({ context }, run)` makes a request current for everything `run` starts. `context()` is called when a capture starts and returns `{ sessionKey, trigger, subjectIds?, trace? }`. The trigger has `method`, `path`, a string map `headers`, a map `query` with a string or a list of strings per name, JSON `body` or null, and an ISO `at` timestamp, or a promise for that.
 - `start(error, input?, trace?)` returns `{ id, done }` at once and never throws. Without `input` it uses the current request. `done` resolves to the signed `BundleV1`, or `undefined` when nothing could be captured. `capture(error, input?)` is `done`. It is `undefined` when `start` returned nothing.
 - `maxConcurrent` (default 4) limits captures running at once in one process. Further failures go to `onError` and are not captured.
 - `maxPerMinute` (default 5) limits bundles per fingerprint. Further failures get the id of the latest one, which may come from another session, and no new bundle. The service counts the bundles it receives, so its repeat count is not the number of failures or customers.
@@ -133,7 +133,7 @@ Next.js has no middleware hook here, so Sentry beside Next.js has no request to 
 
 Unknown strings are dropped. Numbers, booleans, nulls, IDs and ISO dates survive. Use `policy.remapIds` to replace IDs consistently across matching fields. Direct identifiers become deterministic fakes. Secret and payment filters take precedence over `keep`. Cards become brand and test last-four stubs. Entries in `policy.forbiddenTables` are excluded case-insensitively.
 
-Use exact leaf paths such as `tenants.currency`, `body.plan`, `query.sort`, `headers.x-tenant-id`, `flags.variant` and `config.region`. Header names are lowercase and require explicit opt-in. The report uses full paths such as `state.tables.tenants[].currency`. Error messages default to `[redacted]`. Allow `error.message` only for controlled messages.
+Use exact leaf paths such as `tenants.currency`, `body.plan`, `query.sort`, `headers.x-tenant-id`, `flags.variant` and `config.region`. Header names are lowercase and require explicit opt-in. A structured query name counts only when it is written to the letter, such as `query.where[roles][contains]`. A name that is there more than once keeps all its values in order, or none when one of them has to go. The report uses full paths such as `state.tables.tenants[].currency`. Error messages default to `[redacted]`. Allow `error.message` only for controlled messages.
 
 Treat field names, route paths, stack frame names and app metadata as public structure. Avoid putting secrets or personal data in them. Review providers and allowlists against synthetic examples before enabling delivery. Pattern matching cannot identify every sensitive value. Pseudonymised bundles still require access controls and a retention policy.
 

@@ -11,6 +11,27 @@ const identifier = /(?:^|[_-])(?:id|uuid)s?$|(?:Id|ID|Uuid|UUID)s?$/;
 const email = /@[^\s@]+\.[^\s@]+/;
 const cardBrands = /^(?:visa|mastercard|amex|american express|discover|jcb|unionpay|diners club)$/i;
 const invalidKey = /[.\[\]@\s/]|^(__proto__|constructor|prototype)$/;
+/** Names with a structure, as frameworks write them: where[roles][contains], ids[], person.name, @type. */
+const structuredKey = /^@?[A-Za-z_][\w-]*(?:\[[\w. -]*\]|[./ ][\w-]+)*$/;
+/** Words that only look like a secret: "author" has "auth" in it, and "monkey" has "key". */
+const harmless = /^(?:(?:co)?author(?:s|ed|ids?)?|keywords?|keyboards?|keynotes?|(?:mon|don|tur|hoc)keys?|passengers?|passive|compass|secretary)$/i;
+const personal = /email|phone|mobile|address|street|postcode|zipcode|name$|^(?:ip|clientip|remoteip|xforwardedfor|xrealip)$/;
+
+const flatten = (key: string) => key.replace(/[_-]/g, "").toLowerCase();
+
+function secretName(name: string) {
+  if (!secretKey.test(name)) return false;
+  const words = name.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(/[^A-Za-z\d]+/);
+  // What is left is read as one word as well, so that no way of writing "token" gets through.
+  return secretKey.test(words.filter(word => !harmless.test(word)).join(""));
+}
+
+/** The names inside a structured key, or undefined when it can hold anything else. */
+function partsOf(key: string) {
+  if (key.length > 128 || !structuredKey.test(key) || email.test(key)) return undefined;
+  const parts = key.split(/[^\w-]+/).filter(Boolean);
+  return parts.some(part => invalidKey.test(part) || sensitive(part)) ? undefined : parts;
+}
 
 function luhn(digits: string) {
   let sum = 0;
@@ -104,6 +125,12 @@ export class Redactor {
       this.keep.has(request) || this.keep.has("request." + request);
   }
 
+  /** Whether the policy has this path to the letter, with the brackets of a structured name. */
+  private named(path: string) {
+    const short = path.replace(/^(?:trigger|trail\[\])\./, "").replace(/^state\.(?:tables\.)?/, "");
+    return [path, short, "request." + short].some(name => this.keep.has(name));
+  }
+
   tables(input: Tables): Tables {
     const tables: Tables = {};
     for (const table of Object.keys(input)) {
@@ -112,7 +139,7 @@ export class Redactor {
         continue;
       }
       const path = "state.tables." + table;
-      if (this.forbidden.has(table.toLowerCase()) || secretKey.test(table)) {
+      if (this.forbidden.has(table.toLowerCase()) || secretName(table)) {
         this.mark("dropped", path);
         continue;
       }
@@ -127,15 +154,17 @@ export class Redactor {
   object(input: Row, path: string): Row {
     const output: Row = {};
     for (const key of Object.keys(input)) {
-      if (invalidKey.test(key) || sensitive(key)) {
+      // A structured name can hold data of a person, as in user[jane]. So it only leaves when the policy names it.
+      const structured = invalidKey.test(key) && this.named(path + "." + key) ? partsOf(key) : undefined;
+      if (!structured && (invalidKey.test(key) || sensitive(key))) {
         this.mark("dropped", path + ".[invalid]");
         continue;
       }
-      if (secretKey.test(key)) {
+      if (secretName(key)) {
         this.mark("dropped", path + "." + key);
         continue;
       }
-      const field = this.field(key, input[key], path + "." + key);
+      const field = this.field(key, input[key], path + "." + key, structured);
       if (field !== undefined) output[key] = field;
     }
     return output;
@@ -147,14 +176,17 @@ export class Redactor {
     return { brand, last4: "4242" };
   }
 
-  private field(key: string, value: unknown, path: string): unknown {
-    const flat = key.replace(/[_-]/g, "").toLowerCase();
-    if (secretKey.test(key) || paymentKey.test(flat) || /(?:_pan|Pan|PAN)$/.test(key) ||
+  /** `structured` has the names inside a key such as user[email], which the policy allowed. Every one of them counts. */
+  private field(key: string, value: unknown, path: string, structured?: string[]): unknown {
+    const names = structured ?? [key];
+    // The name that says it is about a person decides, wherever it is: where[email][equals].
+    const flat = flatten(names.find(name => personal.test(flatten(name))) ?? names.at(-1)!);
+    if (secretName(key) || [...names, names.join("")].some(name => paymentKey.test(flatten(name)) || /(?:_pan|Pan|PAN)$/.test(name)) ||
         path.length > 1024 || path.split(".").length > 32) return this.mark("dropped", path);
 
     if (value instanceof Date && Number.isFinite(value.getTime())) value = value.toISOString();
     if (Array.isArray(value)) {
-      return value.map(v => this.field(key, v, path + "[]")).filter(v => v !== undefined);
+      return value.map(v => this.field(key, v, path + "[]", structured)).filter(v => v !== undefined);
     }
     if (value && typeof value === "object") {
       const row = value as Row;
@@ -177,13 +209,13 @@ export class Redactor {
     }
     if (/address|street|postcode|zipcode/.test(flat)) return this.fake("address", text, path);
     if (/name$/.test(flat)) return this.fake("name", text, path);
-    if (identifier.test(key)) {
+    if (identifier.test(names.at(-1)!)) {
       if (!this.remap) return this.mark("kept", path, value);
       const hash = hashSubject(text, this.key);
       const id = typeof value === "number" ? parseInt(hash.slice(0, 7), 16) : "id_" + hash.slice(0, 24);
       return this.mark("pseudonymised", path, id);
     }
-    if (typeof value === "number" || iso.test(text) || this.allowed(path)) return this.mark("kept", path, value);
+    if (typeof value === "number" || iso.test(text) || structured || this.allowed(path)) return this.mark("kept", path, value);
     return this.mark("dropped", path);
   }
 
@@ -218,15 +250,22 @@ export class Redactor {
     const route = req.path.split(/[?#]/, 1)[0]!.split("/").map((segment, i, parts) => {
       let decoded: string;
       try { decoded = decodeURIComponent(segment); } catch { decoded = segment; }
-      if (sensitive(decoded) || email.test(decoded) || isIP(decoded) || secretKey.test(parts[i - 1] ?? "")) {
+      if (sensitive(decoded) || email.test(decoded) || isIP(decoded) || secretName(parts[i - 1] ?? "")) {
         this.mark("dropped", path + ".path");
         return "[redacted]";
       }
       return segment;
     }).join("/");
+    const query = this.object(req.query, path + ".query") as RequestRecord["query"];
+    // Some values of a list would be another request. So all of them leave, or none.
+    for (const [name, values] of Object.entries(query)) {
+      if (Array.isArray(values) && values.length !== (req.query[name] as string[]).length) {
+        delete query[name];
+        this.mark("dropped", path + ".query." + name);
+      }
+    }
     return {
-      method: req.method, path: route,
-      query: this.object(req.query, path + ".query") as Record<string, string>,
+      method: req.method, path: route, query,
       headers, body: this.field("body", req.body, path + ".body") ?? null,
       at: iso.test(req.at) ? req.at : new Date().toISOString(),
       ...(path === "trail[]" && req.status !== undefined ? { status: req.status } : {}),

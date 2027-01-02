@@ -44,18 +44,20 @@ For the published package, set `command = "npx"` and `args = ["-y", "@bugfork/mc
 
 ## Investigation loop
 
-All tools except `capsule_list` take a capsule `id`. The current machine is private to this server process and capsule. Repeating `capsule_fork` reuses it. Calls for the same capsule run in order, including across a reset.
+Two calls are enough for most bugs: `capsule_show`, and after the edit in your own clone `capsule_verify` with `checkout`. The other tools are for looking inside the machine.
+
+All tools except `capsule_list` and `capsule_show` need a capsule `id`. The fork is made at the first use, and is private to this server process and capsule. Calls for the same capsule run in order, including across a reset.
 
 | Tool | Purpose |
 | --- | --- |
 | `capsule_list` | Find capsule ids by app, error and status, with the occurrence count and verdict when known. |
-| `capsule_show` | Read first what the bug needs: `summary`, `needs`, `matched`, `environment` and `occurrences`. Then the error, trail summary, state row counts, redaction report and timeline. |
+| `capsule_show` | Without an `id`: the only capsule, or the list. Read first what the bug needs: `summary`, `needs`, `matched`, `environment` and `occurrences`. Then the error, trail summary, state row counts, redaction report and timeline. |
 | `capsule_fork` | Create or reuse an agent fork of a captured point. |
 | `capsule_replay` | Resend only the trigger to the running app, to see the failure. It does not load edits. |
 | `capsule_exec` | Run an `argv` array with optional `timeoutSec` (1–600, default 60). A fork has no network, so npm runs offline and says so at once. Output clips at 8,000 characters per stream. |
 | `capsule_read` | Read the complete file at `path`. |
 | `capsule_write` | Replace `path` with the full `content`, then verify. |
-| `capsule_verify` | The real pass/fail check. Restart the app on the current code, seed again, replay the trail and the trigger. `passed` means the trigger answered 2xx or 3xx without the original error. |
+| `capsule_verify` | The real pass/fail check. Restart the app on the current code, seed again, replay the trail and the trigger. With `checkout`, the absolute path of your clone, it first brings your uncommitted changes, new files included, into a clean fork. Untracked `.env` files, keys and agent settings stay on your computer. `passed` means the trigger answered 2xx or 3xx without the original error. |
 | `capsule_apply` | Apply a unified diff (`patch`) to /app with `git apply`. |
 | `capsule_reset` | New fork at the original failing moment. Changes are carried over by default; `keep_changes: false` discards them. Subsequent calls use the new machine id automatically. |
 | `capsule_diff` | Retrieve the /app patch against the captured commit. |
@@ -75,9 +77,9 @@ After the failure is reproduced, the service runs it again under other condition
 
 A record without control runs has no `summary`.
 
-The loop: read what the bug needs, fork, replay (see the failure), inspect the live state with `capsule_exec`, edit, verify. If it fails, edit again or reset (clean, or carrying the changes).
+The loop: read what the bug needs, edit in your clone, verify with `checkout`. If it fails, look at the live state with `capsule_replay` and `capsule_exec`, edit and verify again. Without a clone, edit in the fork with `capsule_write`.
 
-When verify passes, show the diff, leave the fork open and run `bugfork pr <id>` yourself. It opens a pull request from exactly the diff that passed. Any edit after that needs a new `capsule_verify`. No tool opens the pull request: a person decides. Use `capsule_close` when you are done with the fork.
+When verify passes, leave the fork open and run `bugfork pr <id>` yourself. It opens a pull request from exactly the diff that passed. Any edit after that needs a new `capsule_verify`. No tool opens the pull request: a person decides. Use `capsule_close` when you are done with the fork.
 
 Verify changes the fork's database and memory. Reset brings the failing moment back.
 

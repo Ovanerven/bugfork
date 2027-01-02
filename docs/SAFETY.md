@@ -38,7 +38,8 @@ Only a signed, redacted bundle leaves the app. The service takes the point insid
 
 ## Limits of redaction
 
-- The SDK drops every field with `pass`, `secret`, `token`, `key`, `auth`, `cookie`, `session` or `credential` in its name, also when the field is harmless. A request that needs such a field does not replay. This is on purpose, and `policy.keep` does not change it.
+- The SDK drops every field that looks like a secret by its name (`pass`, `secret`, `token`, `key`, `auth`, `cookie`, `session`, `credential`), and `policy.keep` does not change that. Ordinary words that only contain one of these, such as `authorId`, `keyword` and `passenger`, are kept. Structured query names are read part by part, so `where[author][equals]` is not a secret and `where[token][equals]` is.
+- A structured query name such as `where[roles][contains]` is dropped unless `policy.keep` names it to the letter. When a failure does not come back and redaction left out part of a request, the failed step names the fields that were left out.
 
 ## Pull requests and webhooks
 

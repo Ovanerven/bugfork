@@ -1,6 +1,11 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, expect, it, vi } from "vitest";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { billingSource } from "../src/demo.js";
 import { FakeBackend, HttpBackend } from "../src/backend.js";
 import { createServer } from "../src/server.js";
 import { summary } from "../src/summary.js";
@@ -34,7 +39,7 @@ it("exposes the loop, shows a summary, repairs a fork, returns its diff and clos
   expect(show.timeline.map((s: { step: string }) => s.step)).toContain("verify");
   expect(show.redaction.dropped).toContain("trigger.headers.cookie");
   expect(JSON.stringify(show)).not.toContain("example.com");
-  expect(await call("replay", {}, true)).toContain("capsule_fork");
+  expect(await call("diff", {}, true)).toContain("capsule_fork");
   const first = await call("fork");
   expect(JSON.parse(first).network).toMatch(/^none/);
   expect(await call("fork")).toBe(first);
@@ -240,4 +245,66 @@ it("shows the other affected values, and not a list of hundreds", async () => {
   const verified = await backend.verify((await backend.list())[0]!.forks[0]!.machineId);
   vi.spyOn(backend, "verify").mockResolvedValue({ ...verified, neighbours: [{ fields: one.fields, kind: one.kind, affected: 448, tested: 448, stillFail: affected.slice(0, 3) }] });
   expect(JSON.parse(await call("verify")).neighbours[0].stillFail).toEqual(["Zone/0", "Zone/1", "Zone/2"]);
+});
+
+it("shows the only capsule without an id, lists them when there are more, and loads the two main tools at once", async () => {
+  const { client, backend, id } = await setup();
+  const show = async () => JSON.parse(((await client.callTool({ name: "capsule_show", arguments: {} })).content as { text: string }[])[0]!.text);
+  expect((await show()).id).toBe(id);
+  const [one] = await backend.list();
+  vi.spyOn(backend, "list").mockResolvedValue([one!, { ...one!, id: "cap_other" }]);
+  expect((await show()).capsules.map((c: { id: string }) => c.id)).toEqual([id, "cap_other"]);
+  const loaded = (await client.listTools()).tools.filter((t) => t._meta?.["anthropic/alwaysLoad"]).map((t) => t.name);
+  expect(loaded).toEqual(["capsule_show", "capsule_verify"]);
+  await client.close();
+});
+
+it("makes the fork by itself at the first use", async () => {
+  const { client, backend, id, call } = await setup();
+  expect(JSON.parse(await call("replay")).reproduced).toBe(true);
+  await call("read", { path });
+  expect((await backend.show(id)).forks).toHaveLength(1);
+  await client.close();
+});
+
+it("checks the changes in a project on this computer in one call, and leaves that project as it was", async () => {
+  const { client, backend, id, call } = await setup();
+  const checkout = mkdtempSync(join(tmpdir(), "bugfork-checkout-"));
+  const git = (...args: string[]) => execFileSync("git", ["-C", checkout, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { encoding: "utf8" });
+  const file = join(checkout, "src/billing.js");
+  try {
+    mkdirSync(join(checkout, "src"));
+    writeFileSync(file, billingSource);
+    writeFileSync(join(checkout, "other.txt"), "one\n");
+    git("init", "-q");
+    git("add", ".");
+    git("commit", "-qm", "start");
+    expect(await call("verify", { checkout }, true)).toContain("No uncommitted changes");
+    expect((await backend.show(id)).forks).toHaveLength(0);
+
+    writeFileSync(file, billingSource.replace("factor = 100", "factor = 1"));
+    expect(JSON.parse(await call("verify", { checkout }))).toMatchObject({ passed: false, files: ["src/billing.js"] });
+
+    // A second try starts from a clean fork. New files go along, secrets stay here.
+    writeFileSync(file, repair(billingSource));
+    writeFileSync(join(checkout, "src/new test.js"), "export {};\n");
+    writeFileSync(join(checkout, ".env.local"), "KEY=private\n");
+    git("add", "src/billing.js");
+    const before = git("status", "--porcelain");
+    expect(JSON.parse(await call("verify", { checkout }))).toMatchObject({ passed: true, files: ["src/billing.js", "src/new test.js"] });
+    expect(git("status", "--porcelain")).toBe(before);
+    expect(readFileSync(file, "utf8")).toBe(repair(billingSource));
+    const patch = await call("diff");
+    expect(patch).toContain("priceCache.delete");
+    expect(patch).not.toContain("private");
+
+    // Another version of the code: say so, and do not verify something else.
+    vi.spyOn(backend, "apply").mockRejectedValueOnce(new Error("conflict"));
+    const verify = vi.spyOn(backend, "verify");
+    expect(await call("verify", { checkout }, true)).toContain("do not apply");
+    expect(verify).not.toHaveBeenCalled();
+    expect(await call("verify", { checkout: "src" }, true)).toContain("absolute path");
+    expect(await call("verify", { checkout: tmpdir() }, true)).toContain("Not a git repository");
+  } finally { rmSync(checkout, { recursive: true, force: true }); }
+  await client.close();
 });

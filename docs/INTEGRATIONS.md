@@ -137,6 +137,7 @@ env_vars = ["BUGFORK_API", "BUGFORK_TOKEN"]
 **Tools.** `capsule_list`, `capsule_show`, `capsule_fork`, `capsule_replay`, `capsule_exec`, `capsule_read`, `capsule_write`, `capsule_apply`, `capsule_verify`, `capsule_reset`, `capsule_diff`, `capsule_close`. Descriptions are in the [MCP README](../packages/mcp/README.md).
 
 - `capsule_show` starts with what the bug needs: `summary`, `needs`, `matched` and the recorded environment.
+- `capsule_verify` with `checkout`, the absolute path of your clone, checks your uncommitted changes in a clean fork in one call.
 - `capsule_reset` keeps your edits by default. Send `keep_changes: false` for a clean fork.
 - `capsule_verify` passes only when the trigger answers 2xx or 3xx without the original error.
 - After it passes, leave the fork open and run `bugfork pr <id>`. It opens a pull request from exactly the diff that passed. Any edit after that needs a new `capsule_verify`. No MCP tool opens the pull request.

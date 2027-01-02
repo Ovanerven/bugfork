@@ -15,6 +15,11 @@ describe("values of a known kind", () => {
     expect(names({ headers: { "cf-ipcountry": "CL", "accept-language": "ta-IN,ta;q=0.9" } })).toEqual(["country CL headers.cf-ipcountry", "locale ta-IN headers.accept-language"]);
     expect(names({ body: { locale: "ta" } })).toEqual(["locale ta body.locale"]);
   });
+  it("are found and changed one by one in a repeated name", () => {
+    const query = { timezone: ["Asia/Tokyo", "America/Buenos_Aires"] };
+    expect(names({ query })).toEqual(["time zone Asia/Tokyo query.timezone.0", "time zone America/Buenos_Aires query.timezone.1"]);
+    expect(withValue(request({ query }), [["query", "timezone", "1"]], "Europe/Paris").query).toEqual({ timezone: ["Asia/Tokyo", "Europe/Paris"] });
+  });
   it("are not guessed from two letters, a path or a media type", () => {
     expect(names({ query: { sort: "id", state: "CA", file: "Reports/May" }, headers: { "content-type": "application/json" }, body: "Asia/Tokyo is nice" })).toEqual([]);
   });

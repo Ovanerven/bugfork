@@ -117,7 +117,9 @@ export function guestRequest(port: number, role: "trail" | "trigger", record: Re
   if (!record.path.startsWith("/")) throw new Error(`request path must start with "/": ${record.path}`);
   const url = new URL(base(port));
   url.pathname = record.path;
-  for (const [key, value] of Object.entries(record.query ?? {})) url.searchParams.append(key, String(value));
+  for (const [key, value] of Object.entries(record.query ?? {})) {
+    for (const one of Array.isArray(value) ? value : [value]) url.searchParams.append(key, String(one));
+  }
   const headers: Record<string, string> = {};
   for (const [key, value] of Object.entries(record.headers ?? {})) {
     if (!DROPPED_HEADERS.has(key.toLowerCase())) headers[key.toLowerCase()] = value;

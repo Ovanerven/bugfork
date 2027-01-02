@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { replayRequest, seed, waitHealthy } from "../src/guest.ts";
+import { guestRequest, replayRequest, seed, waitHealthy } from "../src/guest.ts";
 import type { Vm } from "../src/vm.ts";
 import { fixture } from "./harness.ts";
 
@@ -52,4 +52,10 @@ describe("the program run inside a machine", () => {
   it("fails with the reason when nothing listens", async () => {
     await expect(replayRequest(local, "m", 1, "trigger", fixture().trigger)).rejects.toThrow(/inside the machine failed/);
   });
+});
+
+it("sends every value of a repeated name, in order", () => {
+  const query = { "where[roles][contains]": ["cook", "host"], page: "1" };
+  const url = new URL(guestRequest(80, "trigger", { ...fixture().trigger, query }).url);
+  expect([...url.searchParams]).toEqual([["where[roles][contains]", "cook"], ["where[roles][contains]", "host"], ["page", "1"]]);
 });

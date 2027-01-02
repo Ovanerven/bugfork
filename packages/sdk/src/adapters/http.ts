@@ -31,11 +31,21 @@ export function identity<T>(request: T, options: HttpOptions<T>) {
   }
 }
 
+/** All the values of a name that is there more than once. Without a prototype, so that no name can reach one. */
+function queryOf(params: URLSearchParams): RequestRecord["query"] {
+  const query: RequestRecord["query"] = Object.create(null);
+  for (const name of new Set(params.keys())) {
+    const values = params.getAll(name);
+    query[name] = values.length > 1 ? values : values[0]!;
+  }
+  return query;
+}
+
 export function httpRecord(method: string, url: string, headers: Headers, body: unknown): RequestRecord {
   const { pathname, searchParams } = new URL(url, "http://capsule.invalid");
   return {
     method: method as RequestRecord["method"], path: pathname, at: new Date().toISOString(),
-    headers: Object.fromEntries(headers), query: Object.fromEntries(searchParams), body,
+    headers: Object.fromEntries(headers), query: queryOf(searchParams), body,
   };
 }
 

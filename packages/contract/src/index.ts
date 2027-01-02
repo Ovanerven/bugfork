@@ -6,7 +6,8 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export interface RequestRecord {
   method: HttpMethod;
   path: string;
-  query: Record<string, string>;
+  /** A name that was there more than once has all its values, in order. */
+  query: Record<string, string | string[]>;
   /** Allowlisted, redacted headers only. Never authorization/cookie. */
   headers: Record<string, string>;
   body: unknown;

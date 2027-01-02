@@ -18,6 +18,14 @@ import { againText } from "./render.ts";
 import { Gone, Store, type Stored } from "./store.ts";
 import type { AppImage, ExecResult, Shell, Vm } from "./vm.ts";
 
+/** What redaction took out of the requests. When the error stays away, this can be why, and nobody else would say so. */
+function leftOut({ redaction }: BundleV1): string {
+  const fields = redaction.dropped.filter((path) => /^(trigger|trail\[\])\.(query|body|headers)\./.test(path) && !/\.headers\.(host|connection|user-agent|accept|accept-.*|content-length|cookie|authorization)$/.test(path));
+  if (!fields.length) return "";
+  const names = fields.slice(0, 5).map((path) => path.slice(0, 80)).join(", ");
+  return `. Redaction left out ${fields.length} field${fields.length > 1 ? "s" : ""} of the requests, which can be why: ${names}${fields.length > 5 ? " and more" : ""}`;
+}
+
 export class ServiceError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
@@ -490,7 +498,7 @@ export class BugforkService {
       const observed = answer.headers[REPLAY.fingerprintHeader];
       const reproduced = observed === bundle.error.fingerprint;
       await this.step(id, "verify", undefined, progress, async (note) => {
-        note(reproduced ? `same fingerprint ${observed}` : `expected ${bundle.error.fingerprint}, got ${observed ?? "none"} (HTTP ${answer.status})`);
+        note(reproduced ? `same fingerprint ${observed}` : `expected ${bundle.error.fingerprint}, got ${observed ?? "none"} (HTTP ${answer.status})${leftOut(bundle)}`);
         this.store.update(id, (s) => {
           s.record.status = reproduced ? "reproduced" : "not-reproduced";
           if (observed) s.record.reproducedFingerprint = observed;
