@@ -41,7 +41,7 @@ The runs are in [runs-hard](../infra/bench/runs-hard).
 - **More time.** We first wrote that no new bug starts after 14:00. Now the last one starts at 20:00, and the results are final at 21:00. We had seen the results of the first six when we changed this.
 - **No extra runs for now.** We promised two more runs for a bug in the film. We use the time and the usage for other bugs, so every bug here has **one run per side**. The film shows only totals over a whole group. One run says little about one bug.
 - **Two sides for the later bugs.** The groups after this one run only "without" and "with", like the 20, to save usage. What "record" showed stays in the results: a good record of the failure already gives much of the win.
-- **Four groups, never mixed:** the 20 of the benchmark, hard (this page), [incomplete first fix](INCOMPLETE-FIXES.md) and [small](SMALL-BUGS.md).
+- **Four groups, never mixed:** the 20 of the benchmark, hard (this page), [incomplete first fix](INCOMPLETE-FIXES.md) and small (none ran).
 
 ## Bugs
 
