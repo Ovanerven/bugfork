@@ -308,3 +308,15 @@ it("checks the changes in a project on this computer in one call, and leaves tha
   } finally { rmSync(checkout, { recursive: true, force: true }); }
   await client.close();
 });
+
+it("leaves out the middle of a very long error message, and keeps the reason at its end", async () => {
+  const { client, backend, call } = await setup();
+  const [record] = await backend.list();
+  record!.bundle.error.message = "insert into members " + "x".repeat(43_000) + " - too many SQL variables";
+  record!.bundle.error.stack = `Error: ${record!.bundle.error.message}\n    at insert (src/members.js:1:1)`;
+  vi.spyOn(backend, "show").mockResolvedValue(record!);
+  const shown = await call("show");
+  expect(JSON.parse(shown).error.message).toMatch(/^insert into members x+\n\[\d+ characters left out\]\nx+ - too many SQL variables$/);
+  expect(shown.length).toBeLessThan(20_000);
+  await client.close();
+});

@@ -19,6 +19,9 @@ function result(value: unknown, isError = false): CallToolResult {
 /** The two tools every fix needs are there from the start, so an agent does not have to search for them. */
 const load = { "anthropic/alwaysLoad": true };
 
+/** An error message can hold a whole database query. Its reason is often at the end, so only the middle is left out. */
+const short = (s: string) => s.length > 4000 ? `${s.slice(0, 3000)}\n[${s.length - 4000} characters left out]\n${s.slice(-1000)}` : s;
+
 /** A list can hold every time zone there is. */
 const few = (values: string[]) => values.length > 50 ? [...values.slice(0, 50), `and ${values.length - 50} more`] : values;
 
@@ -79,7 +82,7 @@ export function createServer(backend: BugforkBackend, actor = "mcp") {
         app: environment.app, machine: environment.machine,
       },
       occurrences, pointId, createdAt, expiresAt, app,
-      error: { ...error, stack: error.stack.split("\n").slice(0, 5).join("\n") },
+      error: { ...error, message: short(error.message), stack: short(error.stack.split("\n").slice(0, 5).join("\n")) },
       reproducedFingerprint,
       trail: trail.map(({ method, path, status }) => ({ method, path, status })),
       trigger: { method: trigger.method, path: trigger.path },

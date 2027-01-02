@@ -120,3 +120,30 @@ What stands out:
 - **On payload-relation only the fix with Bugfork was complete**: 11 of 11 extra checks instead of 8.
 - **The lead is lost after the fix.** From the first working fix to the end took 2,094 seconds with Bugfork and 1,741 without. Nearly all
   of that time Claude tests its own fix in Docker, also when Bugfork has already said that the fix works.
+
+There is no second round. After this round and the test below, 92% of the week's usage was gone, and a round needs about 3%. We stop at 93%.
+
+## A last idea that did not work well enough
+
+After round 1 two models, Claude Opus 5.6 and GPT-6.3 Astra, each proposed one change. Both came to the same one: let Claude hand
+`capsule_verify` a script with its own extra cases, and run it in the code that failed and in the fixed code, in the same call. That
+should replace the Docker containers that Claude builds after its fix.
+
+We tried it on three bugs of the first 20, not on the ten above: the three with the longest time after the first fix whose images
+were at hand. Claude Sonnet 5.6, effort high, on a Mac, one run per version, one after the other, all with Bugfork. Before the first
+run we wrote down when to keep it: every fix passes, Claude uses it on two of the three bugs, the time after the first fix is at least
+20% shorter, and the total time is shorter.
+
+| Bug | First working fix: 944da77 | with the script | After the fix: 944da77 | with the script | Total: 944da77 | with the script | Tokens: 944da77 | with the script | Price: 944da77 | with the script |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| node-locale-date | 29 s | 29 s | 42 s | 31 s | 71 s | 60 s | 311k | 206k | $0.23 | $0.25 |
+| rsshub | 17 s | 15 s | 97 s | 99 s | 114 s | 114 s | 440k | 290k | $0.28 | $0.20 |
+| payload | 88 s | 99 s | 52 s | 54 s | 140 s | 153 s | 726k | 719k | $0.50 | $0.51 |
+| **All 3** | 134 s | 143 s | 191 s | 184 s | 325 s | 327 s | 1,477k | 1,214k | $1.01 | $0.96 |
+
+All six fixes passed, and Claude used the script on all three bugs. But it took the time that it saved to write the script, and on two of
+the three bugs it still built its own containers afterwards. The time after the fix was 4% shorter, not 20%, and the total was not
+shorter. So we did not keep it. The results above stay those of 944da77.
+
+**One small change after the runs:** in strapi-members the error message is 43,000 characters long, and Bugfork sent all of it to Claude.
+It now leaves out the middle of such a message. That was not in any run on this page.
