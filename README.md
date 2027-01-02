@@ -1,30 +1,33 @@
-# Bugfork
+<h1 align="center">
+  <img src="assets/banner.png" alt="Bugfork. You can't reproduce it. You don't have to." width="100%">
+</h1>
 
-<img src="assets/banner.png" alt="Three bug-shaped machines: a saved bug forks into two copies, one still failing and one fixed" width="100%">
+<p align="center">
+  Bugfork rebuilds the server where a production bug happened,<br>
+  in a <a href="https://virtax.dev">Virtax</a> VM that your coding agent can fork.
+</p>
 
-**You can't reproduce it. You don't have to.**
-
-Bugfork rebuilds the server where a production bug happened, in a [Virtax](https://virtax.dev) VM that your coding agent can fork.
-
-[**See the 20 real bugs and the results**](https://ovanerven.github.io/bugfork/)
+<p align="center"><a href="https://ovanerven.github.io/bugfork/"><b>See the 20 real bugs and the results</b></a></p>
 
 ## How it works
 
 1. **Save.** The SDK sits next to your error tracking, like Sentry. When a request fails, it sends a small record with private data redacted: the request, the rows you choose, the commit, and the server's versions and size. It never takes a snapshot of production.
 2. **Rebuild.** Bugfork starts a matching VM without internet access and replays the request until the same error comes back.
 3. **Search.** It replays the request in forks and changes one thing each time. If the error goes away, that part matters. If it stays, that is where else it happens.
-4. **Fix.** Your agent gets its own fork of the failing machine, with what Bugfork found. The fix has to pass the request that failed.
-
-Steps 1 to 3 use no AI.
+4. **Fix.** Only now does AI come in: your agent gets its own fork of the failing machine, with what Bugfork found. The fix has to pass the request that failed.
 
 ## Forking a machine in the middle of a request
 
 [RSSHub #23332](https://github.com/DIYgod/RSSHub/issues/23332) is a feed that fails on a small server and works on a laptop. Bugfork pauses the request on the line that fails, which asks for 6 GB of memory. Virtax saves the whole machine in 0.67 s, and Bugfork forks it twice:
 
+<div align="center">
+
 | Copy | What changes | The same request ends in | Fork |
 | --- | --- | --- | ---: |
 | 1 | Nothing | **503**, the same error | 0.36 s |
 | 2 | Memory, from 2 GB to 8 GB | **200** | 0.42 s |
+
+</div>
 
 A container restart would start the request again. A Virtax fork keeps its memory, its open connections and the waiting client, and it can get more memory while it runs.
 
@@ -61,13 +64,11 @@ To use it in your own app, see [the SDK, the adapters and Claude Code](docs/INTE
 ## Limits
 
 - It rebuilds the server, not the user's device or your whole database. Replies from outside services are not recorded.
-- The diagnosis is for Node apps, and it does not prove the cause of every bug.
+- The SDK and the diagnosis are for Node apps. The diagnosis does not prove the cause of every bug.
 - Redaction is not a guarantee. Read [docs/SAFETY.md](docs/SAFETY.md) before you send real data.
 
 More: [how the search and the checks work](docs/HOW-IT-WORKS.md), [the service](packages/service/README.md).
 
 ## New in this hackathon
 
-All Bugfork code here was written for the Virtax Holiday Hackathon, from 30 December 2026. The open-source projects, their fixes and Virtax are the work of others, under their own licenses.
-
-[Apache-2.0](LICENSE)
+All Bugfork code here was written for the Virtax Holiday Hackathon, from 30 December 2026. The open-source projects, their fixes and Virtax are the work of others.
