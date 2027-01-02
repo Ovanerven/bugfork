@@ -1,6 +1,6 @@
 # Benchmark: with and without Bugfork
 
-**Only a pilot so far, no results yet.** These rules were written and committed before the first run. Every run will be listed, also the ones that Bugfork loses.
+**No final results yet.** All 20 bugs are being measured again, see [the first runs](#the-first-runs). These rules were written and committed before the first run. Every run will be listed, also the ones that Bugfork loses.
 
 ## The question
 
@@ -126,3 +126,20 @@ We tested two versions, and we never mix their results.
 The prompt and the rules are the same as for the first version, on both sides.
 
 **`rsshub` has two pairs.** In the first one the diagnosis had failed while the capsule was made, so the side with Bugfork ran without it. The harness did not notice. We keep that pair, and ran one extra pair with the diagnosis. We report both. Since then the harness looks before each run whether the diagnosis gives the same kind of answer as in our check. If not, it makes the capsule again, before Claude starts, and writes down why.
+
+## The first runs
+
+Claude Code got the same prompt twice, at the same moment. With Bugfork, it also got the line and the cause:
+
+| Bug | With Bugfork | Without |
+| --- | ---: | ---: |
+| RSSHub #23332 | 1:17 | 3:51 |
+| aurral #3055 | 0:50 | 1:22 |
+| Luxon #1675 | 1:46 | 2:02 |
+| NextAuth.js #4363 | 0:53 | 0:44 |
+
+**These numbers are provisional.** The development image that both sides got also held Bugfork's own code for replaying a failure, and Claude without Bugfork opened it in every run. We are measuring again with images that do not have it. The recording for our video did not use that code.
+
+Both sides fixed every bug. These are single runs, so small differences say little. RSSHub ran twice. The first time the search for the cause failed, and it took 1:18 with Bugfork and 3:38 without: there, having the failing machine made the difference, not knowing the cause. The clock starts after Bugfork has rebuilt the failure and looked for the cause, which took 7 to 54 seconds for these four.
+
+In seven earlier pairs, made before Bugfork could find causes, it was faster on 4, slower on 2 and equal on 1. Both sides fixed all seven.

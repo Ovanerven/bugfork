@@ -151,5 +151,4 @@ docker compose -f docker-compose.dev.yml down -v
 ## Recorded investigation
 
 The [agent run](../../infra/killtest/RESULTS.md) includes the broader timezone check and
-[actual patch](../../infra/killtest/claude-code-fix.patch). The [shot list](../../docs/VIDEO.md)
-shows how to inspect the recorded tool calls.
+[actual patch](../../infra/killtest/claude-code-fix.patch).
