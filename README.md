@@ -37,7 +37,7 @@ They come from the issue trackers of open-source projects such as Node.js, Paylo
 
 - **Reproduced:** all 20, with the same error.
 - **Diagnosed:** in 19 we looked for the line where the error first shows up, and found it. For 6, one change to a paused request proved what it depends on.
-- **Who else is affected:** one user of [Umami](https://github.com/umami-software/umami/issues/4739) reported a broken time zone. Bugfork tried 438 in 33 s and found 17 that fail. Umami's first fix left 8 of them broken, and a [second fix](https://github.com/umami-software/umami/pull/4748) followed for exactly those.
+- **Who else is affected:** in one bug, a single user reported a broken time zone. Bugfork tried all 438 in 33 s and found 17 that fail. The project's first fix left 8 of them broken, and its second fix was for exactly those.
 
 We built the diagnosis while looking at these bugs, and many run the real library in a small service that we wrote. [What is real in each bug](docs/BUGS.md).
 
