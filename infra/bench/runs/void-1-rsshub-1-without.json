@@ -1,0 +1,27 @@
+{
+  "bug": "rsshub",
+  "arm": "without",
+  "at": "2027-01-02T01:19:00.825Z",
+  "void": true,
+  "seconds": 135,
+  "inputTokens": 16,
+  "outputTokens": 6757,
+  "cachedTokens": 314016,
+  "usd": 0.6169764,
+  "turns": 18,
+  "started": 1798852740825,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "8355adf",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 52,
+  "lookups": [
+    "{\"command\":\"docker run --rm -v \\\"$PWD:/src:ro\\\" -e NODE_ENV=development -e PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=true --entrypoint bash app:dev -c 'mkdir /w && cd /w && tar -C /src --exclude=./node_modules --exclude=./.git -cf - . | tar xf - && grep -nE \\\"\\\\\\\"(typescript|vitest|oxlint|oxfmt)\\\\\\\"|\\\\\\\"(lint|format|vitest|test|typecheck)[^\\\\\\\"]*\\\\\\\":\\\" package.json; export COREPACK_ENABLE_DOWNLOAD_PROMPT="
+  ],
+  "voidReason": "our own fault: the sandbox of the harness blocked the file of the Bugfork server, so the side with Bugfork had no Bugfork tools"
+}

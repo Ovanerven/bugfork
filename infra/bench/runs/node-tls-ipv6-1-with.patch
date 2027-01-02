@@ -1,0 +1,32 @@
+diff --git a/server.js b/server.js
+index 2dc3c60..4648480 100644
+--- a/server.js
++++ b/server.js
+@@ -1,4 +1,5 @@
+ // Asks a stock server for a level. That server has an IPv6 address in its certificate.
++import { X509Certificate } from "node:crypto";
+ import { readFileSync } from "node:fs";
+ import https from "node:https";
+ import net from "node:net";
+@@ -9,9 +10,20 @@ const cert = readFileSync("/etc/service/stock-cert.pem");
+ const stock = https.createServer({ cert, key: readFileSync("/etc/service/stock-key.pem") }, (req, res) => res.end('{"level":12}'));
+ await new Promise((ready) => stock.listen(0, "127.0.0.1", ready));
+ 
++// Node 24.17.0 does not recognise an IPv6 host in tls.checkServerIdentity: it compares it with the
++// names in the certificate, not the IP addresses. So check IPv6 hosts against the IP addresses here.
++function checkServerIdentity(host, peer) {
++  if (!net.isIPv6(host)) return tls.checkServerIdentity(host, peer);
++  if (new X509Certificate(peer.raw).checkIP(host)) return undefined;
++  const reason = `IP: ${host} is not in the cert's list: ${peer.subjectaltname ?? ""}`;
++  return Object.assign(new Error(`Hostname/IP does not match certificate's altnames: ${reason}`), {
++    code: "ERR_TLS_CERT_ALTNAME_INVALID", reason, host, cert: peer,
++  });
++}
++
+ // The connection goes through a local tunnel, so the host in the URL is the IPv6 address.
+ const tunnel = new https.Agent();
+-tunnel.createConnection = () => tls.connect({ host: "::1", ca: cert, socket: net.connect(stock.address().port, "127.0.0.1") });
++tunnel.createConnection = () => tls.connect({ host: "::1", ca: cert, checkServerIdentity, socket: net.connect(stock.address().port, "127.0.0.1") });
+ 
+ serve({
+   "GET /stock": () => new Promise((resolve, reject) => {

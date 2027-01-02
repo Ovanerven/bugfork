@@ -1,0 +1,44 @@
+{
+  "bug": "kysely-migrations",
+  "arm": "with",
+  "at": "2027-01-01T20:50:15.583Z",
+  "void": false,
+  "seconds": 63,
+  "inputTokens": 16,
+  "outputTokens": 5774,
+  "cachedTokens": 238628,
+  "usd": 0.46874879999999997,
+  "turns": 17,
+  "started": 1798836615583,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "592431e",
+  "capsule": {
+    "id": "cap_01MB8JWAKGYW64HXRVGNE7AZEF",
+    "needs": "environment",
+    "diagnosis": "executedMigrations on /app/packages/kysely/dist/esm/migration/migrator.js:352: [\"2024-01-01.2-update-table\", \"2024-01-01-create-table\"] fails, [\"2024-01-01-create-table\", \"2024-01-01.2-update-table\"] works",
+    "diagnose": {
+      "ok": true,
+      "detail": "executedMigrations on /app/packages/kysely/dist/esm/migration/migrator.js:352: [\"2024-01-01.2-update-table\", \"2024-01-01-create-table\"] fails, [\"2024-01-01-create-table\", \"2024-01-01.2-update-table\"] works"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 20348,
+      "boot": 1933,
+      "seed": 1624,
+      "control": 21646,
+      "replay": 906,
+      "verify": 0,
+      "capture": 311,
+      "diagnose": 8544
+    },
+    "roomBefore": 166,
+    "room": 142
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 25,
+  "lookups": []
+}

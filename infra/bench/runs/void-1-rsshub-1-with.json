@@ -1,0 +1,57 @@
+{
+  "bug": "rsshub",
+  "arm": "with",
+  "at": "2027-01-02T01:19:00.827Z",
+  "void": true,
+  "seconds": 166,
+  "inputTokens": 24,
+  "outputTokens": 10096,
+  "cachedTokens": 572023,
+  "usd": 0.7962765999999999,
+  "turns": 14,
+  "started": 1798852740827,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "8355adf",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
+  "capsule": {
+    "id": "cap_01MB8HSW970RAH0X8MB0BPRHEE",
+    "diagnosis": "the machine's memory on /app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js:294: 1969 MiB fails, 8113 MiB works",
+    "diagnose": {
+      "ok": true,
+      "detail": "the machine's memory on /app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js:294: 1969 MiB fails, 8113 MiB works"
+    },
+    "ms": {
+      "ingest": 21,
+      "image": 394,
+      "boot": 5823,
+      "seed": 16224,
+      "control": 15910,
+      "replay": 5184,
+      "verify": 1,
+      "capture": 3857,
+      "diagnose": 89710,
+      "space": 73508
+    },
+    "roomBefore": 166,
+    "room": 141,
+    "retries": [
+      {
+        "ok": false,
+        "detail": "no worker has room for the machine"
+      }
+    ]
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 56,
+  "lookups": [
+    "{\"command\":\"cd <home>/workspace/lHbBiC/app\\nM=\\\"-v $PWD/lib/utils/parse-js.ts:/app/lib/utils/parse-js.ts:ro\\\"\\nT='mkdir -p /t && cd /t && npm i --no-audit --no-fund --loglevel error'\\n(docker run --rm $(echo $M) -e NODE_ENV=test --entrypoint sh app:dev -c \\\"$T vitest@4.1.11 && ln -s /t/node_modules /node_modules; echo 'export default {root:\\\\\\\"/app\\\\\\\",resolve:{alias:{\\\\\\\"@\\\\\\\":\\\\\\\"",
+    "{\"command\":\"cd <home>/workspace/lHbBiC/app\\ngrep -nE 'eslint' package.json .oxlintrc.json | head -20\\nV=$(sed -nE 's/^ *\\\"(@stylistic\\\\/eslint-plugin|eslint-[^\\\"]*|eslint)\\\": \\\"([0-9][^\\\"]+)\\\".*/\\\\1@\\\\2/p' package.json | tr '\\\\n' ' '); echo \\\"$V\\\"\\ndocker run --rm -v $PWD/lib/utils/parse-js.ts:/app/lib/utils/parse-js.ts:ro --entrypoint sh app:dev -c \\\"mkdir /t; cd /t; npm i --no-aud",
+    "{\"command\":\"cd <home>/workspace/lHbBiC/app\\nV=$(sed -nE 's/^ *\\\"(@stylistic\\\\/eslint-plugin|eslint-[^\\\"]*|eslint)\\\": \\\"([0-9][^\\\"]+)\\\".*/\\\\1@\\\\2/p' package.json | tr '\\\\n' ' '); echo \\\"$V\\\"\\ndocker run --rm -v $PWD/lib/utils/parse-js.ts:/app/lib/utils/parse-js.ts:ro --entrypoint sh app:dev -c \\\"mkdir /t; cd /t; npm i --no-audit --no-fund --legacy-peer-deps --loglevel error oxlint@1."
+  ],
+  "voidReason": "our own fault: the sandbox of the harness blocked the file of the Bugfork server, so the side with Bugfork had no Bugfork tools"
+}

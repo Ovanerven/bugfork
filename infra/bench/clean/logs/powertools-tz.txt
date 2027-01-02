@@ -1,0 +1,11 @@
+RangeError: Invalid time zone specified: :/etc/localtime
+    at new DateTimeFormat (<anonymous>)
+    at #getDateFormatter (file:///app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js:82:16)
+    at #generateISOTimestampWithOffset (file:///app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js:100:82)
+    at PowertoolsLogFormatter.formatTimestamp (file:///app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js:50:56)
+    at PowertoolsLogFormatter.formatAttributes (file:///app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/PowertoolsLogFormatter.js:29:29)
+    at Logger.createAndPopulateLogItem (file:///app/packages/@aws-lambda-powertools/logger/lib/esm/Logger.js:678:39)
+    at Logger.processLogItem (file:///app/packages/@aws-lambda-powertools/logger/lib/esm/Logger.js:811:46)
+    at Logger.info (file:///app/packages/@aws-lambda-powertools/logger/lib/esm/Logger.js:354:14)
+    at POST /orders (file:///app/server.js:9:12)
+    at Server.<anonymous> (file:///opt/web/serve.mjs:20:23)

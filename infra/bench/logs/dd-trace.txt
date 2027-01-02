@@ -6,7 +6,7 @@ TypeError [ERR_INVALID_ARG_TYPE]: The "this" argument must be an instance of Per
     at DatadogTracer.trace (/app/packages/dd-trace/packages/dd-trace/src/tracer.js:32:23)
     at Tracer.trace (/app/packages/dd-trace/packages/dd-trace/src/noop/proxy.js:30:25)
     at GET /price (file:///app/server.js:8:45)
-    at file:///opt/capsule/service.mjs:35:25
-    at AsyncLocalStorage.run (node:async_hooks:346:14) {
+    at Server.<anonymous> (file:///opt/web/serve.mjs:20:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5) {
   code: 'ERR_INVALID_ARG_TYPE'
 }

@@ -1,0 +1,26 @@
+diff --git a/packages/@hono/node-server/dist/index.cjs b/packages/@hono/node-server/dist/index.cjs
+index 198f5a1..c7b7446 100644
+--- a/packages/@hono/node-server/dist/index.cjs
++++ b/packages/@hono/node-server/dist/index.cjs
+@@ -921,6 +921,8 @@ const responseViaCache = async (res, outgoing) => {
+ 		break;
+ 	}
+ 	if (!hasContentLength) {
++		// Copy first: `header` may be the object the app passed in, and apps reuse those across requests.
++		header = { ...header };
+ 		if (typeof body === "string") header["Content-Length"] = Buffer.byteLength(body);
+ 		else if (body instanceof Uint8Array) header["Content-Length"] = body.byteLength;
+ 		else if (body instanceof Blob) header["Content-Length"] = body.size;
+diff --git a/packages/@hono/node-server/dist/index.mjs b/packages/@hono/node-server/dist/index.mjs
+index 6fcf18e..541c2c9 100644
+--- a/packages/@hono/node-server/dist/index.mjs
++++ b/packages/@hono/node-server/dist/index.mjs
+@@ -920,6 +920,8 @@ const responseViaCache = async (res, outgoing) => {
+ 		break;
+ 	}
+ 	if (!hasContentLength) {
++		// Copy first: `header` may be the object the app passed in, and apps reuse those across requests.
++		header = { ...header };
+ 		if (typeof body === "string") header["Content-Length"] = Buffer.byteLength(body);
+ 		else if (body instanceof Uint8Array) header["Content-Length"] = body.byteLength;
+ 		else if (body instanceof Blob) header["Content-Length"] = body.size;

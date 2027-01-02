@@ -1,0 +1,47 @@
+{
+  "bug": "hono-duplex",
+  "arm": "with",
+  "at": "2027-01-02T02:45:12.725Z",
+  "void": false,
+  "seconds": 76,
+  "inputTokens": 18,
+  "outputTokens": 7034,
+  "cachedTokens": 323812,
+  "usd": 0.4842941999999999,
+  "turns": 15,
+  "started": 1798857912725,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "8355adf",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
+  "capsule": {
+    "id": "cap_01MB8K55KMYHBAW2NW6RTVNPG7",
+    "needs": "environment",
+    "diagnosis": "starts at /app/packages/@hono/node-server/dist/index.mjs:199",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /app/packages/@hono/node-server/dist/index.mjs:199"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 6217,
+      "boot": 1934,
+      "seed": 1132,
+      "control": 20574,
+      "replay": 904,
+      "verify": 0,
+      "capture": 206,
+      "diagnose": 7103,
+      "space": 20313
+    },
+    "roomBefore": 166,
+    "room": 150
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 51,
+  "lookups": []
+}

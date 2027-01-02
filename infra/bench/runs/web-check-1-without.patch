@@ -1,0 +1,43 @@
+diff --git a/server.js b/server.js
+index 03bdf2b..f08a55b 100644
+--- a/server.js
++++ b/server.js
+@@ -78,6 +78,30 @@ fs.readdirSync(dirPath, { withFileTypes: true })
+     });
+   });
+ 
++// Astro's SSR handler builds the request URL as `proto://host:port`, straight from the
++// X-Forwarded-* headers, and answers with a silent 500 if that isn't a valid URL.
++// Proxies like Traefik include the port in X-Forwarded-Host AND send X-Forwarded-Port
++// (giving `host:8443:8443`), and chained proxies can send comma-separated lists.
++// So reduce these headers to single, valid values, with the port given only once.
++const normalizeForwardedHeaders = (headers) => {
++  const keep = (name, isValid) => {
++    const value = (headers[name] || '').split(',')[0].trim();
++    if (value && isValid(value)) {
++      headers[name] = value;
++    } else {
++      delete headers[name];
++    }
++  };
++  keep('x-forwarded-proto', (proto) => /^https?$/i.test(proto));
++  keep('x-forwarded-host', (host) => !/[/?#@\\]/.test(host) && URL.canParse(`http://${host}`));
++  keep('x-forwarded-port', (port) => /^\d+$/.test(port) && Number(port) <= 65535);
++
++  const host = headers['x-forwarded-host'] || headers.host || '';
++  if (/:\d*$/.test(host)) {
++    delete headers['x-forwarded-port']; // The host already includes the port
++  }
++};
++
+ const renderPlaceholderPage = async (res, msgId, logs) => {
+   const errorMessages = {
+     notCompiled: 'Looks like the GUI app has not yet been compiled.<br />'
+@@ -163,6 +187,7 @@ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+   app.use(express.static('dist/client/'));
+   app.use(async (req, res, next) => {
+     const ssrHandlerPath = path.join(__dirname, 'dist', 'server', 'entry.mjs');
++    normalizeForwardedHeaders(req.headers);
+     import(ssrHandlerPath).then(({ handler: ssrHandler }) => {
+       ssrHandler(req, res, next);
+     }).catch(async err => {

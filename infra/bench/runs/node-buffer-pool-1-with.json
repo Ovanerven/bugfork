@@ -1,0 +1,47 @@
+{
+  "bug": "node-buffer-pool",
+  "arm": "with",
+  "at": "2027-01-02T02:42:31.672Z",
+  "void": false,
+  "seconds": 56,
+  "inputTokens": 18,
+  "outputTokens": 4851,
+  "cachedTokens": 210686,
+  "usd": 0.28518279999999996,
+  "turns": 16,
+  "started": 1798857751672,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "8355adf",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
+  "capsule": {
+    "id": "cap_01MB8K49PMDAVHGE17MNWHB4NE",
+    "needs": "environment",
+    "diagnosis": "starts at /app/server.js:7",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /app/server.js:7"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 6939,
+      "boot": 1906,
+      "seed": 1134,
+      "control": 15516,
+      "replay": 859,
+      "verify": 0,
+      "capture": 171,
+      "diagnose": 4442,
+      "space": 21273
+    },
+    "roomBefore": 166,
+    "room": 152
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 25,
+  "lookups": []
+}

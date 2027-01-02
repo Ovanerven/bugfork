@@ -1,0 +1,86 @@
+diff --git a/packages/@aws-lambda-powertools/logger/lib/cjs/formatter/LogFormatter.js b/packages/@aws-lambda-powertools/logger/lib/cjs/formatter/LogFormatter.js
+index 102eee9..3e6225b 100644
+--- a/packages/@aws-lambda-powertools/logger/lib/cjs/formatter/LogFormatter.js
++++ b/packages/@aws-lambda-powertools/logger/lib/cjs/formatter/LogFormatter.js
+@@ -76,22 +76,33 @@ class LogFormatter {
+     }
+     /**
+      * Generates a new Intl.DateTimeFormat object configured with the specified time zone
+-     * and formatting options. The time is displayed in 24-hour format (hour12: false).
++     * and formatting options. The time is displayed in 24-hour format, from 00 to 23.
++     *
++     * The `TZ` environment variable can hold values that are valid for the operating system
++     * but that `Intl` does not accept, such as `:/etc/localtime` or `:Europe/Paris`. For those
++     * the process's own time zone is used, which is also the one `Date` takes the offset from.
+      *
+      * @param {string} timeZone - the IANA time zone identifier (e.g., "Asia/Dhaka").
+      */
+     #getDateFormatter = (timeZone) => {
+         const twoDigitFormatOption = '2-digit';
+-        return new Intl.DateTimeFormat('en', {
++        const options = {
+             year: 'numeric',
+             month: twoDigitFormatOption,
+             day: twoDigitFormatOption,
+             hour: twoDigitFormatOption,
+             minute: twoDigitFormatOption,
+             second: twoDigitFormatOption,
+-            hour12: false,
+-            timeZone,
+-        });
++            hourCycle: 'h23',
++        };
++        try {
++            return new Intl.DateTimeFormat('en', { ...options, timeZone });
++        }
++        catch (error) {
++            if (!(error instanceof RangeError))
++                throw error;
++            return new Intl.DateTimeFormat('en', options);
++        }
+     };
+     /**
+      * Generates an ISO 8601 timestamp string with the specified time zone and the local time zone offset.
+diff --git a/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js b/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js
+index 805898f..011aae5 100644
+--- a/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js
++++ b/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js
+@@ -73,22 +73,33 @@ class LogFormatter {
+     }
+     /**
+      * Generates a new Intl.DateTimeFormat object configured with the specified time zone
+-     * and formatting options. The time is displayed in 24-hour format (hour12: false).
++     * and formatting options. The time is displayed in 24-hour format, from 00 to 23.
++     *
++     * The `TZ` environment variable can hold values that are valid for the operating system
++     * but that `Intl` does not accept, such as `:/etc/localtime` or `:Europe/Paris`. For those
++     * the process's own time zone is used, which is also the one `Date` takes the offset from.
+      *
+      * @param {string} timeZone - the IANA time zone identifier (e.g., "Asia/Dhaka").
+      */
+     #getDateFormatter = (timeZone) => {
+         const twoDigitFormatOption = '2-digit';
+-        return new Intl.DateTimeFormat('en', {
++        const options = {
+             year: 'numeric',
+             month: twoDigitFormatOption,
+             day: twoDigitFormatOption,
+             hour: twoDigitFormatOption,
+             minute: twoDigitFormatOption,
+             second: twoDigitFormatOption,
+-            hour12: false,
+-            timeZone,
+-        });
++            hourCycle: 'h23',
++        };
++        try {
++            return new Intl.DateTimeFormat('en', { ...options, timeZone });
++        }
++        catch (error) {
++            if (!(error instanceof RangeError))
++                throw error;
++            return new Intl.DateTimeFormat('en', options);
++        }
+     };
+     /**
+      * Generates an ISO 8601 timestamp string with the specified time zone and the local time zone offset.

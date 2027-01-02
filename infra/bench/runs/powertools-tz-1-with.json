@@ -1,0 +1,47 @@
+{
+  "bug": "powertools-tz",
+  "arm": "with",
+  "at": "2027-01-02T02:06:23.282Z",
+  "void": false,
+  "seconds": 73,
+  "inputTokens": 20,
+  "outputTokens": 7107,
+  "cachedTokens": 301080,
+  "usd": 0.444392,
+  "turns": 16,
+  "started": 1798855583282,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "8355adf",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
+  "capsule": {
+    "id": "cap_01MB8HQHQTYAZGE7DW62H5Q8DN",
+    "needs": "environment",
+    "diagnosis": "starts at /app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js:82",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /app/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js:82"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 6105,
+      "boot": 1874,
+      "seed": 1209,
+      "control": 14205,
+      "replay": 1214,
+      "verify": 0,
+      "capture": 304,
+      "diagnose": 4373,
+      "space": 24240
+    },
+    "roomBefore": 166,
+    "room": 150
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 49,
+  "lookups": []
+}

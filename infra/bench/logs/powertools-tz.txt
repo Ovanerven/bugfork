@@ -8,4 +8,4 @@ RangeError: Invalid time zone specified: :/etc/localtime
     at Logger.processLogItem (file:///app/packages/@aws-lambda-powertools/logger/lib/esm/Logger.js:811:46)
     at Logger.info (file:///app/packages/@aws-lambda-powertools/logger/lib/esm/Logger.js:354:14)
     at POST /orders (file:///app/server.js:9:12)
-    at file:///opt/capsule/service.mjs:35:25
+    at Server.<anonymous> (file:///opt/web/serve.mjs:20:23)

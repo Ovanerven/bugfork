@@ -1,0 +1,48 @@
+{
+  "bug": "lobehub-timezone",
+  "arm": "with",
+  "at": "2027-01-02T02:25:28.726Z",
+  "void": false,
+  "seconds": 70,
+  "inputTokens": 20,
+  "outputTokens": 7387,
+  "cachedTokens": 257995,
+  "usd": 0.3829998,
+  "turns": 18,
+  "started": 1798856728726,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "8355adf",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
+  "capsule": {
+    "id": "cap_01MB8K00FN2E1KCWFCZ4MG35M3",
+    "needs": "environment",
+    "diagnosis": "starts at /app/packages/lobehub/geo.js:26",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /app/packages/lobehub/geo.js:26"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 7944,
+      "boot": 1896,
+      "seed": 1047,
+      "control": 19590,
+      "replay": 803,
+      "verify": 1,
+      "capture": 612,
+      "diagnose": 4465,
+      "neighbours": 5565,
+      "space": 18660
+    },
+    "roomBefore": 166,
+    "room": 152
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 25,
+  "lookups": []
+}

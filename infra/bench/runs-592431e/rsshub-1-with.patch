@@ -1,0 +1,20 @@
+diff --git a/lib/utils/parse-js.ts b/lib/utils/parse-js.ts
+index 6d2e06d..022665e 100644
+--- a/lib/utils/parse-js.ts
++++ b/lib/utils/parse-js.ts
+@@ -1,11 +1,12 @@
+-import { type OxcError, parseSync, type Program, rawTransferSupported } from 'oxc-parser';
++import { type OxcError, parseSync, type Program } from 'oxc-parser';
+ 
+ export const parseScriptSource = (source: string): { program: Program; errors: OxcError[] } => {
++    // Do not enable `experimentalRawTransfer`: it allocates a 6 GiB ArrayBuffer whatever the source size,
++    // which fails with a RangeError on small servers. `rawTransferSupported()` does not check for memory.
+     const { program, errors } = parseSync('script.js', source, {
+         lang: 'js',
+         sourceType: 'script',
+         preserveParens: false,
+-        experimentalRawTransfer: rawTransferSupported(),
+-    } as never);
++    });
+     return { program, errors };
+ };

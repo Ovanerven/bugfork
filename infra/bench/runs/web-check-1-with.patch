@@ -1,0 +1,35 @@
+diff --git a/server.js b/server.js
+index 03bdf2b..e1b1fd3 100644
+--- a/server.js
++++ b/server.js
+@@ -78,6 +78,22 @@ fs.readdirSync(dirPath, { withFileTypes: true })
+     });
+   });
+ 
++// Astro's Node adapter builds the request URL as `proto://host:port` from the
++// x-forwarded-* headers. If the host already includes a port, or a header lists
++// one value per proxy, that URL is invalid and every page fails with a 500
++const normalizeForwardedHeaders = (headers) => {
++  ['x-forwarded-proto', 'x-forwarded-host', 'x-forwarded-port'].forEach((name) => {
++    if (headers[name] === undefined) return;
++    const value = headers[name].split(',')[0].trim(); // First value = closest to the client
++    if (value) headers[name] = value;
++    else delete headers[name];
++  });
++  const host = headers['x-forwarded-host'] ?? headers.host ?? '';
++  if (/:\d+$/.test(host)) { // The port in the host is the one the client used
++    delete headers['x-forwarded-port'];
++  }
++};
++
+ const renderPlaceholderPage = async (res, msgId, logs) => {
+   const errorMessages = {
+     notCompiled: 'Looks like the GUI app has not yet been compiled.<br />'
+@@ -164,6 +180,7 @@ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+   app.use(async (req, res, next) => {
+     const ssrHandlerPath = path.join(__dirname, 'dist', 'server', 'entry.mjs');
+     import(ssrHandlerPath).then(({ handler: ssrHandler }) => {
++      normalizeForwardedHeaders(req.headers);
+       ssrHandler(req, res, next);
+     }).catch(async err => {
+       renderPlaceholderPage(res, 'notCompiledSsrHandler', err.message);

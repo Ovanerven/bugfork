@@ -1,0 +1,30 @@
+diff --git a/packages/@hono/node-server/dist/index.cjs b/packages/@hono/node-server/dist/index.cjs
+index e578de0..c151d5b 100644
+--- a/packages/@hono/node-server/dist/index.cjs
++++ b/packages/@hono/node-server/dist/index.cjs
+@@ -480,6 +480,10 @@ const requestPrototype = {
+ 	get headers() {
+ 		return this[headersKey] ||= newHeadersFromIncoming(this[incomingKey]);
+ 	},
++	// The native getter rejects this object (Node.js >= 26.11 checks for a real Request), so never inherit it.
++	get duplex() {
++		return "half";
++	},
+ 	[abortRequest](reason) {
+ 		if (this[abortReasonKey] === void 0) this[abortReasonKey] = reason;
+ 		const abortController = this[abortControllerKey];
+diff --git a/packages/@hono/node-server/dist/index.mjs b/packages/@hono/node-server/dist/index.mjs
+index 4f5954d..aa72c14 100644
+--- a/packages/@hono/node-server/dist/index.mjs
++++ b/packages/@hono/node-server/dist/index.mjs
+@@ -479,6 +479,10 @@ const requestPrototype = {
+ 	get headers() {
+ 		return this[headersKey] ||= newHeadersFromIncoming(this[incomingKey]);
+ 	},
++	// The native getter rejects this object (Node.js >= 26.11 checks for a real Request), so never inherit it.
++	get duplex() {
++		return "half";
++	},
+ 	[abortRequest](reason) {
+ 		if (this[abortReasonKey] === void 0) this[abortReasonKey] = reason;
+ 		const abortController = this[abortControllerKey];

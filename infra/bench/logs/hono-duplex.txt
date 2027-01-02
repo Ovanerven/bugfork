@@ -2,12 +2,12 @@ TypeError: Illegal invocation
     at webidl.brandCheck (node:internal/deps/undici/undici:4813:21)
     at get duplex (node:internal/deps/undici/undici:13518:16)
     at new Request$1 (file:///app/packages/@hono/node-server/dist/index.mjs:199:58)
-    at file:///app/server.js:23:21
-    at dispatch (file:///app/node_modules/hono/dist/compose.js:35:17)
-    at file:///app/node_modules/hono/dist/compose.js:35:40
-    at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:66:14)
-    at Object.withRequest (file:///opt/capsule/hook.mjs:675:41)
-    at middleware (file:///opt/capsule/hook.mjs:813:19)
-    at dispatch (file:///app/node_modules/hono/dist/compose.js:35:17) {
+    at Array.<anonymous> (file:///app/server.js:13:21)
+    at #dispatch (file:///app/node_modules/hono/dist/hono-base.js:274:34)
+    at fetch (file:///app/node_modules/hono/dist/hono-base.js:305:24)
+    at Server.<anonymous> (file:///app/packages/@hono/node-server/dist/index.mjs:1045:10)
+    at Server.emit (node:events:514:20)
+    at parserOnIncoming (node:_http_server:1464:12)
+    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17) {
   code: 'ERR_INVALID_THIS'
 }

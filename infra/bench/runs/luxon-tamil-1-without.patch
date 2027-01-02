@@ -1,66 +1,87 @@
-diff --git a/packages/luxon/src/impl/locale.js b/packages/luxon/src/impl/locale.js
-index 93c489b..7137870 100644
---- a/packages/luxon/src/impl/locale.js
-+++ b/packages/luxon/src/impl/locale.js
-@@ -323,6 +323,21 @@ const fallbackWeekSettings = {
-   weekend: [6, 7],
- };
- 
-+// The words for AM and PM come from the runtime's locale data (CLDR), and some of them change between
-+// releases: Node 20 writes Tamil PM as "பிற்பகல்", Node 22 writes "PM". A string formatted by another
-+// runtime, such as a browser, can therefore use words that this runtime no longer knows.
-+// These are the [AM, PM] pairs that older or newer releases use. They are only used for parsing.
+diff --git a/packages/luxon/src/impl/meridiems.js b/packages/luxon/src/impl/meridiems.js
+new file mode 100644
+index 0000000..fe5df22
+--- /dev/null
++++ b/packages/luxon/src/impl/meridiems.js
+@@ -0,0 +1,47 @@
++import * as English from "./english.js";
++
++// The AM/PM names that Intl gives for a locale depend on the ICU data of the runtime. Text that was
++// written by another runtime (a browser, say) can thus use names that this runtime doesn't know.
++// For example, ICU 73 (Node 20) writes "பிற்பகல்" for Tamil, while ICU 76 (Node 22.12) writes "PM".
++//
++// These are names that some ICU versions use and others don't, as [AM, PM] pairs by language.
 +const otherMeridiems = {
 +  as: [["পূৰ্বাহ্ন", "অপৰাহ্ন"]],
++  bgc: [["तडके", "सांझ"]],
++  bho: [["भोर", "सांझ"]],
++  doi: [
++    ["सवेर", "बाद दपैहर"],
++    ["सवेर", "दपैहर बाद"],
++    ["सवेर", "स’ञ"],
++  ],
 +  he: [["לפנה״צ", "אחה״צ"]],
 +  kn: [["ಪೂರ್ವಾಹ್ನ", "ಅಪರಾಹ್ನ"]],
 +  kok: [
 +    ["सकाळ", "सांज"],
 +    ["सकाळीं", "सांजे"],
 +  ],
++  ks: [["اے ایم", "پی ایم"]],
++  mni: [
++    ["এ এম", "পি এম"],
++    ["নুমাং", "PM"],
++  ],
++  pa: [["ਪੂ.ਦੁ.", "ਬਾ.ਦੁ."]],
++  raj: [["सबेरे", "सांम"]],
++  sa: [["पूर्वाह्न", "अपराह्न"]],
++  sat: [["ᱥᱮᱛᱟᱜ", "ᱧᱤᱫᱟᱹ"]],
++  sd: [
++    ["صبح، منجهند", "منجهند، شام"],
++    ["सुबुह जा", "शाम जा"],
++  ],
 +  ta: [["முற்பகல்", "பிற்பகல்"]],
 +};
 +
- /**
-  * @private
-  */
-@@ -461,6 +476,13 @@ export default class Locale {
-     );
-   }
- 
-+  // All the [AM, PM] pairs to accept when parsing: this runtime's own words first, then the English
-+  // ones (which many locales have switched to or from), then the words other runtimes use.
-+  meridiemsForParsing() {
-+    const language = this.locale.split("-")[0].toLowerCase();
-+    return [this.meridiems(), English.meridiems, ...(otherMeridiems[language] || [])];
-+  }
-+
-   eras(length) {
-     return listStuff(this, length, English.eras, () => {
-       const intl = { era: length };
++/**
++ * All the meridiem names to accept when parsing: the runtime's own names first, then the names that
++ * other ICU versions use, then the English ones. Even indexes are AM, odd indexes are PM.
++ * @private
++ */
++export function parseableMeridiems(loc) {
++  const language = loc.locale.split("-")[0].toLowerCase();
++  return loc.meridiems().concat(...(otherMeridiems[language] || []), English.meridiems);
++}
 diff --git a/packages/luxon/src/impl/tokenParser.js b/packages/luxon/src/impl/tokenParser.js
-index 48a7595..6db9e28 100644
+index 48a7595..9657d13 100644
 --- a/packages/luxon/src/impl/tokenParser.js
 +++ b/packages/luxon/src/impl/tokenParser.js
-@@ -41,6 +41,12 @@ function oneOf(strings, startIndex) {
+@@ -4,6 +4,7 @@ import FixedOffsetZone from "../zones/fixedOffsetZone.js";
+ import IANAZone from "../zones/IANAZone.js";
+ import DateTime from "../datetime.js";
+ import { digitRegex, parseDigits } from "./digits.js";
++import { parseableMeridiems } from "./meridiems.js";
+ import { ConflictingSpecificationError } from "../errors.js";
+ 
+ const MISSING_FTP = "missing Intl.DateTimeFormat.formatToParts support";
+@@ -41,6 +42,12 @@ function oneOf(strings, startIndex) {
    }
  }
  
-+function meridiem(pairs) {
-+  // the pairs are flattened to [AM, PM, AM, PM, ...], so odd positions are PM
-+  const { regex, deser } = oneOf(pairs.flat(), 0);
++function meridiem(loc) {
++  const { regex, deser } = oneOf(parseableMeridiems(loc), 0);
++  // the names come in [AM, PM] pairs
 +  return { regex, deser: (groups) => deser(groups) % 2 };
 +}
 +
  function offset(regex, groups) {
    return { regex, deser: ([, h, m]) => signedOffset(h, m), groups };
  }
-@@ -151,7 +157,7 @@ function unitForToken(token, loc) {
+@@ -151,7 +158,7 @@ function unitForToken(token, loc) {
            return intUnit(one);
          // meridiem
          case "a":
 -          return oneOf(loc.meridiems(), 0);
-+          return meridiem(loc.meridiemsForParsing());
++          return meridiem(loc);
          // weekYear (k)
          case "kkkk":
            return intUnit(four);

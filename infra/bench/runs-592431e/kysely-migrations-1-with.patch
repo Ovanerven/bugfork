@@ -1,0 +1,36 @@
+diff --git a/packages/kysely/dist/cjs/migration/migrator.js b/packages/kysely/dist/cjs/migration/migrator.js
+index 6f1c144..983ab15 100644
+--- a/packages/kysely/dist/cjs/migration/migrator.js
++++ b/packages/kysely/dist/cjs/migration/migrator.js
+@@ -371,9 +371,11 @@ class Migrator {
+             .withPlugin(this.#schemaPlugin)
+             .selectFrom(this.#migrationTable)
+             .select('name')
+-            .orderBy('name')
+             .execute();
+-        return executedMigrations.map((it) => it.name);
++        // Sort here and not in the database: the database's collation can order names
++        // differently from the `sort()` in `#resolveMigrations`, and the two lists are
++        // compared index by index.
++        return executedMigrations.map((it) => it.name).sort();
+     }
+     #ensureMigrationsNotCorrupted(migrations, executedMigrations) {
+         for (const executed of executedMigrations) {
+diff --git a/packages/kysely/dist/esm/migration/migrator.js b/packages/kysely/dist/esm/migration/migrator.js
+index 7d3a26a..1ed8ecd 100644
+--- a/packages/kysely/dist/esm/migration/migrator.js
++++ b/packages/kysely/dist/esm/migration/migrator.js
+@@ -369,9 +369,11 @@ export class Migrator {
+             .withPlugin(this.#schemaPlugin)
+             .selectFrom(this.#migrationTable)
+             .select('name')
+-            .orderBy('name')
+             .execute();
+-        return executedMigrations.map((it) => it.name);
++        // Sort here and not in the database: the database's collation can order names
++        // differently from the `sort()` in `#resolveMigrations`, and the two lists are
++        // compared index by index.
++        return executedMigrations.map((it) => it.name).sort();
+     }
+     #ensureMigrationsNotCorrupted(migrations, executedMigrations) {
+         for (const executed of executedMigrations) {

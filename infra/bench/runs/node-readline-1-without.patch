@@ -1,0 +1,23 @@
+diff --git a/server.js b/server.js
+index 09697a7..9e6dc2f 100644
+--- a/server.js
++++ b/server.js
+@@ -1,12 +1,15 @@
+ // Imports a list of addresses, one per line.
+-import { createInterface } from "node:readline";
+-import { Readable } from "node:stream";
+ import { serve } from "/opt/web/serve.mjs";
+ 
++// The line endings that node:readline recognises. readline itself is not used: on newer Node 24
++// releases its async iterator throws ERR_USE_AFTER_CLOSE when the input ends with over 1024 lines queued.
++const LINE_END = /\r\n|[\n\r\u2028\u2029]/;
++
+ serve({
+   "POST /import": async ({ body }) => {
++    const { lines = "" } = body;
+     let rows = 0;
+-    for await (const line of createInterface({ input: Readable.from([body.lines]) })) if (line) rows++;
++    for (const line of lines.split(LINE_END)) if (line) rows++;
+     return { rows };
+   },
+ });

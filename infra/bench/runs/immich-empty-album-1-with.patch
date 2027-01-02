@@ -1,0 +1,19 @@
+diff --git a/dist/repositories/album.repository.js b/dist/repositories/album.repository.js
+index 8b9592b..fbecd17 100644
+--- a/dist/repositories/album.repository.js
++++ b/dist/repositories/album.repository.js
+@@ -107,13 +107,12 @@ let AlbumRepository = class AlbumRepository {
+         return this.db
+             .selectFrom('albums')
+             .leftJoin('albums_assets_assets as album_assets', 'album_assets.albumsId', 'albums.id')
+-            .leftJoin('assets', 'assets.id', 'album_assets.assetsId')
++            .leftJoin('assets', (join) => join.onRef('assets.id', '=', 'album_assets.assetsId').on('assets.deletedAt', 'is', null))
+             .select('albums.id as albumId')
+             .select((eb) => eb.fn.min('assets.fileCreatedAt').as('startDate'))
+             .select((eb) => eb.fn.max('assets.fileCreatedAt').as('endDate'))
+             .select((eb) => (0, kysely_1.sql) `${eb.fn.count('assets.id')}::int`.as('assetCount'))
+             .where('albums.id', 'in', ids)
+-            .where('assets.deletedAt', 'is', null)
+             .groupBy('albums.id')
+             .execute();
+     }

@@ -1,0 +1,106 @@
+diff --git a/packages/@aws-lambda-powertools/logger/lib/cjs/formatter/LogFormatter.js b/packages/@aws-lambda-powertools/logger/lib/cjs/formatter/LogFormatter.js
+index 102eee9..3c6a9b4 100644
+--- a/packages/@aws-lambda-powertools/logger/lib/cjs/formatter/LogFormatter.js
++++ b/packages/@aws-lambda-powertools/logger/lib/cjs/formatter/LogFormatter.js
+@@ -39,6 +39,10 @@ class LogFormatter {
+      * If `envVarsService` is set and the configured timezone differs from 'UTC',
+      * the date is formatted to that timezone. Otherwise, it defaults to 'UTC'.
+      *
++     * The timezone comes from the `TZ` environment variable, which can hold values that are valid
++     * for the system but are not IANA identifiers, such as `:/etc/localtime`. `Intl` rejects those,
++     * so they are also logged in 'UTC' instead of throwing.
++     *
+      * @param {Date} now
+      * @returns {string}
+      */
+@@ -48,8 +52,13 @@ class LogFormatter {
+          * If a specific timezone is configured and it's not the default `UTC`,
+          * format the timestamp with the appropriate timezone offset.
+          **/
+-        const configuredTimezone = this.envVarsService?.getTimezone();
+-        if (configuredTimezone && !configuredTimezone.includes(defaultTimezone))
++        const configuredTimezone = this.envVarsService
++            ?.getTimezone()
++            // POSIX allows a leading colon, i.e. `:America/New_York`
++            ?.replace(/^:/, '');
++        if (configuredTimezone &&
++            !configuredTimezone.includes(defaultTimezone) &&
++            this.#isSupportedTimezone(configuredTimezone))
+             return this.#generateISOTimestampWithOffset(now, configuredTimezone);
+         return now.toISOString();
+     }
+@@ -74,6 +83,21 @@ class LogFormatter {
+         }
+         return '';
+     }
++    /**
++     * Checks whether `Intl` can format dates in the given time zone.
++     *
++     * @param {string} timeZone - the value to check
++     * @returns {boolean}
++     */
++    #isSupportedTimezone(timeZone) {
++        try {
++            new Intl.DateTimeFormat('en', { timeZone });
++            return true;
++        }
++        catch {
++            return false;
++        }
++    }
+     /**
+      * Generates a new Intl.DateTimeFormat object configured with the specified time zone
+      * and formatting options. The time is displayed in 24-hour format (hour12: false).
+diff --git a/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js b/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js
+index 805898f..1e0ece9 100644
+--- a/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js
++++ b/packages/@aws-lambda-powertools/logger/lib/esm/formatter/LogFormatter.js
+@@ -36,6 +36,10 @@ class LogFormatter {
+      * If `envVarsService` is set and the configured timezone differs from 'UTC',
+      * the date is formatted to that timezone. Otherwise, it defaults to 'UTC'.
+      *
++     * The timezone comes from the `TZ` environment variable, which can hold values that are valid
++     * for the system but are not IANA identifiers, such as `:/etc/localtime`. `Intl` rejects those,
++     * so they are also logged in 'UTC' instead of throwing.
++     *
+      * @param {Date} now
+      * @returns {string}
+      */
+@@ -45,8 +49,13 @@ class LogFormatter {
+          * If a specific timezone is configured and it's not the default `UTC`,
+          * format the timestamp with the appropriate timezone offset.
+          **/
+-        const configuredTimezone = this.envVarsService?.getTimezone();
+-        if (configuredTimezone && !configuredTimezone.includes(defaultTimezone))
++        const configuredTimezone = this.envVarsService
++            ?.getTimezone()
++            // POSIX allows a leading colon, i.e. `:America/New_York`
++            ?.replace(/^:/, '');
++        if (configuredTimezone &&
++            !configuredTimezone.includes(defaultTimezone) &&
++            this.#isSupportedTimezone(configuredTimezone))
+             return this.#generateISOTimestampWithOffset(now, configuredTimezone);
+         return now.toISOString();
+     }
+@@ -71,6 +80,21 @@ class LogFormatter {
+         }
+         return '';
+     }
++    /**
++     * Checks whether `Intl` can format dates in the given time zone.
++     *
++     * @param {string} timeZone - the value to check
++     * @returns {boolean}
++     */
++    #isSupportedTimezone(timeZone) {
++        try {
++            new Intl.DateTimeFormat('en', { timeZone });
++            return true;
++        }
++        catch {
++            return false;
++        }
++    }
+     /**
+      * Generates a new Intl.DateTimeFormat object configured with the specified time zone
+      * and formatting options. The time is displayed in 24-hour format (hour12: false).

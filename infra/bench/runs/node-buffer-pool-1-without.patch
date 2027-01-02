@@ -1,0 +1,16 @@
+diff --git a/server.js b/server.js
+index 08f0c23..bf1c0c1 100644
+--- a/server.js
++++ b/server.js
+@@ -4,7 +4,10 @@ import { serve } from "/opt/web/serve.mjs";
+ serve({
+   "POST /readings": async ({ body }) => {
+     const bytes = Buffer.from(body.samples, "base64");
+-    const values = new Float32Array(bytes.buffer, bytes.byteOffset);
++    // A Buffer can be a slice of a larger shared pool, whose size and alignment
++    // vary between Node versions. Copy out only this request's bytes.
++    const samples = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length);
++    const values = new Float32Array(samples, 0, Math.floor(bytes.length / 4));
+     let sum = 0;
+     for (let i = 0; i < body.count; i++) sum += values[i];
+     return { sensor: body.sensor, average: sum / body.count };

@@ -1,0 +1,6 @@
+RangeError: Invalid time value
+    at Date.toISOString (<anonymous>)
+    at u.toISOString (/app/packages/dayjs/plugin/utc.js:1:1907)
+    at GET /report (file:///app/server.js:11:99)
+    at Server.<anonymous> (file:///opt/web/serve.mjs:20:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)

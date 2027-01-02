@@ -1,0 +1,28 @@
+diff --git a/packages/openpgp/dist/node/openpgp.js b/packages/openpgp/dist/node/openpgp.js
+index 698f5ce..9bf0f3f 100644
+--- a/packages/openpgp/dist/node/openpgp.js
++++ b/packages/openpgp/dist/node/openpgp.js
+@@ -12842,15 +12842,20 @@ async function nodeDecrypt$1(data, n, e, d, p, q, u, randomPayload) {
+   let key;
+   if (typeof nodeCrypto$6.createPrivateKey !== 'undefined') {
+     const der = RSAPrivateKey.encode(keyObject, 'der');
+-    key = { key: der, format: 'der' , type: 'pkcs1', padding: nodeCrypto$6.constants.RSA_PKCS1_PADDING };
++    key = { key: der, format: 'der' , type: 'pkcs1', padding: nodeCrypto$6.constants.RSA_NO_PADDING };
+   } else {
+     const pem = RSAPrivateKey.encode(keyObject, 'pem', {
+       label: 'RSA PRIVATE KEY'
+     });
+-    key = { key: pem, padding: nodeCrypto$6.constants.RSA_PKCS1_PADDING };
++    key = { key: pem, padding: nodeCrypto$6.constants.RSA_NO_PADDING };
+   }
+   try {
+-    return new Uint8Array(nodeCrypto$6.privateDecrypt(key, data));
++    // Node.js rejects RSA_PKCS1_PADDING in `privateDecrypt` since the fix for CVE-2023-46809 (v18.19.1, v20.11.1, v21.6.2),
++    // so do the raw RSA operation natively and remove the PKCS#1 v1.5 padding with `emeDecode`, as `bnDecrypt` does.
++    // Without padding, OpenSSL needs input of exactly the modulus length, but OpenPGP strips leading zeros from the ciphertext.
++    const ciphertext = new Uint8Array(keyObject.modulus.byteLength());
++    ciphertext.set(data, ciphertext.length - data.length);
++    return emeDecode(new Uint8Array(nodeCrypto$6.privateDecrypt(key, ciphertext)), randomPayload);
+   } catch (err) {
+     if (randomPayload) {
+       return randomPayload;

@@ -1,0 +1,15 @@
+diff --git a/server.js b/server.js
+index 08f0c23..b53474a 100644
+--- a/server.js
++++ b/server.js
+@@ -4,7 +4,9 @@ import { serve } from "/opt/web/serve.mjs";
+ serve({
+   "POST /readings": async ({ body }) => {
+     const bytes = Buffer.from(body.samples, "base64");
+-    const values = new Float32Array(bytes.buffer, bytes.byteOffset);
++    // A Buffer can be a slice of Node's shared pool, whose size and alignment are
++    // not guaranteed. Copy the samples so that the view covers only their bytes.
++    const values = new Float32Array(new Uint8Array(bytes).buffer, 0, Math.floor(bytes.length / 4));
+     let sum = 0;
+     for (let i = 0; i < body.count; i++) sum += values[i];
+     return { sensor: body.sensor, average: sum / body.count };

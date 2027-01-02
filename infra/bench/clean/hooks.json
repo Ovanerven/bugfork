@@ -1,0 +1,7 @@
+{
+  "note": "What the cleaned copy of an app has instead of Bugfork's code: [cleaned text, the text in production]. build.sh uses it to clean, and bench.mjs to turn a patch for the cleaned app into one for production.",
+  "small": [["import { serve } from \"/opt/web/serve.mjs\";\n", "import { serve } from \"/opt/capsule/service.mjs\";\n"]],
+  "hono-duplex": [
+    ["", "import { hono, replayed } from \"/opt/capsule/hook.mjs\";\nimport { hook } from \"/opt/capsule/service.mjs\";\n"]
+  ]
+}

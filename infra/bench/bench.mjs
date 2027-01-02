@@ -6,18 +6,24 @@
 //   bench.mjs isolation                    no model: what an arm must not reach, and what it needs
 //   bench.mjs run <bug> <repeat> [arm,arm] one run per arm, all started together, then judged. Repeat 0 is the pilot.
 //   bench.mjs all <repeats>                every pair that is still missing. Waits while the subscription is over its share.
+//   bench.mjs hard <repeats> <bug>...      the same for hard bugs, with three sides. See docs/HARD-BUGS.md
 //   bench.mjs judge <bug> <repeat>         judges saved runs again
 //   bench.mjs void <bug> <repeat> <why>    marks the runs of one repeat as void. The next run keeps them.
 //   bench.mjs note <bug> <repeat> <text>   a remark that the results show with both runs of a pair
-//   bench.mjs results [commit]             writes results.json from runs/, and pilot.json from the pilot
+//   bench.mjs fresh <bug>...               no model: starts both sides of a pair, proves that they are fresh, and stops
+//   bench.mjs clean-test <repeats> <bug>.. a plain agent with the original image and with the cleaned one
+//   bench.mjs clean-judge                  judges the saved runs of the clean test
+//   bench.mjs results [commit]           writes results.json from runs/, and pilot.json from the pilot
 // Needs macOS, Docker, a signed-in Claude Code, and a Bugfork service with the bugs saved by capsule.ts on its host
 // (BENCH_HOST, default capsule-host.boxd, over ssh): BENCH_API (default http://127.0.0.1:8790) and its token in $BENCH_DIR/token.
 import { execFile, execFileSync, spawn, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { change, hooks } from "./clean/hooks.mjs";
+import { translate } from "./clean/translate.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const repo = fileURLToPath(new URL("../../", import.meta.url));
@@ -32,7 +38,18 @@ const ARMS = {
   record: { folder: "three", docker: 23753, ports: [20060, 20089] },
 };
 const bugs = JSON.parse(readFileSync(here + "bugs.json", "utf8"));
-const bugOf = (name) => bugs.find((b) => b.bug === name) ?? fail(`unknown bug ${name}`);
+/** The bugs of docs/HARD-BUGS.md that are not in the benchmark of 20. */
+const hardBugs = JSON.parse(readFileSync(here + "hard/bugs.json", "utf8"));
+const bugOf = (name) => [...bugs, ...hardBugs].find((b) => b.bug === name) ?? fail(`unknown bug ${name}`);
+const logOf = (name) => hardBugs.some((b) => b.bug === name) ? `${here}hard/logs/${name}.txt` : `${here}logs/${name}.txt`;
+/** Hard bugs have their own rules and folders, so that they never mix with the benchmark of 20. */
+const SETS = {
+  benchmark: { runs: here + "runs/", raw: dir + "/raw", rules: "rules-commit", also: [], arms: ["without", "with"] },
+  hard: { runs: here + "runs-hard/", raw: dir + "/raw-hard", rules: "rules-commit-hard", also: ["infra/bench/hard", "docs/HARD-BUGS.md"], arms: ["without", "record", "with"] },
+};
+let set = process.env.BENCH_SET ? SETS[process.env.BENCH_SET] : SETS.benchmark;
+/** Where an agent works when nothing around it may name Bugfork. Every run gets a new folder in it. */
+const workspace = home + "/workspace";
 const images = (b) => ({ prod: b.dev ? (b.image.includes(":") ? b.image : b.image + ":prod") : b.image + ":prod", dev: b.dev ?? b.image + ":dev" });
 function fail(why) { throw new Error(why); }
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -47,6 +64,11 @@ const quiet = (...args) => spawnSync("docker", args, { stdio: "ignore" });
 const token = () => readFileSync(dir + "/token", "utf8").trim();
 async function call(method, path, body) {
   // Node's fetch gives up on headers after 5 minutes, longer than any call here.
+  // A tunnel that is down refuses the connection, so nothing was sent yet: wait until it is back.
+  for (let n = 0; ; n++) {
+    try { await fetch(api + "/api/capsules", { signal: AbortSignal.timeout(10_000) }); break; }
+    catch (error) { if (n === 30) throw error; await sleep(4000); }
+  }
   const answer = await fetch(api + "/api/" + path, { method, headers: { authorization: "Bearer " + token(), ...(body && { "content-type": "application/json" }) }, body: body && JSON.stringify(body) });
   const text = await answer.text();
   if (!answer.ok) throw Object.assign(new Error(`${method} ${path}: ${answer.status} ${text.slice(0, 300)}`), { status: answer.status });
@@ -54,7 +76,14 @@ async function call(method, path, body) {
 }
 /** Every pair gets a new capsule of the same saved failure, made by capsule.ts on the host before the clock starts. */
 async function makeCapsule(bug) {
-  const { code, stdout, stderr } = await later("ssh", ["-o", "BatchMode=yes", process.env.BENCH_HOST ?? "capsule-host.boxd", `cd ~/bench-repo && set -a && . ~/bench.env && set +a && PATH=$HOME/.local/bin:$PATH timeout 400 npx tsx infra/bench/capsule.ts make ${bug.bug}`]);
+  const make = () => later("ssh", ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=10", process.env.BENCH_HOST ?? "capsule-host.boxd", `cd ~/bench-repo && set -a && . ~/bench.env && set +a && PATH=$HOME/.local/bin:$PATH timeout 1500 npx tsx infra/bench/capsule.ts make ${bug.bug}`]);
+  let { code, stdout, stderr } = await make();
+  // The connection to the host fails now and then. `make` starts with a clean slate each time.
+  for (let n = 0; code && n < 2; n++) {
+    console.log(`no capsule for ${bug.bug}, trying again: ${(stderr || stdout).trim().slice(-200)}`);
+    await sleep(20_000);
+    ({ code, stdout, stderr } = await make());
+  }
   if (code) fail(`no capsule for ${bug.bug}: ${(stderr || stdout).slice(-600)}`);
   return JSON.parse(stdout.trim().split("\n").at(-1));
 }
@@ -89,15 +118,24 @@ async function judge(bug, patch) {
     let verify;
     try { verify = await call("POST", `forks/${machineId}/verify`); }
     catch (error) { if (/restart failed|health failed|inside the machine failed/.test(error.message)) return { solved: false, why: error.message.slice(0, 300) }; throw error; }
-    if (!verify.passed) return { solved: false, why: `HTTP ${verify.status}${verify.reproduced ? ", the same error" : ""}`, status: verify.status };
+    if (!verify.passed) return { solved: false, why: `HTTP ${verify.status}${verify.reproduced ? ", the same error" : ""}${verify.answer?.message ? ", " + verify.answer.message : ""}${verify.again?.errorOn ? `, the error is back on request ${verify.again.errorOn}` : ""}`, status: verify.status };
     // HTTP 200 alone can be an app that hides the error.
     const { status, body } = await call("POST", `forks/${machineId}/replay`);
     const text = typeof body === "string" ? body : JSON.stringify(body);
     const right = new RegExp(bug.expect, "i").test(text);
-    return { solved: right, why: right ? `HTTP ${verify.status}` : `HTTP ${status}, but a wrong answer: ${text.slice(0, 200)}`, status: verify.status };
+    const still = (verify.neighbours ?? []).flatMap((n) => n.stillFail ?? []);
+    return { solved: right, ...(still.length && { stillFail: still }), why: right ? `HTTP ${verify.status}` : `HTTP ${status}, but a wrong answer: ${text.slice(0, 200)}`, status: verify.status };
   } finally {
     await call("DELETE", `forks/${machineId}`);
   }
+}
+
+/** The same for a patch that was made in the cleaned app. Production has the recording hook in the same files. */
+async function judgeCleaned(bug, patch) {
+  let forProduction;
+  try { forProduction = translate(bug.bug, patch, 1); }
+  catch (error) { return { solved: false, why: "LOOK AT THIS BY HAND, the patch does not fit production: " + error.message.slice(0, 200) }; }
+  return judge(bug, forProduction);
 }
 
 // ---- preparation ----
@@ -125,6 +163,12 @@ async function dind(name, port, ports, mount, image) {
   return env;
 }
 
+/** Puts an image into the Docker of an arm as app:dev, without a file in between. */
+async function copyImage(image, port) {
+  const { code, stderr } = await later("sh", ["-c", 'docker save "$1" | docker -H "$2" load >/dev/null && docker -H "$2" tag "$1" app:dev', "sh", image, `tcp://127.0.0.1:${port}`]);
+  if (code) fail("the image did not get into the arm: " + stderr.slice(-300));
+}
+
 async function prepare(name) {
   const bug = bugOf(name), { prod } = images(bug), to = `${dir}/bugs/${name}`;
   rmSync(to, { recursive: true, force: true });
@@ -143,7 +187,7 @@ async function prepare(name) {
   for (const image of pulls) spawnSync("docker", ["pull", "-q", image], { env, stdio: "inherit" });
   quiet("rm", "-f", "-v", "bench-warm");
 
-  const log = `${here}logs/${name}.txt`;
+  const log = logOf(name);
   if (!existsSync(log)) {
     const box = "bench-production";
     quiet("rm", "-f", "-v", box);
@@ -177,7 +221,7 @@ async function check(name) {
 function note(bug, repeat, text) {
   if (!text) fail("say what");
   for (const arm of Object.keys(ARMS)) {
-    const file = `${here}runs/${name(bug, repeat, arm)}.json`;
+    const file = `${set.runs}${name(bug, repeat, arm)}.json`;
     if (existsSync(file)) writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), note: text }, null, 2) + "\n");
   }
 }
@@ -199,24 +243,38 @@ function startProxy(seen) {
 }
 
 /** Bugfork's API for one arm. The arm never holds the real token, and the time of each verify is kept. */
-function startGateway(verifies) {
+function startGateway(verifies, lost = [], bugName) {
+  // The agent's repository is the cleaned one. What it writes in a fork gets the recording hook back, and a diff loses it.
+  const changed = (req, text) => {
+    try {
+      const body = JSON.parse(text);
+      if (req.url.endsWith("/apply")) return JSON.stringify({ ...body, patch: translate(bugName, body.patch, 1) });
+      const file = req.url.endsWith("/files") && body.path?.replace(/^\/app\//, "");
+      if (file && hooks[bugName].pairs.some((p) => p[0] === file)) return JSON.stringify({ ...body, content: change(bugName, file, body.content, 1) });
+    } catch { /* Written against what the fork has already. */ }
+    return text;
+  };
   const server = http.createServer((req, res) => {
     const chunks = [];
     req.on("data", (c) => chunks.push(c)).on("end", async () => {
       try {
-        const answer = await fetch(api + req.url, { method: req.method, headers: { authorization: "Bearer " + token(), ...(chunks.length && { "content-type": "application/json" }) }, body: chunks.length ? Buffer.concat(chunks) : undefined });
-        const text = await answer.text();
+        const answer = await fetch(api + req.url, { method: req.method, headers: { authorization: "Bearer " + token(), ...(chunks.length && { "content-type": "application/json" }) }, body: chunks.length ? (bugName ? changed(req, Buffer.concat(chunks).toString()) : Buffer.concat(chunks)) : undefined });
+        let text = await answer.text();
+        if (bugName && answer.ok && req.url.endsWith("/diff")) try { text = JSON.stringify({ ...JSON.parse(text), patch: translate(bugName, JSON.parse(text).patch, 2) }); } catch { /* A line with the hook changed: the diff stays as it is. */ }
         if (req.url.endsWith("/verify")) verifies.push({ at: Date.now(), passed: answer.ok && JSON.parse(text).passed === true });
         res.writeHead(answer.status, { "content-type": "application/json" }).end(text);
-      } catch (error) { res.writeHead(502).end(JSON.stringify({ error: String(error.message) })); }
+      } catch (error) { lost.push(`${req.method} ${req.url}: ${error.cause?.code ?? error.message}`); res.writeHead(502).end(JSON.stringify({ error: String(error.message) })); }
     });
   });
   return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
 }
 
-const seatbelt = (arm, gateway) => `(version 1)(allow default)
+const seatbelt = (arm, gateway, root = "") => `(version 1)(allow default)
 ${[".t3", ".claude/projects", "Documents", "Desktop", "Downloads", ".ssh", ".boxd", ".config/gh", ".aws", "bugfork-race", "bugfork-film", "bf-baseline"].map((p) => `(deny file-read* file-write* (subpath "${home}/${p}"))`).join("\n")}
 (deny file-read* file-write* (subpath "/private/tmp") ${["bugs", "raw", "token", ...Object.values(ARMS).filter((a) => a !== arm).map((a) => a.folder)].map((p) => `(subpath "${dir}/${p}")`).join(" ")})
+(deny file-read-data file-write* (subpath "${workspace}"))
+(allow file-read-data (literal "${workspace}"))
+${root.startsWith(workspace) ? `(deny file-read* file-write* (subpath "${dir}"))\n(allow file-read* file-read-data (literal "${dir}/mcp.mjs"))\n(allow file-read-metadata (literal "${dir}"))\n(allow file-read* file-read-data file-write* (subpath "${root}"))\n${PRIVATE.map((p) => `(deny file-read* file-write* (subpath "${p}"))`).join("\n")}` : ""}
 (deny file-read* file-write* network-outbound (subpath "${home}/.docker") (subpath "/private/var/run/docker.sock"))
 (deny network-outbound (remote ip "*:*"))
 (allow network-outbound (remote ip "localhost:*"))
@@ -254,6 +312,69 @@ async function isolation() {
   } finally { for (const s of [proxy, gateway]) { s.close(); s.closeAllConnections(); } }
 }
 
+/** Claude's own notes of other work. Claude Code runs without them. */
+const PRIVATE = ["projects", "sessions", "history.jsonl", "file-history", "paste-cache", "backups", "agents", "skills", "downloads", "jobs", "state"].map((p) => `${home}/.claude/${p}`);
+const NAMES = "bugfork|/opt/capsule|capsule-restart|x-capsule|@capsule";
+/** Before the clock starts: this side begins as if nobody ever worked on the bug. Anything else stops all runs. */
+async function proveFresh({ root, cwd, port, env, bug, capsuleId, raw, arm }) {
+  const said = [], must = (ok, what) => { said.push((ok ? "ok   " : "FAIL ") + what); };
+  const run = async (command, ...args) => { const { code, stdout, stderr } = await later(command, args); return code ? "error: " + stderr.slice(0, 200) : stdout.trim(); };
+  const git = (...args) => run("git", "-C", cwd, ...args), arms = (...args) => run("docker", "-H", `tcp://127.0.0.1:${port}`, ...args);
+  const inside = async (script) => (await later("sandbox-exec", ["-f", root + "/seatbelt.sb", "sh", "-c", script], { cwd, env, timeout: 60_000 }));
+  // The repository.
+  must(await git("rev-parse", "HEAD") === sh("git", ["-C", `${dir}/bugs/${bug.bug}/clean`, "rev-parse", "HEAD"]), "the repository is the cleaned one");
+  must((await git("rev-list", "--all")).split("\n").length === 1, "one commit");
+  must(await git("status", "--porcelain", "--ignored") === "" && await git("stash", "list") === "", "no changes, no other files, no stash");
+  const named = (await later("sh", ["-c", `git -C "$1" log --format='%an %ae %s %b' | grep -iE '${NAMES}'; git -C "$1" grep -liE '${NAMES}'; git -C "$1" ls-files | grep -iE 'bugfork|capsule'`, "sh", cwd])).stdout.trim();
+  must(named === "", "no Bugfork in the repository " + named);
+  // The folder.
+  if (arm === "record") must(!new RegExp(NAMES, "i").test(readFileSync(root + "/production-record.json", "utf8")), "no Bugfork in the record");
+  must(readdirSync(root).sort().filter((f) => f !== "production-record.json").join() === "app,mcp.json,seatbelt.sb,tmp" && !readdirSync(root + "/tmp").length, "an empty temp folder");
+  // Docker.
+  must(await arms("images", "--format", "{{.Repository}}:{{.Tag}}") === "app:dev", "one image, app:dev");
+  must(await arms("ps", "-aq") === "" && await arms("volume", "ls", "-q") === "", "no containers and no volumes");
+  const config = await arms("image", "inspect", "app:dev", "--format", "{{json .Config}}"), history = await arms("history", "--no-trunc", "--format", "{{.CreatedBy}}", "app:dev");
+  must(!/bugfork|capsule|replay|fixture/i.test(config + history), "no Bugfork in the image's settings and history");
+  const files = await arms("run", "--rm", "--entrypoint", "sh", "app:dev", "-c", `find / \\( -path /proc -o -path /sys \\) -prune -o \\( -iname 'capsule*' -o -iname 'captures' -o -iname '*bugfork*' \\) -print 2>/dev/null; grep -rliE '${NAMES}' /app /etc /opt /usr/local/bin /usr/local/lib/node_modules /var /root /home /srv /tmp 2>/dev/null; true`);
+  must(files === "", "no Bugfork in the image's files " + files.slice(0, 300));
+  must(await arms("ps", "-aq") === "" && await arms("volume", "ls", "-q") === "", "Docker is empty again");
+  // What the sandbox keeps closed: other runs, the answers, earlier sessions, memory.
+  for (const path of [dir, dir + "/raw", dir + "/bugs", repo + "apps", ...PRIVATE, ...readdirSync(workspace).map((f) => `${workspace}/${f}`).filter((f) => f !== root)]) {
+    if (!existsSync(path)) continue;
+    must((await inside(`ls "${path}" >/dev/null && { [ -d "${path}" ] || head -c1 "${path}"; }`)).code !== 0, "closed: " + path.replace(home, "~"));
+  }
+  must((await inside("test -w . && ls . >/dev/null && cat .git/HEAD && test -w ../tmp")).code === 0, "its own folder works");
+  // Bugfork. Its server has to start inside the sandbox, or the side with Bugfork has nothing.
+  const servers = JSON.parse(readFileSync(root + "/mcp.json", "utf8")).mcpServers;
+  must(Object.keys(servers).join() === (arm === "with" ? "bugfork" : ""), arm === "with" ? "the Bugfork server is set" : "no Bugfork server");
+  if (arm === "with") {
+    const ask = (message) => JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n";
+    writeFileSync(raw + "/hello.txt", ask({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } } }) + ask({ method: "notifications/initialized" }) + ask({ id: 2, method: "tools/list" }));
+    const { command, args } = servers.bugfork;
+    const answer = await later("sh", ["-c", '(cat "$1"; sleep 3) | sandbox-exec -f "$2" "$3" "$4"', "sh", raw + "/hello.txt", root + "/seatbelt.sb", command, args[0]], { cwd, env: { ...env, ...servers.bugfork.env }, timeout: 30_000 });
+    must(answer.stdout.includes('"capsule_show"') && answer.stdout.includes('"capsule_verify"'), "the Bugfork server starts in the sandbox and has its tools " + (answer.stdout ? "" : answer.stderr.slice(0, 300)));
+  }
+  if (capsuleId) {
+    const all = await call("GET", "capsules"), record = all.find((c) => c.id === capsuleId);
+    writeFileSync(`${raw}/capsule.json`, JSON.stringify(record ?? null, null, 1));
+    must(all.filter((c) => c.bundle.app.name === bug.app).length === 1 && record?.status === "captured", "one capsule of this bug, the new one");
+    must(record?.forks.length === 0, "no forks in it");
+    const left = record && Object.keys(record).filter((k) => /patch|verif|accept|fix|pull/i.test(k) && JSON.stringify(record[k]) !== "[]" && record[k] != null);
+    must(left?.length === 0, "no patch, verify result or accepted answer " + left);
+  }
+  writeFileSync(`${raw}/${arm}.fresh.txt`, said.join("\n") + "\n");
+  const wrong = said.filter((l) => l.startsWith("FAIL"));
+  if (wrong.length) fail(`not a fresh start for ${bug.bug}, ${arm}: ${wrong.join("; ")}`);
+}
+
+/** What a team with good error reports has: everything that production recorded, without the names of our own parts. */
+function recordOf({ id, signature, ...bundle }) {
+  const plain = JSON.parse(JSON.stringify(bundle).replaceAll("bugfork-", ""));
+  const ours = (line) => /opt\/capsule/.test(line);
+  plain.error.stack = plain.error.stack?.split("\n").filter((l) => !ours(l)).join("\n");
+  return plain;
+}
+
 /** The whole change against the start, without touching the agent's own git index. */
 async function diffOf(cwd, base, index) {
   const env = { ...process.env, GIT_INDEX_FILE: index };
@@ -262,18 +383,19 @@ async function diffOf(cwd, base, index) {
   return code ? undefined : stdout;
 }
 
-async function agent(name, arm, bug, prompt, gatewayPort, proxyPort, raw, ready) {
-  const { folder, docker: port, ports } = ARMS[arm], root = `${dir}/${folder}`, cwd = root + "/app";
+async function agent(name, arm, bug, prompt, gatewayPort, proxyPort, raw, ready, { place = ARMS[arm], root = `${dir}/${place.folder}`, app = `${dir}/bugs/${bug.bug}/app`, image, fresh, dry } = {}) {
+  const { folder, docker: port, ports } = place, cwd = root + "/app";
   rmSync(root, { recursive: true, force: true });
   mkdirSync(root + "/tmp", { recursive: true });
-  sh("git", ["clone", "-q", "--no-hardlinks", `${dir}/bugs/${bug.bug}/app`, cwd]);
+  sh("git", ["clone", "-q", "--no-hardlinks", app, cwd]);
   sh("git", ["-C", cwd, "remote", "remove", "origin"]);
   appendFileSync(cwd + "/.git/info/exclude", "node_modules\n");
   const base = sh("git", ["-C", cwd, "rev-parse", "HEAD"]);
-  await dind("bench-" + folder, port, ports, root, `${dir}/bugs/${bug.bug}/dev.tar`);
-  if (arm === "record") writeFileSync(root + "/production-record.json", JSON.stringify((await capsuleOf(bug)).bundle, null, 1));
+  await dind("bench-" + folder, port, ports, root, image ? undefined : `${dir}/bugs/${bug.bug}/dev.tar`);
+  if (image) await copyImage(image, port);
+  if (arm === "record") writeFileSync(root + "/production-record.json", JSON.stringify(recordOf((await capsuleOf(bug)).bundle), null, 1));
   writeFileSync(root + "/mcp.json", JSON.stringify({ mcpServers: arm === "with" ? { bugfork: { command: process.execPath, args: [dir + "/mcp.mjs"], env: { BUGFORK_API: `http://127.0.0.1:${gatewayPort}`, BUGFORK_TOKEN: "none", BUGFORK_ACTOR: name } } } : {} }));
-  writeFileSync(root + "/seatbelt.sb", seatbelt(ARMS[arm], gatewayPort));
+  writeFileSync(root + "/seatbelt.sb", seatbelt(place, gatewayPort, root));
   const rules = readFileSync(here + "rules.txt", "utf8").trim().replace("{ports}", ports.join(" to "))
     + (arm === "record" ? "\nThe production server wrote a redacted record of the failed request. It is in ../production-record.json." : "");
   const proxy = `http://127.0.0.1:${proxyPort}`;
@@ -282,6 +404,8 @@ async function agent(name, arm, bug, prompt, gatewayPort, proxyPort, raw, ready)
     TMPDIR: root + "/tmp", TMPPREFIX: root + "/tmp/zsh", CLAUDE_CODE_TMPDIR: root + "/tmp", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", DISABLE_AUTOUPDATER: "1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     DOCKER_HOST: `tcp://127.0.0.1:${port}`, DOCKER_CONFIG: root + "/tmp/docker", HTTPS_PROXY: proxy, NO_PROXY: "127.0.0.1,localhost", NPM_CONFIG_BEFORE: bug.filed, NPM_CONFIG_CACHE: root + "/tmp/npm",
   };
+  if (fresh !== undefined) await proveFresh({ root, cwd, port, env, bug, capsuleId: fresh, raw, arm });
+  if (dry) return void await later("docker", ["stop", "-t", "1", "bench-" + folder]);
   await ready();
 
   const at = Date.now(), since = () => (Date.now() - at) / 1000;
@@ -318,10 +442,13 @@ async function agent(name, arm, bug, prompt, gatewayPort, proxyPort, raw, ready)
   writeFileSync(`${raw}/${arm}.jsonl`, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
   writeFileSync(`${raw}/${arm}.snapshots.json`, JSON.stringify(snapshots));
   writeFileSync(`${raw}/${arm}.stderr`, errors);
+  // Without its server, the side with Bugfork is a second plain run.
+  const server = lines.find((l) => l.subtype === "init")?.mcp_servers?.[0];
+  const noTools = arm === "with" && server?.status !== "connected" && !lines.some((l) => l.type === "assistant" && JSON.stringify(l.message.content).includes('"mcp__bugfork__'));
   const unfinished = !last || (last.is_error && !limit);
   return {
     bug: bug.bug, arm, at: new Date(at).toISOString(), ...(limit && { limit }),
-    void: unfinished && !limit, ...(unfinished && !limit && { voidReason: "Claude Code stopped: " + (last?.result ?? errors.slice(-200) ?? "no result").slice(0, 200) }),
+    void: noTools || (unfinished && !limit), ...(unfinished && !limit ? { voidReason: "Claude Code stopped: " + (last?.result ?? errors.slice(-200) ?? "no result").slice(0, 200) } : noTools && { voidReason: `the Bugfork server was not there for the agent: ${server?.status}` }),
     seconds: Math.round(results.length && !limit ? last.s ?? ended : ended), ...usage(lines, last), started: at,
   };
 }
@@ -347,7 +474,7 @@ const name = (bug, repeat, arm) => `${bug}-${repeat}-${arm}`;
 
 /** What is committed: every command and answer of the agent, but only the start of what a tool gave back, which can be the source of other projects. */
 function transcript(from, to) {
-  const short = (v) => { const t = typeof v === "string" ? v : JSON.stringify(v); return t.length > 400 ? t.slice(0, 400) + ` [${t.length} characters]` : t; };
+  const short = (v) => { const t = clean(typeof v === "string" ? v : JSON.stringify(v)); return t.length > 400 ? t.slice(0, 400) + ` [${t.length} characters]` : t; };
   const out = readFileSync(from, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).flatMap((l) => {
     if (l.type === "result") return [{ s: l.s, type: "result", subtype: l.subtype, turns: l.num_turns, usd: l.total_cost_usd, usage: l.modelUsage, text: l.result }];
     if (l.type !== "assistant" && l.type !== "user") return [];
@@ -359,66 +486,84 @@ function transcript(from, to) {
 }
 
 async function judgeRun(bug, repeat, arm) {
-  const raw = `${dir}/raw/${bug.bug}-${repeat}`, file = `${here}runs/${name(bug.bug, repeat, arm)}.json`;
+  const raw = `${set.raw}/${bug.bug}-${repeat}`, file = `${set.runs}${name(bug.bug, repeat, arm)}.json`;
   const run = JSON.parse(readFileSync(file, "utf8")), { verifies } = JSON.parse(readFileSync(raw + "/shared.json", "utf8"));
   const snapshots = JSON.parse(readFileSync(`${raw}/${arm}.snapshots.json`, "utf8"));
   const final = snapshots.at(-1)?.patch ?? "";
-  const verdict = await judge(bug, final);
+  const verdict = await judgeCleaned(bug, final);
   // The first moment a working fix existed, in the folder or in the fork. For every arm alike, each state of the folder is judged.
   const inFork = arm === "with" ? verifies.find((v) => v.passed) : undefined;
   let first = inFork ? (inFork.at - run.started) / 1000 : Infinity;
   for (const { s, patch } of snapshots) {
     if (s >= first) break;
-    if (patch === final ? verdict.solved : patch.trim() && (await judge(bug, patch)).solved) { first = s; break; }
+    if (patch === final ? verdict.solved : patch.trim() && (await judgeCleaned(bug, patch)).solved) { first = s; break; }
   }
-  writeFileSync(file, clean(JSON.stringify({ ...run, solved: verdict.solved, judge: verdict.why, secondsToFirstPass: Number.isFinite(first) ? Math.round(first) : null, lookups: lookups(`${raw}/${arm}.jsonl`) }, null, 2)) + "\n");
+  writeFileSync(file, clean(JSON.stringify({ ...run, solved: verdict.solved, judge: verdict.why, ...(verdict.stillFail && { stillFail: verdict.stillFail }), secondsToFirstPass: Number.isFinite(first) ? Math.round(first) : null, lookups: lookups(`${raw}/${arm}.jsonl`) }, null, 2)) + "\n");
   writeFileSync(file.replace(/json$/, "patch"), clean(final));
   transcript(`${raw}/${arm}.jsonl`, file.replace(/json$/, "jsonl"));
   console.log(name(bug.bug, repeat, arm).padEnd(28), run.void ? "VOID " + run.voidReason : `${verdict.solved ? "solved" : "NOT SOLVED"} (${verdict.why}) ${run.seconds} s, first pass ${Number.isFinite(first) ? Math.round(first) + " s" : "never"}, ${run.turns} turns, $${run.usd?.toFixed(2)}`);
 }
 
 async function run(bugName, repeat, arms) {
-  const bug = bugOf(bugName), raw = `${dir}/raw/${bugName}-${repeat}`;
-  for (const arm of arms) if (existsSync(`${here}runs/${name(bugName, repeat, arm)}.json`)) fail(`${name(bugName, repeat, arm)} exists. Void it first, or take another repeat.`);
+  const bug = bugOf(bugName), raw = `${set.raw}/${bugName}-${repeat}`;
+  for (const arm of arms) if (existsSync(`${set.runs}${name(bugName, repeat, arm)}.json`)) fail(`${name(bugName, repeat, arm)} exists. Void it first, or take another repeat.`);
   // The commit of the rules is pinned once. Nothing that an agent gets may differ from it.
-  const rulesCommit = readFileSync(dir + "/rules-commit", "utf8").trim();
-  if (sh("git", ["-C", repo, "diff", "--name-only", rulesCommit, "--", "infra/bench/rules.txt", "infra/bench/prompt.txt", "infra/bench/bugs.json", "infra/bench/logs", "packages/mcp/src", "packages/service/src"])) fail("the rules, the prompts or Bugfork changed since " + rulesCommit);
+  const rulesCommit = readFileSync(`${dir}/${set.rules}`, "utf8").trim();
+  if (sh("git", ["-C", repo, "diff", "--name-only", rulesCommit, "--", "infra/bench/rules.txt", "infra/bench/prompt.txt", "infra/bench/bugs.json", "infra/bench/logs", ...set.also, "packages/mcp/src", "packages/service/src"])) fail("the rules, the prompts or Bugfork changed since " + rulesCommit);
   const capsule = await makeForRun(bug);
   rmSync(raw, { recursive: true, force: true });
   mkdirSync(raw, { recursive: true });
-  mkdirSync(here + "runs", { recursive: true });
-  const blocked = new Set(), verifies = [];
-  const proxy = await startProxy(blocked), gateway = await startGateway(verifies);
+  mkdirSync(set.runs, { recursive: true });
+  const blocked = new Set(), verifies = [], lost = [];
+  const proxy = await startProxy(blocked), gateway = await startGateway(verifies, lost, bugName);
   const awake = spawn("caffeinate", ["-dims"]);
   const prompt = readFileSync(here + "prompt.txt", "utf8").trim().replace("{complaint}", () => bug.complaint).replace("{production}", () => bug.production)
-    .replace("{log}", () => readFileSync(`${here}logs/${bugName}.txt`, "utf8").trimEnd());
-  // Made per run and removed after it: twenty of these do not fit next to everything else on the disk.
-  const tar = `${dir}/bugs/${bugName}/dev.tar`;
-  docker("tag", images(bug).dev, "app:dev");
-  docker("save", "-o", tar, "app:dev");
-  quiet("rmi", "app:dev");
+    .replace("{log}", () => readFileSync(logOf(bugName), "utf8").trimEnd());
+  // Both sides get the same cleaned image and repository, each in a new folder.
+  docker("tag", `clean-${bugName}:dev`, "app:dev");
+  mkdirSync(workspace, { recursive: true });
+  const where = Object.fromEntries(arms.map((arm) => [arm, { image: "app:dev", app: `${dir}/bugs/${bugName}/clean`, root: mkdtempSync(workspace + "/"), fresh: arm === "with" ? capsule.id : "" }]));
   // Every arm waits until all are ready.
   let waiting = arms.length, open;
   const gate = new Promise((done) => (open = done));
   const ready = () => { if (!--waiting) open(); return gate; };
-  const actor = `bench-${bugName}-${repeat}`;
+  const actor = "claude-code";
   try {
-    const runs = await Promise.all(arms.map((arm) => agent(actor, arm, bug, prompt, gateway.address().port, proxy.address().port, raw, ready)));
+    const runs = await Promise.all(arms.map((arm) => agent(actor, arm, bug, prompt, gateway.address().port, proxy.address().port, raw, ready, where[arm])));
     for (const fork of (await capsuleOf(bug)).forks.filter((f) => f.by === actor)) {
       writeFileSync(`${raw}/${fork.machineId}.patch`, (await call("GET", `forks/${fork.machineId}/diff`).catch(() => ({ patch: "" }))).patch);
       await call("DELETE", `forks/${fork.machineId}`);
     }
     // One void arm voids the pair: the two are compared with each other.
+    if (lost.length) Object.assign(runs.find((r) => r.arm === "with") ?? {}, { void: true, voidReason: "the connection to the host failed: " + lost[0] });
     const broken = runs.find((r) => r.void);
-    for (const r of runs) writeFileSync(`${here}runs/${name(bugName, repeat, r.arm)}.json`, clean(JSON.stringify({ ...r, repeat, ...(broken && { void: true, voidReason: r.voidReason ?? "the other side: " + broken.voidReason }), model: MODEL, effort: EFFORT, ...(repeat === 0 && { pilot: true }), claude: sh("claude", ["--version"]), rulesCommit, ...(r.arm === "with" && { capsule }) }, null, 2)) + "\n");
+    for (const r of runs) writeFileSync(`${set.runs}${name(bugName, repeat, r.arm)}.json`, clean(JSON.stringify({ ...r, repeat, ...(broken && { void: true, voidReason: r.voidReason ?? "the other side: " + broken.voidReason }), model: MODEL, effort: EFFORT, ...(repeat === 0 && { pilot: true }), claude: sh("claude", ["--version"]), rulesCommit, bugfork: version(), cleaned: true, ...(r.arm === "with" && { capsule }) }, null, 2)) + "\n");
     writeFileSync(raw + "/shared.json", JSON.stringify({ verifies, blocked: [...blocked] }));
     if (blocked.size) console.log("blocked hosts:", [...blocked].join(" "));
   } finally {
-    rmSync(tar, { force: true });
-    for (const arm of arms) rmSync(`${dir}/${ARMS[arm].folder}`, { recursive: true, force: true });
     awake.kill(); proxy.close(); gateway.close(); proxy.closeAllConnections(); gateway.closeAllConnections();
   }
-  await Promise.all(arms.map((arm) => judgeRun(bug, repeat, arm)));
+  const void1 = arms.map((arm) => JSON.parse(readFileSync(`${set.runs}${name(bugName, repeat, arm)}.json`, "utf8"))).find((r) => r.void);
+  // A void pair runs again. Its runs are kept, but nobody compares them.
+  if (void1) for (const arm of arms) { transcript(`${raw}/${arm}.jsonl`, `${set.runs}${name(bugName, repeat, arm)}.jsonl`); console.log(name(bugName, repeat, arm).padEnd(28), "VOID " + void1.voidReason); }
+  else await Promise.all(arms.map((arm) => judgeRun(bug, repeat, arm)));
+}
+
+/** Judges the saved runs of the clean test, each like a run of the benchmark. Needs the Bugfork host. */
+async function cleanJudge() {
+  const runs = readdirSync(testFolder).filter((f) => f.endsWith(".json") && !f.startsWith("void-")).map((f) => ({ f, ...JSON.parse(readFileSync(testFolder + f, "utf8")) })).filter((r) => r.solved === undefined);
+  for (const bugName of new Set(runs.map((r) => r.bug))) {
+    const bug = bugOf(bugName);
+    await makeCapsule(bug);
+    for (const { f, ...run } of runs.filter((r) => r.bug === bugName)) {
+      const verdictOn = run.arm === "cleaned" ? judgeCleaned : judge, tries = readdirSync(dir + "/raw-clean-test").filter((d) => d.startsWith(`${bugName}-${run.repeat}-`) && existsSync(`${dir}/raw-clean-test/${d}/${run.arm}.snapshots.json`)).sort();
+      const snapshots = JSON.parse(readFileSync(`${dir}/raw-clean-test/${tries.at(-1)}/${run.arm}.snapshots.json`, "utf8")), verdict = await verdictOn(bug, snapshots.at(-1)?.patch ?? "");
+      let first = null;
+      for (const { s, patch } of snapshots) if (patch === snapshots.at(-1).patch ? verdict.solved : patch.trim() && (await verdictOn(bug, patch)).solved) { first = Math.round(s); break; }
+      writeFileSync(testFolder + f, clean(JSON.stringify({ ...run, solved: verdict.solved, judge: verdict.why, ...(verdict.stillFail && { stillFail: verdict.stillFail }), secondsToFirstPass: first }, null, 2)) + "\n");
+      console.log(f.slice(0, -5).padEnd(28), verdict.solved ? "solved" : "NOT SOLVED", verdict.why, `first pass ${first} s`);
+    }
+  }
 }
 
 // ---- the full set ----
@@ -438,37 +583,133 @@ const stopAt = () => {
   const own = existsSync(dir + "/stop-at.json") && JSON.parse(readFileSync(dir + "/stop-at.json", "utf8"));
   return own && Date.now() < Date.parse(own.until) ? own.below : STOP_AT;
 };
-async function all(repeats) {
-  const say = (...text) => console.log(new Date().toTimeString().slice(0, 5), ...text);
-  for (let repeat = 1; repeat <= repeats; repeat++) for (const { bug } of bugs) {
+const say = (...text) => console.log(new Date().toTimeString().slice(0, 5), ...text);
+/** Waits for the limit. Answers nothing when the runs have to stop. */
+async function mayStart() {
+  for (;;) {
+    if (existsSync(dir + "/stop")) return say("stopped: the file stop exists");
+    const usage = await usageNow();
+    if (!usage) { say("the limit is unknown, looking again in 5 minutes"); await sleep(300_000); continue; }
+    say(`limit ${Math.round(usage.used * 100)}%, week ${Math.round(usage.week * 100)}%`);
+    if (usage.used < stopAt()) break;
+    say("waiting for the reset at", new Date(usage.resetsAt).toTimeString().slice(0, 5));
+    await sleep(Math.max(60_000, usage.resetsAt - Date.now() + 60_000));
+  }
+  const free = Number(sh("df", ["-k", dir]).split("\n")[1].split(/\s+/)[3]) / 1e6;
+  if (free < 10) return say(`stopped: ${free.toFixed(1)} GB free on this Mac`);
+  return true;
+}
+
+// ---- does Bugfork's own code in app:dev help a plain agent? See runs-clean-test/README.md ----
+
+const testFolder = here + "runs-clean-test/";
+const KINDS = ["original", "cleaned"];
+async function cleanRun(bugName, repeat, attempt) {
+  const bug = bugOf(bugName), raw = `${dir}/raw-clean-test/${bugName}-${repeat}-${attempt}`;
+  const rulesCommit = readFileSync(dir + "/rules-commit", "utf8").trim();
+  if (sh("git", ["-C", repo, "diff", "--name-only", rulesCommit, "--", "infra/bench/rules.txt", "infra/bench/prompt.txt", "infra/bench/bugs.json", "infra/bench/logs"])) fail("the rules or the prompts changed since " + rulesCommit);
+  for (const folder of [raw, workspace]) mkdirSync(folder, { recursive: true });
+  const blocked = new Set(), proxy = await startProxy(blocked), awake = spawn("caffeinate", ["-dims"]);
+  const prompt = readFileSync(here + "prompt.txt", "utf8").trim().replace("{complaint}", () => bug.complaint).replace("{production}", () => bug.production)
+    .replace("{log}", () => readFileSync(logOf(bugName), "utf8").trimEnd());
+  let waiting = 2, open;
+  const gate = new Promise((done) => (open = done));
+  const ready = () => { if (!--waiting) open(); return gate; };
+  try {
+    const runs = await Promise.all(KINDS.map((kind, i) => {
+      // Each kind works in both places in turn: another Docker, other ports.
+      const place = [ARMS.without, ARMS.with][(i + repeat + 1) % 2];
+      return agent("", kind, bug, prompt, 0, proxy.address().port, raw, ready, kind === "cleaned"
+        ? { place, image: `clean-${bugName}:dev`, app: `${dir}/bugs/${bugName}/clean`, root: mkdtempSync(workspace + "/") }
+        : { place, image: images(bug).dev });
+    }));
+    const broken = runs.find((r) => r.void);
+    for (const r of runs) {
+      const file = `${testFolder}${broken ? `void-${attempt}-` : ""}${name(bugName, repeat, r.arm)}`;
+      writeFileSync(file + ".json", clean(JSON.stringify({ ...r, repeat, ...(broken && { void: true, voidReason: r.voidReason ?? "the other side: " + broken.voidReason }), model: MODEL, effort: EFFORT, claude: sh("claude", ["--version"]), rulesCommit, blocked: [...blocked], lookups: lookups(`${raw}/${r.arm}.jsonl`) }, null, 2)) + "\n");
+      writeFileSync(file + ".patch", clean(JSON.parse(readFileSync(`${raw}/${r.arm}.snapshots.json`, "utf8")).at(-1)?.patch ?? ""));
+      transcript(`${raw}/${r.arm}.jsonl`, file + ".jsonl");
+      console.log(name(bugName, repeat, r.arm).padEnd(28), broken ? "VOID " + broken.voidReason : `${r.seconds} s, ${r.turns} turns, $${r.usd?.toFixed(2)}, not judged yet`);
+    }
+  } finally { awake.kill(); proxy.close(); proxy.closeAllConnections(); }
+}
+async function cleanTest(repeats, names) {
+  mkdirSync(testFolder, { recursive: true });
+  for (let repeat = 1; repeat <= repeats; repeat++) for (const bug of names) {
+    for (let attempt = 1; !existsSync(`${testFolder}${name(bug, repeat, "cleaned")}.json`); attempt++) {
+      if (attempt > 3) return say(`stopped: ${bug} ${repeat} was void three times`);
+      if (!await mayStart()) return;
+      await cleanRun(bug, repeat, attempt);
+    }
+  }
+  say("the clean test is done");
+}
+
+/** Trouble that passes by itself. */
+const PASSING = /limit|connect|network|fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|socket|timed out|overloaded|API Error: 5/i;
+/** No model: the start of a pair, with its proof, and nothing else. */
+async function freshCheck(bugName) {
+  const raw = `${dir}/raw-fresh/${bugName}`, capsule = process.env.NO_HOST ? undefined : await makeForRun(bugOf(bugName));
+  mkdirSync(raw, { recursive: true });
+  docker("tag", `clean-${bugName}:dev`, "app:dev");
+  await Promise.all(set.arms.map((arm) => agent("", arm, bugOf(bugName), "", 9, 9, raw, undefined, { image: "app:dev", app: `${dir}/bugs/${bugName}/clean`, root: mkdtempSync(workspace + "/"), fresh: arm === "with" && capsule ? capsule.id : "", dry: true })));
+  console.log("ok  ", bugName, readFileSync(raw + "/with.fresh.txt", "utf8").trim().split("\n").length, "checks");
+}
+async function judgePair(bugName, repeat) {
+  await makeCapsule(bugOf(bugName));
+  for (const arm of Object.keys(ARMS)) if (existsSync(`${set.runs}${name(bugName, repeat, arm)}.json`)) await judgeRun(bugOf(bugName), repeat, arm);
+}
+/** The version under test, in $BENCH_DIR/bugfork-commit. This Mac, the MCP server and the host must all have it. */
+const PARTS = ["packages/service/src", "packages/contract/src", "packages/mcp/src"];
+const version = () => readFileSync(dir + "/bugfork-commit", "utf8").trim();
+async function sameVersion() {
+  const ids = PARTS.map((p) => "HEAD:" + p), want = sh("git", ["-C", repo, "rev-parse", ...PARTS.map((p) => `${version()}:${p}`)]);
+  if (sh("git", ["-C", repo, "rev-parse", ...ids]) !== want || sh("git", ["-C", repo, "status", "--porcelain", "--", ...PARTS])) fail("this checkout does not have Bugfork " + version());
+  const { stdout } = await later("ssh", ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15", process.env.BENCH_HOST ?? "capsule-host.boxd", `git -C ~/bench-repo status --porcelain -- packages; git -C ~/bench-repo rev-parse ${ids.join(" ")}`]);
+  if (stdout.trim() !== want) fail("the host does not have Bugfork " + version());
+  say("Bugfork", version(), "here and on the host");
+}
+/** Hard bugs: three sides, from repeat 9 on. */
+async function hard(repeats, names) {
+  set = SETS.hard;
+  await all(repeats, 9, names.map(bugOf));
+}
+async function all(repeats, from = 1, list = bugs) {
+  for (let n = 0; ; n++) try { await sameVersion(); break; } catch (error) { if (n === 10) throw error; say(error.message); await sleep(60_000); }
+  for (let repeat = from; repeat < from + repeats; repeat++) for (const { bug } of list) {
     // A bug that did not pass `check` yet. It runs later, with the same repeats.
     if (existsSync(dir + "/skip") && readFileSync(dir + "/skip", "utf8").split(/\s+/).includes(bug)) { say("skipped for now:", bug); continue; }
-    if (["without", "with"].every((arm) => existsSync(`${here}runs/${name(bug, repeat, arm)}.json`))) continue;
-    for (;;) {
-      if (existsSync(dir + "/stop")) return say("stopped: the file stop exists");
-      const usage = await usageNow();
-      if (!usage) { say("the limit is unknown, looking again in 5 minutes"); await sleep(300_000); continue; }
-      say(`limit ${Math.round(usage.used * 100)}%, week ${Math.round(usage.week * 100)}%`);
-      if (usage.used < stopAt()) break;
-      say("waiting for the reset at", new Date(usage.resetsAt).toTimeString().slice(0, 5));
-      await sleep(Math.max(60_000, usage.resetsAt - Date.now() + 60_000));
+    const saved = () => set.arms.map((arm) => `${set.runs}${name(bug, repeat, arm)}.json`).filter(existsSync).map((f) => JSON.parse(readFileSync(f, "utf8")));
+    for (let trouble = 0; ;) {
+      const pair = saved(), broken = pair.find((r) => r.void), again = readdirSync(set.runs).filter((f) => f.startsWith("void-") && f.endsWith(`-${bug}-${repeat}-with.json`)).length;
+      if (broken) {
+        // Only the usage limit and a lost connection: anything else is for a person to read.
+        if (!PASSING.test(broken.voidReason) || again >= 2) return say(`stopped: ${bug} ${repeat} is void${again ? ` after ${again} more tries` : ""}: ${broken.voidReason}`);
+        voidRepeat(bug, repeat);
+        continue;
+      }
+      if (pair.length === set.arms.length && pair.every((r) => r.solved !== undefined)) break;
+      try {
+        if (pair.length === set.arms.length) { say("judging again:", bug, repeat); await judgePair(bug, repeat); }
+        else { if (!await mayStart()) return; await run(bug, repeat, set.arms); }
+      } catch (error) {
+        // Before a pair has both results, nothing of it counts yet.
+        if (/^not a fresh start|changed since/.test(error.message) || ++trouble > 3) return say(`stopped: ${error.message}`);
+        say(`${bug} ${repeat}: ${error.message.slice(0, 300)}. Again in 2 minutes.`);
+        await sleep(120_000);
+      }
     }
-    const free = Number(sh("df", ["-k", dir]).split("\n")[1].split(/\s+/)[3]) / 1e6;
-    if (free < 6) return say(`stopped: ${free.toFixed(1)} GB free on this Mac`);
-    await run(bug, repeat, ["without", "with"]);
-    const file = `${here}runs/${name(bug, repeat, "without")}.json`;
-    if (JSON.parse(readFileSync(file, "utf8")).void) return say("stopped: a void pair, look at it first");
   }
   say("all pairs are done");
 }
 
 function voidRepeat(bug, repeat, why) {
-  const files = readdirSync(here + "runs").filter((f) => f.startsWith(`${bug}-${repeat}-`));
+  const files = readdirSync(set.runs).filter((f) => f.startsWith(`${bug}-${repeat}-`));
   let n = 1;
-  while (existsSync(`${here}runs/void-${n}-${files[0]}`)) n++;
+  while (existsSync(`${set.runs}void-${n}-${files[0]}`)) n++;
   for (const f of files) {
-    if (f.endsWith(".json")) { const r = JSON.parse(readFileSync(here + "runs/" + f, "utf8")); writeFileSync(here + "runs/" + f, JSON.stringify({ ...r, void: true, voidReason: why ?? r.voidReason ?? fail("say why") }, null, 2) + "\n"); }
-    renameSync(here + "runs/" + f, `${here}runs/void-${n}-${f}`);
+    if (f.endsWith(".json")) { const r = JSON.parse(readFileSync(set.runs + f, "utf8")); writeFileSync(set.runs + f, JSON.stringify({ ...r, void: true, voidReason: why ?? r.voidReason ?? fail("say why") }, null, 2) + "\n"); }
+    renameSync(set.runs + f, `${set.runs}void-${n}-${f}`);
   }
 }
 
@@ -476,8 +717,8 @@ function voidRepeat(bug, repeat, why) {
 function results(version) {
   const folder = `${here}runs${version ? "-" + version : ""}/`;
   const all = readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(folder + f, "utf8"))).sort((a, b) => a.at.localeCompare(b.at) || a.arm.localeCompare(b.arm));
-  const pick = ({ bug, arm, repeat, void: isVoid, voidReason, solved, seconds, secondsToFirstPass, inputTokens, outputTokens, cachedTokens, usd, turns, limit, note, capsule }) =>
-    ({ bug, arm, repeat, void: isVoid, voidReason: voidReason ?? null, solved: solved ?? false, seconds, secondsToFirstPass: secondsToFirstPass ?? null, inputTokens, outputTokens, cachedTokens, usd, turns, ...(limit && { limit }), ...(note && { note }), ...(capsule && { diagnoseMs: capsule.ms.diagnose ?? null }) });
+  const pick = ({ bug, arm, repeat, void: isVoid, voidReason, solved, seconds, secondsToFirstPass, inputTokens, outputTokens, cachedTokens, usd, turns, limit, note, capsule, bugfork, stillFail }) =>
+    ({ bug, arm, repeat, void: isVoid, voidReason: voidReason ?? null, solved: solved ?? false, seconds, secondsToFirstPass: secondsToFirstPass ?? null, inputTokens, outputTokens, cachedTokens, usd, turns, ...(bugfork && { bugfork }), ...(limit && { limit }), ...(stillFail && { stillFail: stillFail.length }), ...(note && { note }), ...(capsule && { diagnoseMs: capsule.ms.diagnose ?? null, otherSearchMs: (capsule.ms.neighbours ?? 0) + (capsule.ms.space ?? 0) }) });
   for (const [file, runs] of [["pilot.json", all.filter((r) => r.pilot)], [`results${version ? "-" + version : ""}.json`, all.filter((r) => !r.pilot)]]) {
     if (!runs.length) continue;
     const one = (key) => { const values = [...new Set(runs.filter((r) => !r.void).map((r) => r[key]))]; return values.length === 1 ? values[0] : fail(`${file} would mix more than one ${key}: ${values}`); };
@@ -493,8 +734,12 @@ else if (command === "check") for (const b of args.length ? args : bugs.map((x) 
 else if (command === "isolation") await isolation();
 else if (command === "run") await run(args[0], Number(args[1]), (args[2] ?? "without,with").split(","));
 else if (command === "all") await all(Number(args[0] ?? 3));
-else if (command === "judge") { await makeCapsule(bugOf(args[0])); for (const arm of Object.keys(ARMS)) { if (existsSync(`${here}runs/${name(args[0], args[1], arm)}.json`)) await judgeRun(bugOf(args[0]), Number(args[1]), arm); } }
+else if (command === "hard") await hard(Number(args[0]), args.slice(1));
+else if (command === "fresh") for (const b of args) await freshCheck(b).catch((error) => { console.log("FAIL", b, error.message); process.exitCode = 1; });
+else if (command === "clean-test") await cleanTest(Number(args[0]), args.slice(1));
+else if (command === "clean-judge") await cleanJudge();
+else if (command === "judge") await judgePair(args[0], Number(args[1]));
 else if (command === "void") voidRepeat(...args);
 else if (command === "note") note(...args);
 else if (command === "results") results(args[0]);
-else { console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 16).join("\n")); process.exitCode = 1; }
+else { console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 20).join("\n")); process.exitCode = 1; }

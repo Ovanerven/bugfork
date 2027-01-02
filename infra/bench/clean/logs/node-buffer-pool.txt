@@ -1,0 +1,5 @@
+RangeError: byte length of Float32Array should be a multiple of 4
+    at new Float32Array (<anonymous>)
+    at POST /readings (file:///app/server.js:7:20)
+    at Server.<anonymous> (file:///opt/web/serve.mjs:20:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

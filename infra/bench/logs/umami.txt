@@ -8,9 +8,9 @@ Raw query failed. Code: `22023`. Message: `time zone "America/Buenos_Aires" not 
   code: 'P2010',
   meta: {
     driverAdapterError: Error [DriverAdapterError]: time zone "America/Buenos_Aires" not recognized
-        at Q.onError (.next/server/chunks/_0ti9wbawbfb1b._.js:1:6972)
-        at Q.performIO (.next/server/chunks/_0ti9wbawbfb1b._.js:1:6913)
-        at async Q.queryRaw (.next/server/chunks/_0ti9wbawbfb1b._.js:1:3895) {
+        at Q.onError (.next/server/chunks/[root-of-the-server]__1j1nc5nwxgmmn._.js:1:6972)
+        at Q.performIO (.next/server/chunks/[root-of-the-server]__1j1nc5nwxgmmn._.js:1:6913)
+        at async Q.queryRaw (.next/server/chunks/[root-of-the-server]__1j1nc5nwxgmmn._.js:1:3895) {
       [cause]: [Object]
     }
   },

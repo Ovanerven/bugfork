@@ -1,0 +1,46 @@
+{
+  "bug": "immich-empty-album",
+  "arm": "with",
+  "at": "2027-01-02T02:15:14.355Z",
+  "void": false,
+  "seconds": 66,
+  "inputTokens": 20,
+  "outputTokens": 5897,
+  "cachedTokens": 328880,
+  "usd": 0.453559,
+  "turns": 21,
+  "started": 1798856114355,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "8355adf",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
+  "capsule": {
+    "id": "cap_01MB8K84JA8ENHBC3E1HP7KX05",
+    "diagnosis": "starts at /usr/src/app/dist/services/album.service.js:53",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /usr/src/app/dist/services/album.service.js:53"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 151874,
+      "boot": 3861,
+      "seed": 18866,
+      "control": 4038,
+      "replay": 1516,
+      "verify": 1,
+      "capture": 557,
+      "diagnose": 10334,
+      "space": 57562
+    },
+    "roomBefore": 166,
+    "room": 109
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 19,
+  "lookups": []
+}

@@ -1,27 +1,100 @@
+diff --git a/backend/services/wrapped/history.ts b/backend/services/wrapped/history.ts
+index ca3fa85..31142a4 100644
+--- a/backend/services/wrapped/history.ts
++++ b/backend/services/wrapped/history.ts
+@@ -20,6 +20,7 @@ import {
+   calculateWrapped,
+   WRAPPED_SOURCES,
+   wrappedKey,
++  type PlayPeriod,
+   type WrappedPeriod,
+   type WrappedPlay,
+ } from "./metrics.ts";
+@@ -66,7 +67,7 @@ export async function readWrappedSource(source: Source, readPage: (page: number)
+   return { plays, status: { source, state, plays: plays.length } };
+ }
+ 
+-export function readLocalWrappedHistory(userId: number, period: Period) {
++export function readLocalWrappedHistory(userId: number, period: PlayPeriod) {
+   return db
+     .prepare<
+       [number, number, number, number],
+diff --git a/backend/services/wrapped/metrics.ts b/backend/services/wrapped/metrics.ts
+index c055784..f648648 100644
+--- a/backend/services/wrapped/metrics.ts
++++ b/backend/services/wrapped/metrics.ts
+@@ -38,6 +38,9 @@ export type WrappedPlay = {
+ 
+ export type WrappedPeriod = ReturnType<typeof wrappedPeriod>;
+ 
++/** Without a timeZone, plays are counted in the server's own time zone. */
++export type PlayPeriod = Omit<WrappedPeriod, "timeZone"> & { timeZone?: string };
++
+ const DEFAULT_TRACK_MS = 4 * 60_000;
+ const MIRROR_SLACK_MS = 60_000;
+ const MAX_MIRROR_GAP_MS = 30 * 60_000;
+@@ -451,9 +454,9 @@ function aggregateWrappedPlays(
+   };
+ }
+ 
+-export function calculateWrapped(
++export function calculateWrapped<Period extends PlayPeriod>(
+   input: WrappedPlay[],
+-  period: WrappedPeriod,
++  period: Period,
+   enrich: (plays: WrappedPlay[]) => void = () => {},
+ ) {
+   const eligible = input.filter(
 diff --git a/backend/services/wrapped/topPlays.ts b/backend/services/wrapped/topPlays.ts
-index 7e0ecbf..593da41 100644
+index 7e0ecbf..cf6ea20 100644
 --- a/backend/services/wrapped/topPlays.ts
 +++ b/backend/services/wrapped/topPlays.ts
-@@ -29,6 +29,13 @@ const WEEKDAY_INDEX: Record<string, number> = {
+@@ -7,7 +7,13 @@ import type { LibraryEntityGenresRow } from "../../db/rows.ts";
+ import type { TopPlays } from "../friendArt.ts";
+ import { getCachedArtistsByMbid } from "../providers/metadataProvider.ts";
+ import { enrichWrappedPlaysFromLibrary, readLocalWrappedHistory } from "./history.ts";
+-import { calculateWrapped, mergeWrappedPlays, wrappedKey, type WrappedPlay } from "./metrics.ts";
++import {
++  calculateWrapped,
++  mergeWrappedPlays,
++  wrappedKey,
++  type PlayPeriod,
++  type WrappedPlay,
++} from "./metrics.ts";
  
- const known = (mbid: string | null | undefined) => (mbid && MBID_PATTERN.test(mbid) ? mbid : null);
+ const TOP_PLAYS_DAYS = 30;
+ const SIX_MONTHS_DAYS = 180;
+@@ -110,10 +116,9 @@ function loadPreviouslyHeardArtists(userId: number, before: number, artists: str
+   return seen;
+ }
  
-+// ICU reports "Etc/Unknown" when it cannot identify the server's zone (for example with TZ=""). It
-+// keeps UTC time in that case, but Intl.DateTimeFormat rejects the name as a timeZone option.
-+function serverTimeZone() {
-+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-+  return timeZone === "Etc/Unknown" ? "UTC" : timeZone;
-+}
-+
- function rangeStart(now: number, range: ProfileRange) {
-   if (range === "all") return 0;
-   if (range === "6m") return now - SIX_MONTHS_DAYS * DAY_MS;
-@@ -325,7 +332,7 @@ function computeObscurity(
+-function computeHeatmap(plays: WrappedPlay[], timeZone: string) {
++function computeHeatmap(plays: WrappedPlay[]) {
+   const heatmap = Array.from({ length: 168 }, () => 0);
+   const formatter = new Intl.DateTimeFormat("en-US", {
+-    timeZone,
+     weekday: "short",
+     hour: "numeric",
+     hourCycle: "h23",
+@@ -323,9 +328,10 @@ function computeObscurity(
+ }
+ 
  function collectTop(userId: number, now: number, range: ProfileRange = "30d") {
-   const period = {
+-  const period = {
++  // No timeZone: formatters then use the server's zone directly. Its name can't be passed back to
++  // Intl safely, because Node may report one that Intl rejects, such as "Etc/Unknown".
++  const period: PlayPeriod = {
      year: new Date(now).getUTCFullYear(),
 -    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-+    timeZone: serverTimeZone(),
      start: rangeStart(now, range),
      end: now,
    };
+@@ -359,7 +365,7 @@ function collectTop(userId: number, now: number, range: ProfileRange = "30d") {
+     top,
+     artistGenres,
+     albumGenres,
+-    heatmap: plays.length ? computeHeatmap(plays, period.timeZone) : undefined,
++    heatmap: plays.length ? computeHeatmap(plays) : undefined,
+     albumPlayRate: plays.length ? computeAlbumPlayRate(plays) : undefined,
+     discoveryRate,
+     decades: computeDecades(plays, now),

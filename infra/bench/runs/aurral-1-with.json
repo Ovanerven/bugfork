@@ -1,39 +1,49 @@
 {
   "bug": "aurral",
   "arm": "with",
-  "at": "2027-01-01T16:51:45.437Z",
+  "at": "2027-01-02T01:36:07.856Z",
   "void": false,
-  "seconds": 50,
-  "inputTokens": 16,
-  "outputTokens": 5573,
-  "cachedTokens": 277367,
-  "usd": 0.453624,
-  "turns": 21,
-  "started": 1798822305437,
+  "seconds": 107,
+  "inputTokens": 24,
+  "outputTokens": 11738,
+  "cachedTokens": 611319,
+  "usd": 0.8692366,
+  "turns": 33,
+  "started": 1798853767856,
   "repeat": 1,
   "model": "claude-opus-5-6",
   "effort": "high",
   "claude": "2.1.358 (Claude Code)",
-  "rulesCommit": "592431e",
+  "rulesCommit": "8355adf",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
   "capsule": {
     "id": "cap_01MB8GFFQYFDH8XJWSF41M5VJW",
     "needs": "environment",
     "diagnosis": "period.timeZone on /app/backend/services/wrapped/metrics.ts:464: \"Etc/Unknown\" fails, \"UTC\" works",
-    "ms": {
-      "ingest": 1,
-      "image": 40,
-      "boot": 1832,
-      "seed": 3268,
-      "control": 23562,
-      "replay": 1657,
-      "verify": 0,
-      "capture": 196,
-      "diagnose": 20362
+    "diagnose": {
+      "ok": true,
+      "detail": "period.timeZone on /app/backend/services/wrapped/metrics.ts:464: \"Etc/Unknown\" fails, \"UTC\" works"
     },
-    "room": 63
+    "ms": {
+      "ingest": 2,
+      "image": 79,
+      "boot": 1990,
+      "seed": 6453,
+      "control": 47752,
+      "replay": 1512,
+      "verify": 0,
+      "capture": 2065,
+      "diagnose": 20216,
+      "space": 38276
+    },
+    "roomBefore": 166,
+    "room": 151
   },
   "solved": true,
   "judge": "HTTP 200",
-  "secondsToFirstPass": 27,
-  "lookups": []
+  "secondsToFirstPass": 55,
+  "lookups": [
+    "{\"command\":\"cat > $TMPDIR/tc.sh <<'E'\\nmkdir -p /t && cd /t && npm init -y >/dev/null && npm i --no-audit --no-fund typescript@7.0.2 @types/node@26 @types/better-sqlite3 @types/ws >/dev/null 2>&1\\nls node_modules\\nfor v in new old; do\\n  [ $v = new ] && cp /src/backend/services/wrapped/*.ts /app/backend/services/wrapped/ || (cd /app/backend/services/wrapped && cp /orig/*.ts .)\\n  mkdir -p /app/nod"
+  ]
 }

@@ -7,5 +7,4 @@ Error: corrupted migrations: expected previously executed migration 2024-01-01.2
     at async DefaultConnectionProvider.provideConnection (file:///app/packages/kysely/dist/esm/driver/default-connection-provider.js:10:20)
     at async #migrate (file:///app/packages/kysely/dist/esm/migration/migrator.js:184:20)
     at async migrate (file:///app/migrate.js:13:30)
-    at async file:///opt/capsule/service.mjs:36:19
-    at async Server.<anonymous> (file:///opt/capsule/service.mjs:34:5)
+    at async Server.<anonymous> (file:///opt/web/serve.mjs:20:17)

@@ -1,0 +1,22 @@
+{
+  "bug": "powertools-tz",
+  "arm": "without",
+  "at": "2027-01-01T22:35:38.294Z",
+  "void": false,
+  "seconds": 53,
+  "inputTokens": 12,
+  "outputTokens": 5618,
+  "cachedTokens": 188597,
+  "usd": 0.404033,
+  "turns": 9,
+  "started": 1798842938294,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "592431e",
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 41,
+  "lookups": []
+}

@@ -1,0 +1,18 @@
+diff --git a/packages/node-fetch/src/index.js b/packages/node-fetch/src/index.js
+index 7c4aee8..3e352b9 100644
+--- a/packages/node-fetch/src/index.js
++++ b/packages/node-fetch/src/index.js
+@@ -93,6 +93,13 @@ export default async function fetch(url, options_) {
+ 		// Send request
+ 		const request_ = send(parsedURL.toString(), options);
+ 
++		// A keep-alive agent (the default since Node.js 19) returns the socket to its pool even
++		// when we send `Connection: close`. The server is about to close that socket, so the next
++		// request to reuse it fails with "socket hang up". Don't let the agent keep it.
++		if (/(?:^|\W)close(?:$|\W)/i.test(String(request_.getHeader('Connection')))) {
++			request_.shouldKeepAlive = false;
++		}
++
+ 		if (signal) {
+ 			signal.addEventListener('abort', abortAndFinalize);
+ 		}

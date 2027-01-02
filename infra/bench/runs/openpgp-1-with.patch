@@ -1,0 +1,39 @@
+diff --git a/packages/openpgp/dist/node/openpgp.js b/packages/openpgp/dist/node/openpgp.js
+index 698f5ce..3790792 100644
+--- a/packages/openpgp/dist/node/openpgp.js
++++ b/packages/openpgp/dist/node/openpgp.js
+@@ -12842,21 +12842,25 @@ async function nodeDecrypt$1(data, n, e, d, p, q, u, randomPayload) {
+   let key;
+   if (typeof nodeCrypto$6.createPrivateKey !== 'undefined') {
+     const der = RSAPrivateKey.encode(keyObject, 'der');
+-    key = { key: der, format: 'der' , type: 'pkcs1', padding: nodeCrypto$6.constants.RSA_PKCS1_PADDING };
++    key = { key: der, format: 'der' , type: 'pkcs1', padding: nodeCrypto$6.constants.RSA_NO_PADDING };
+   } else {
+     const pem = RSAPrivateKey.encode(keyObject, 'pem', {
+       label: 'RSA PRIVATE KEY'
+     });
+-    key = { key: pem, padding: nodeCrypto$6.constants.RSA_PKCS1_PADDING };
++    key = { key: pem, padding: nodeCrypto$6.constants.RSA_NO_PADDING };
+   }
+-  try {
+-    return new Uint8Array(nodeCrypto$6.privateDecrypt(key, data));
+-  } catch (err) {
+-    if (randomPayload) {
+-      return randomPayload;
+-    }
+-    throw new Error('Decryption error');
++  // Node.js releases with the fix for CVE-2023-46809 can refuse RSA_PKCS1_PADDING in `privateDecrypt`.
++  // Hence, only do the raw RSA operation natively, and check and remove the padding with `emeDecode`,
++  // which does not reveal a padding error if `randomPayload` is given.
++  // Errors thrown by the raw operation do not depend on the padding, so they are not hidden.
++  if (data.length > n.length) {
++    throw new Error('Data too large.');
+   }
++  // Leading zeros are not part of an OpenPGP MPI, but without padding the input must be as long as the modulus
++  const paddedData = new Uint8Array(n.length);
++  paddedData.set(data, n.length - data.length);
++  const encoded = new Uint8Array(nodeCrypto$6.privateDecrypt(key, paddedData));
++  return emeDecode(encoded, randomPayload);
+ }
+ 
+ async function bnDecrypt(data, n, e, d, p, q, u, randomPayload) {

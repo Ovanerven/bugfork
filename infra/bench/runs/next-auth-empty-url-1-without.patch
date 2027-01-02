@@ -1,5 +1,5 @@
 diff --git a/packages/next-auth/lib/parse-url.js b/packages/next-auth/lib/parse-url.js
-index 1549002..a15b0a8 100644
+index 1549002..771931f 100644
 --- a/packages/next-auth/lib/parse-url.js
 +++ b/packages/next-auth/lib/parse-url.js
 @@ -6,15 +6,14 @@ Object.defineProperty(exports, "__esModule", {
@@ -15,13 +15,13 @@ index 1549002..a15b0a8 100644
    }
  
 -  const _url = new URL((_url2 = url) !== null && _url2 !== void 0 ? _url2 : defaultUrl);
-+  // An empty string (e.g. `NEXTAUTH_URL=`) counts as not set.
++  // An environment variable that is set but empty counts as not set.
 +  const _url = new URL(url || defaultUrl);
  
    const path = (_url.pathname === "/" ? defaultUrl.pathname : _url.pathname).replace(/\/$/, "");
    const base = `${_url.origin}${path}`;
 diff --git a/packages/next-auth/react/index.js b/packages/next-auth/react/index.js
-index 87aa214..7992d38 100644
+index 87aa214..cc2ebc4 100644
 --- a/packages/next-auth/react/index.js
 +++ b/packages/next-auth/react/index.js
 @@ -56,8 +56,6 @@ Object.keys(_types).forEach(function (key) {
@@ -33,11 +33,9 @@ index 87aa214..7992d38 100644
  function _getRequireWildcardCache(nodeInterop) { if (typeof WeakMap !== "function") return null; var cacheBabelInterop = new WeakMap(); var cacheNodeInterop = new WeakMap(); return (_getRequireWildcardCache = function _getRequireWildcardCache(nodeInterop) { return nodeInterop ? cacheNodeInterop : cacheBabelInterop; })(nodeInterop); }
  
  function _interopRequireWildcard(obj, nodeInterop) { if (!nodeInterop && obj && obj.__esModule) { return obj; } if (obj === null || _typeof(obj) !== "object" && typeof obj !== "function") { return { default: obj }; } var cache = _getRequireWildcardCache(nodeInterop); if (cache && cache.has(obj)) { return cache.get(obj); } var newObj = {}; var hasPropertyDescriptor = Object.defineProperty && Object.getOwnPropertyDescriptor; for (var key in obj) { if (key !== "default" && Object.prototype.hasOwnProperty.call(obj, key)) { var desc = hasPropertyDescriptor ? Object.getOwnPropertyDescriptor(obj, key) : null; if (desc && (desc.get || desc.set)) { Object.defineProperty(newObj, key, desc); } else { newObj[key] = obj[key]; } } } newObj.default = obj; if (cache) { cache.set(obj, newObj); } return newObj; }
-@@ -66,11 +64,12 @@ function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (O
- 
+@@ -67,10 +65,10 @@ function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (O
  function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = null != arguments[i] ? arguments[i] : {}; i % 2 ? ownKeys(Object(source), !0).forEach(function (key) { (0, _defineProperty2.default)(target, key, source[key]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(target, Object.getOwnPropertyDescriptors(source)) : ownKeys(Object(source)).forEach(function (key) { Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key)); }); } return target; }
  
-+// `||` and not `??`: a variable that is set but empty must fall through to the next one.
  var __NEXTAUTH = {
 -  baseUrl: (0, _parseUrl.default)((_process$env$NEXTAUTH = process.env.NEXTAUTH_URL) !== null && _process$env$NEXTAUTH !== void 0 ? _process$env$NEXTAUTH : process.env.VERCEL_URL).origin,
 +  baseUrl: (0, _parseUrl.default)(process.env.NEXTAUTH_URL || process.env.VERCEL_URL).origin,

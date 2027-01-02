@@ -1,0 +1,20 @@
+{
+  "bug": "aurral",
+  "arm": "original",
+  "at": "2027-01-01T23:41:01.152Z",
+  "void": false,
+  "seconds": 97,
+  "inputTokens": 20,
+  "outputTokens": 9664,
+  "cachedTokens": 470700,
+  "usd": 0.6716500000000001,
+  "turns": 20,
+  "started": 1798846861152,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "592431e",
+  "blocked": [],
+  "lookups": []
+}

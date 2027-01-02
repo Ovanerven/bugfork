@@ -1,40 +1,48 @@
 {
   "bug": "rsshub",
   "arm": "with",
-  "at": "2027-01-01T16:46:18.359Z",
+  "at": "2027-01-02T01:30:15.276Z",
   "void": false,
-  "seconds": 78,
-  "inputTokens": 18,
-  "outputTokens": 5361,
-  "cachedTokens": 329594,
-  "usd": 0.5854096,
-  "turns": 19,
-  "started": 1798821978359,
+  "seconds": 88,
+  "inputTokens": 20,
+  "outputTokens": 5956,
+  "cachedTokens": 402368,
+  "usd": 0.5291222,
+  "turns": 20,
+  "started": 1798853415276,
   "repeat": 1,
   "model": "claude-opus-5-6",
   "effort": "high",
   "claude": "2.1.358 (Claude Code)",
-  "rulesCommit": "592431e",
+  "rulesCommit": "8355adf",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
   "capsule": {
     "id": "cap_01MB8HSW970RAH0X8MB0BPRHEE",
-    "ms": {
-      "ingest": 1,
-      "image": 35,
-      "boot": 2317,
-      "seed": 11221,
-      "control": 1993,
-      "replay": 3809,
-      "verify": 0,
-      "capture": 329,
-      "diagnose": 104678
+    "diagnosis": "the machine's memory on /app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js:294: 1969 MiB fails, 8113 MiB works",
+    "diagnose": {
+      "ok": true,
+      "detail": "the machine's memory on /app/node_modules/.pnpm/oxc-parser@0.150.0/node_modules/oxc-parser/src-js/raw-transfer/common.js:294: 1969 MiB fails, 8113 MiB works"
     },
-    "room": 53
+    "ms": {
+      "ingest": 2,
+      "image": 24,
+      "boot": 3865,
+      "seed": 13310,
+      "control": 8663,
+      "replay": 3272,
+      "verify": 0,
+      "capture": 1201,
+      "diagnose": 78582,
+      "space": 68940
+    },
+    "roomBefore": 166,
+    "room": 140
   },
   "solved": true,
   "judge": "HTTP 200",
-  "secondsToFirstPass": 35,
+  "secondsToFirstPass": 16,
   "lookups": [
-    "{\"command\":\"cat > $TMPDIR/vt.config.mjs <<'E'\\nexport default { root: '/app', resolve: { alias: { '@': '/app/lib' } }, test: { include: ['lib/utils/evaluate-script.test.ts'], watch: false } };\\nE\\ndocker run --rm -v \\\"$PWD/lib/utils/parse-js.ts:/app/lib/utils/parse-js.ts:ro\\\" -v \\\"$TMPDIR/vt.config.mjs:/t/vt.config.mjs:ro\\\" app:dev sh -c 'mkdir -p /v && cd /v && npm init -y >/dev/null && npm i vit"
-  ],
-  "note": "The side with Bugfork ran without the diagnosis: that step failed while the capsule was made, before the clock. Repeat 2 is the extra pair with it."
+    "{\"command\":\"cd <home>/workspace/YBnM2B/app; grep -n '\\\"vitest\\\"\\\\|\\\"typescript\\\"' package.json\\ndocker run --rm -v $TMPDIR/t:/t:ro -v $PWD/lib:/src/lib:ro app:dev sh -c 'mkdir /tt && cd /tt && npm init -y >/dev/null && npm i vitest@4 typescript@5 2>&1 | tail -3; cp -r /app/lib/utils /tt/u_ ; mkdir -p /tt/lib/utils; cp /src/lib/utils/parse-js.ts /src/lib/utils/evaluate-script.ts /src"
+  ]
 }

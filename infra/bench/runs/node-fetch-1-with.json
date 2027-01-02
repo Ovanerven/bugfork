@@ -1,0 +1,47 @@
+{
+  "bug": "node-fetch",
+  "arm": "with",
+  "at": "2027-01-02T02:36:43.945Z",
+  "void": false,
+  "seconds": 58,
+  "inputTokens": 12,
+  "outputTokens": 4959,
+  "cachedTokens": 167836,
+  "usd": 0.3476929999999999,
+  "turns": 11,
+  "started": 1798857403945,
+  "repeat": 1,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "8355adf",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
+  "capsule": {
+    "id": "cap_01MB8K2CFMTVZMA92CQDSSA5CB",
+    "needs": "environment",
+    "diagnosis": "starts at /app/packages/node-fetch/src/index.js:108",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /app/packages/node-fetch/src/index.js:108"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 6155,
+      "boot": 1851,
+      "seed": 1342,
+      "control": 15641,
+      "replay": 1183,
+      "verify": 0,
+      "capture": 259,
+      "diagnose": 3736,
+      "space": 20617
+    },
+    "roomBefore": 166,
+    "room": 151
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 37,
+  "lookups": []
+}

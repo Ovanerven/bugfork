@@ -1,0 +1,32 @@
+diff --git a/packages/@hono/node-server/dist/index.cjs b/packages/@hono/node-server/dist/index.cjs
+index e578de0..b71ee16 100644
+--- a/packages/@hono/node-server/dist/index.cjs
++++ b/packages/@hono/node-server/dist/index.cjs
+@@ -525,6 +525,11 @@ const requestPrototype = {
+ 		if (this[bodyConsumedDirectlyKey]) return true;
+ 		if (this[requestCache]) return this[requestCache].bodyUsed;
+ 		return false;
++	},
++	// The inherited native getter rejects this object: it is not a real Request.
++	// Per the Fetch standard the value is always "half".
++	get duplex() {
++		return "half";
+ 	}
+ };
+ Object.defineProperty(requestPrototype, "signal", { get() {
+diff --git a/packages/@hono/node-server/dist/index.mjs b/packages/@hono/node-server/dist/index.mjs
+index 4f5954d..5065503 100644
+--- a/packages/@hono/node-server/dist/index.mjs
++++ b/packages/@hono/node-server/dist/index.mjs
+@@ -524,6 +524,11 @@ const requestPrototype = {
+ 		if (this[bodyConsumedDirectlyKey]) return true;
+ 		if (this[requestCache]) return this[requestCache].bodyUsed;
+ 		return false;
++	},
++	// The inherited native getter rejects this object: it is not a real Request.
++	// Per the Fetch standard the value is always "half".
++	get duplex() {
++		return "half";
+ 	}
+ };
+ Object.defineProperty(requestPrototype, "signal", { get() {

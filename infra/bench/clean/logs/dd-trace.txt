@@ -1,0 +1,12 @@
+TypeError [ERR_INVALID_ARG_TYPE]: The "this" argument must be an instance of Performance. Received undefined
+    at now (node:internal/perf/performance:139:5)
+    at DatadogSpan._createContext (/app/packages/dd-trace/packages/dd-trace/src/opentracing/span.js:164:60)
+    at new DatadogSpan (/app/packages/dd-trace/packages/dd-trace/src/opentracing/span.js:36:30)
+    at DatadogTracer.startSpan (/app/packages/dd-trace/packages/dd-trace/src/opentracing/tracer.js:56:18)
+    at DatadogTracer.trace (/app/packages/dd-trace/packages/dd-trace/src/tracer.js:32:23)
+    at Tracer.trace (/app/packages/dd-trace/packages/dd-trace/src/noop/proxy.js:30:25)
+    at GET /price (file:///app/server.js:8:45)
+    at Server.<anonymous> (file:///opt/web/serve.mjs:20:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5) {
+  code: 'ERR_INVALID_ARG_TYPE'
+}

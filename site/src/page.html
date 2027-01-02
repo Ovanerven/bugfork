@@ -14,33 +14,40 @@
 <h1><span>You can’t reproduce it.</span> <span>You don’t have to.</span></h1>
 <p class="lead">Bugfork rebuilds the server where a production bug happened, in a Virtax VM that your coding agent can fork.</p>
 
-<figure class="fork"><div class="twins">
-<div class="vm one"><div class="bar"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#body" fill="currentColor"/><use href="#prompt"/></svg><b>Bugfork VM</b><span>Copy 1</span></div>
-<div class="screen"><div class="hold first"><i></i><b>Request paused</b><code>new ArrayBuffer(6 GB)</code></div><div class="app last"><div class="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M5 19h.1"/></svg>Hottest deals</div><div class="err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4q2-3 4 0l8 15q1 2-2 2H4q-3 0-2-2ZM12 9v5m0 3v.2"/></svg>Couldn’t load this feed</div></div></div>
-<div class="bar foot">2 GB RAM<span class="bad last">503 Failed</span></div></div>
-<div class="vm two"><div class="bar"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#body" fill="currentColor"/><use href="#prompt"/></svg><b>Bugfork VM</b><span>Copy 2</span></div>
-<div class="screen"><div class="hold first"><i></i><b>Request paused</b><code>new ArrayBuffer(6 GB)</code></div><div class="hold between"><b class="good">2 GB to 8 GB</b><span>Added while paused</span></div><div class="app last"><div class="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M5 19h.1"/></svg>Hottest deals</div><div class="row"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="11" fill="#e1e6e2"/><path d="M38 21C66 12 55 48 42 43" fill="none" stroke="#333c40" stroke-width="5"/><path d="M23 20L8 16L18 34L14 47Q14 52 21 52H41Q47 52 45 45L39 20Z" fill="#517b73"/><path d="M20 20Q30 10 40 20M14 52H46" stroke="#242c2b" stroke-width="4"/><circle cx="30" cy="13" r="3" fill="#242c2b"/></svg>Example kettle<b>£12.00</b></div><div class="row"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="11" fill="#e8e2d9"/><path d="M13 40V31A19 19 0 0 1 51 31V40" fill="none" stroke="#35363a" stroke-width="6"/><g fill="#4a4948" stroke="#262727" stroke-width="2"><rect x="10" y="31" width="13" height="21" rx="5"/><rect x="41" y="31" width="13" height="21" rx="5"/></g></svg>Example headphones<b>£30.00</b></div></div></div>
-<div class="bar foot"><span class="ram"><span class="first">2 GB RAM</span><span class="last">8 GB RAM</span></span><span class="good last">200 OK</span></div></div>
-</div><figcaption>A real bug, <a href="https://github.com/DIYgod/RSSHub/issues/23332">RSSHub #23332</a>. Same code, same request, only more memory. Virtax copied the running machine in about 0.4&nbsp;s. The products are examples.</figcaption></figure>
+<figure class="story" data-start="{{startMs}}" data-save="{{saveMs}}" data-copy="{{copyMs}}" data-work="{{workMs}}" style="--start:{{startMs}}ms;--copy:{{copyMs}}ms;--fail:{{failMs}}ms;--work:{{workMs}}ms">
+<ol>
+<li class="s1"><div class="vm"><div class="bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3ZM3 9h18"/></svg><b>Your app</b><span>Production</span></div>
+<div class="screen"><div class="app"><div class="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M5 19h.1"/></svg>Hottest deals</div><div class="err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4q2-3 4 0l8 15q1 2-2 2H4q-3 0-2-2ZM12 9v5m0 3v.2"/></svg>Couldn’t load this feed</div></div></div>
+<div class="bar foot">2 GB RAM<span class="bad">503 Failed</span></div></div>
+<p><b>A user hits a bug</b>The Bugfork SDK sends a small record of it, with private data removed.</p></li>
+<li class="s2"><div class="slot"><div class="vm"><div class="bar"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#body" fill="currentColor"/><use href="#prompt"/></svg><b>Bugfork VM</b><span>Virtax</span></div>
+<div class="screen"><div class="hold passing" style="--i:2.7s;--o:calc(2.8s + var(--start))" aria-hidden="true"><b>Starting the same server</b><span class="meter"></span><span>Same versions, same memory</span></div><div class="hold passing" style="--i:calc(3.1s + var(--start));--o:7s" aria-hidden="true"><i></i><b>Same error, paused</b><code>new ArrayBuffer(6 GB)</code></div>
+<div class="forks"><div class="mini m1"><b>Nothing changed</b><span class="clock bad" data-end="{{failMs}}">503 in {{failS}}</span></div><div class="mini m2"><b>More memory</b><span class="clock good" data-end="{{workMs}}">200 in {{workS}}</span></div><p>It needs 6 GB. The server has 2.</p></div></div>
+<div class="bar foot">2 GB RAM<span class="clock good" data-vm>Cause found</span></div></div></div>
+<p><b>Bugfork rebuilds that server</b>It gets the same error, then tests copies of the VM to look for the cause.</p></li>
+<li class="s3"><div class="slot"><div class="vm"><div class="bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v16H2ZM6 9l3 3-3 3M12 15h5"/></svg><b>Your agent</b><span>Copy of the VM</span></div>
+<div class="screen"><div class="hold passing" style="--i:13s;--o:14.6s" aria-hidden="true"><b>Claude’s fix</b><span>Turns off the mode that needs 6 GB</span></div><div class="app"><div class="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M5 19h.1"/></svg>Hottest deals</div><div class="row"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="11" fill="#e1e6e2"/><path d="M38 21C66 12 55 48 42 43" fill="none" stroke="#333c40" stroke-width="5"/><path d="M23 20L8 16L18 34L14 47Q14 52 21 52H41Q47 52 45 45L39 20Z" fill="#517b73"/><path d="M20 20Q30 10 40 20M14 52H46" stroke="#242c2b" stroke-width="4"/><circle cx="30" cy="13" r="3" fill="#242c2b"/></svg>Example kettle<b>£12.00</b></div><div class="row"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="11" fill="#e8e2d9"/><path d="M13 40V31A19 19 0 0 1 51 31V40" fill="none" stroke="#35363a" stroke-width="6"/><g fill="#4a4948" stroke="#262727" stroke-width="2"><rect x="10" y="31" width="13" height="21" rx="5"/><rect x="41" y="31" width="13" height="21" rx="5"/></g></svg>Example headphones<b>£30.00</b></div></div></div>
+<div class="bar foot">2 GB RAM<span class="good ok">200 OK</span></div></div></div>
+<p><b>Your agent fixes it there</b>The user’s request now works, on the same small server.</p></li>
+</ol><span class="record" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11h14v10H5ZM8 11V7a4 4 0 0 1 8 0v4"/></svg>Failed request</span>
+<ul class="speed"><li><b>{{startS}}</b>for Virtax to start the VM</li><li><b>{{saveS}}</b>to save it in the middle of a request</li><li><b>{{copyS}}</b>to copy it, with the request still open</li></ul>
+<figcaption>Virtax on a real bug, <a href="https://github.com/DIYgod/RSSHub/issues/23332">RSSHub #23332</a>. Starting, saving, copying and the two tests play at their real speed. The steps in between are left out: the whole search took {{searchS}}. The products are examples. <button class="again">Play again</button></figcaption></figure>
 
-<section><h2>How it works</h2>
-<ol class="steps">
-<li><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20ZM12 10v5M12 18v.01"/></svg><h3>Your app</h3><p>A user’s request fails.</p></li>
-<li><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11h14v10H5ZM8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Bugfork SDK</h3><p>Sends a small record with private data removed.</p></li>
-<li><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#body" fill="#000"/><use href="#prompt"/></svg><h3>Bugfork VM</h3><p>Gets the same error again and looks for the cause.</p></li>
-<li><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v16H2ZM6 9l3 3-3 3M12 15h5"/></svg><h3>Your agent</h3><p>Fixes it in a copy. The user’s request proves the fix.</p></li>
-</ol></section>
+<section><h2>One search, two answers</h2>
+<p class="text">Bugfork sends the same failing request again in copies of the server, and changes one thing each time.</p>
+{{search}}</section>
 
-<section><h2>20 real bugs</h2>
+<section><h2>20 real bugs, with and without Bugfork</h2>
 <p class="text">{{sum}}</p>
-<div class="row cols" id="cols"><span class="what">Bug</span><span>Project</span><span>With<span class="wide"> Bugfork</span></span><span>Without</span></div>
+{{notice}}
+<div class="row cols" aria-hidden="true"><span class="h1">Time</span><span class="h2">Output tokens</span><span class="h3">Cost</span><span class="n c1 with">With</span><span class="n c1 without">Without</span><span class="n c2 with">With</span><span class="n c2 without">Without</span><span class="n c3 with">With</span><span class="n c3 without">Without</span></div>
 <div id="list">{{list}}</div>
 <details class="how"><summary>How we measured this</summary><ul>
 <li>{{finds}}</li>
 {{about}}
 <li>Every bug comes from a public issue or pull request. The reports are in our own words.</li>
 <li>Umami, RSSHub, aurral, Immich and Web-Check are the real apps. The others are the real library, source file or Node version in a small service that we wrote to show the bug.</li>
-<li>The machine times were measured on 30 and 31 December 2026. The time to copy a machine is the middle value of 7 runs. The others are single runs.</li></ul></details></section>
+<li>The VM times are single runs of 1 January 2027. Rebuild is the time from the record that comes in until the same error is there, with the image already on the host. Save and fork are for the whole VM. Where no request was paused, fork is an earlier measurement, the middle value of 7 runs.</li></ul></details></section>
 
 <section><h2>Use it</h2>
 <div class="docs"><div><h3>Add the SDK next to your error handling</h3>
@@ -55,11 +62,12 @@ app.use("/api/*", hooks.middleware)
 <pre><code>claude mcp add bugfork -- node packages/mcp/dist/cli.js</code></pre></div>
 <div><h3>Read more</h3><ul class="links">
 <li><a href="https://github.com/Ovanerven/bugfork#try-it"><b>Try the demo</b><span>On your own computer, with a simulated VM</span></a></li>
-<li><a href="https://github.com/Ovanerven/bugfork#on-a-real-virtax-host"><b>Run it on Virtax</b><span>Host setup and the real bugs</span></a></li>
+<li><a href="https://github.com/Ovanerven/bugfork/blob/main/infra/bootstrap-host.md"><b>Run it on Virtax</b><span>Host setup and the real bugs</span></a></li>
 <li><a href="https://github.com/Ovanerven/bugfork/blob/main/docs/INTEGRATIONS.md"><b>Integrations</b><span>Next.js, Express, Sentry, Lambda and more</span></a></li>
 <li><a href="https://github.com/Ovanerven/bugfork/blob/main/docs/SAFETY.md"><b>Safety</b><span>What leaves your app, and what never does</span></a></li>
 <li><a href="https://github.com/Ovanerven/bugfork/blob/main/docs/BENCHMARK.md"><b>Benchmark</b><span>The rules for with and without</span></a></li></ul></div></div></section>
 </main>
 <footer><span>Made for the Virtax Holiday Hackathon</span><a href="https://virtax.dev">Virtax</a></footer>
 <script>{
-{{open}}}</script></body></html>
+const runs = {{runs}};
+{{picture}}{{play}}{{open}}}</script></body></html>

@@ -41,7 +41,24 @@ They come from the issue trackers of open-source projects such as Node.js, Paylo
 
 We built the diagnosis while looking at these bugs, and many run the real library in a small service that we wrote. [What is real in each bug](docs/BUGS.md).
 
-**With and without Bugfork.** We are measuring Claude Code on all 20 bugs again. In the first runs, Claude without Bugfork could open parts of Bugfork's code, so we do not count those. [The rules and the first runs](docs/BENCHMARK.md).
+### With and without Bugfork
+
+Claude Code got the same prompt twice, at the same moment. Both sides fixed all 20 bugs.
+
+<div align="center">
+
+| | Without Bugfork | With Bugfork |
+| --- | ---: | ---: |
+| First working fix, median | 48 s | **37 s** |
+| First working fix, all 20 together | 24:03 | **13:34** |
+| Sooner on | 5 bugs | **15 bugs** |
+| Cost, all 20 together | **$9.32** | $10.37 |
+
+</div>
+
+Bugfork helped most on the bugs that took Claude the longest: on Payload, the first working fix came after 1:18 instead of 6:50. On easy bugs there is little to win. These are single runs, and the search in step 3 is not in the times, because it runs before the clock starts. It took 23 to 148 s per bug.
+
+[See every run](https://ovanerven.github.io/bugfork/) or read [the rules and all numbers](docs/BENCHMARK.md).
 
 ## Try it
 

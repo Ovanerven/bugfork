@@ -1,0 +1,88 @@
+diff --git a/packages/@aws-lambda-powertools/logger/lib/cjs/config/EnvironmentVariablesService.js b/packages/@aws-lambda-powertools/logger/lib/cjs/config/EnvironmentVariablesService.js
+index edbda5f..4eaab30 100644
+--- a/packages/@aws-lambda-powertools/logger/lib/cjs/config/EnvironmentVariablesService.js
++++ b/packages/@aws-lambda-powertools/logger/lib/cjs/config/EnvironmentVariablesService.js
+@@ -118,13 +118,37 @@ class EnvironmentVariablesService extends commons_1.EnvironmentVariablesService
+         return value && value.length > 0 ? Number(value) : undefined;
+     }
+     /**
+-     * It returns the value of the `TZ` environment variable or `UTC` if it is not set.
++     * It returns the time zone in the `TZ` environment variable as a name that `Intl` accepts,
++     * or `UTC` if it is not set or has no such name.
++     *
++     * `TZ` is a POSIX setting, so it can hold values that are valid for the system but that make
++     * `Intl.DateTimeFormat` throw: a leading colon (`:America/New_York`), a file
++     * (`:/etc/localtime`, the default in AWS Lambda) or a rule (`CET-1CEST,M3.5.0,M10.5.0/3`).
+      *
+      * @returns {string}
+      */
+     getTimezone() {
+         const value = this.get(this.tzVariable);
+-        return value.length > 0 ? value : 'UTC';
++        if (this.#timezone?.value !== value) {
++            this.#timezone = { value, name: this.#toTimezoneName(value) };
++        }
++        return this.#timezone.name;
++    }
++    /**
++     * The last `TZ` value and its time zone name, so that it is not checked again for each log.
++     */
++    #timezone;
++    #toTimezoneName(value) {
++        const name = value.replace(/^:/, '');
++        if (name.length === 0)
++            return 'UTC';
++        try {
++            new Intl.DateTimeFormat('en', { timeZone: name });
++            return name;
++        }
++        catch {
++            return 'UTC';
++        }
+     }
+ }
+ exports.EnvironmentVariablesService = EnvironmentVariablesService;
+diff --git a/packages/@aws-lambda-powertools/logger/lib/esm/config/EnvironmentVariablesService.js b/packages/@aws-lambda-powertools/logger/lib/esm/config/EnvironmentVariablesService.js
+index 76499e1..6acad44 100644
+--- a/packages/@aws-lambda-powertools/logger/lib/esm/config/EnvironmentVariablesService.js
++++ b/packages/@aws-lambda-powertools/logger/lib/esm/config/EnvironmentVariablesService.js
+@@ -115,13 +115,37 @@ class EnvironmentVariablesService extends CommonEnvironmentVariablesService {
+         return value && value.length > 0 ? Number(value) : undefined;
+     }
+     /**
+-     * It returns the value of the `TZ` environment variable or `UTC` if it is not set.
++     * It returns the time zone in the `TZ` environment variable as a name that `Intl` accepts,
++     * or `UTC` if it is not set or has no such name.
++     *
++     * `TZ` is a POSIX setting, so it can hold values that are valid for the system but that make
++     * `Intl.DateTimeFormat` throw: a leading colon (`:America/New_York`), a file
++     * (`:/etc/localtime`, the default in AWS Lambda) or a rule (`CET-1CEST,M3.5.0,M10.5.0/3`).
+      *
+      * @returns {string}
+      */
+     getTimezone() {
+         const value = this.get(this.tzVariable);
+-        return value.length > 0 ? value : 'UTC';
++        if (this.#timezone?.value !== value) {
++            this.#timezone = { value, name: this.#toTimezoneName(value) };
++        }
++        return this.#timezone.name;
++    }
++    /**
++     * The last `TZ` value and its time zone name, so that it is not checked again for each log.
++     */
++    #timezone;
++    #toTimezoneName(value) {
++        const name = value.replace(/^:/, '');
++        if (name.length === 0)
++            return 'UTC';
++        try {
++            new Intl.DateTimeFormat('en', { timeZone: name });
++            return name;
++        }
++        catch {
++            return 'UTC';
++        }
+     }
+ }
+ export { EnvironmentVariablesService };
