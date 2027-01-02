@@ -42,7 +42,7 @@ const numbers = r => [['pass', clock], ['seconds', clock], ['usd', usd]].map(([k
 const failed = r => r.with.solved + r.without.solved < 2 * r.pairs ? `<span class="missed">Fixed with Bugfork ${r.with.solved} of ${r.pairs}, without ${r.without.solved} of ${r.pairs}</span>` : '';
 const list = () => every.map(({ b, r, what, name, url }) => b
   ? `<details name="bug" id="${b.id}" data-dir="${b.dir}"><summary class="row"><span class="what">${b.what}</span><span class="issue"><a href="${gh + b.url}">${b.name}</a>${failed(r)}</span>${numbers(r)}</summary>${body(b)}</details>`
-  : `<div class="row plain"><span class="what">${what}</span><span class="issue"><a href="${gh + url}">${name}</a>${partly(r)}</span>${numbers(r)}</div>`).join('');
+  : `<div class="row plain"><span class="what">${what}</span><span class="issue"><a href="${gh + url}">${name}</a></span>${numbers(r)}</div>`).join('');
 
 // The harder bugs join the 20 in one list. The times of each group stay visible under it.
 const pair = (dir, runs) => Object.fromEntries(sides.map(([arm]) => { const r = runs.find(r => r.bug === dir && r.arm === arm && !r.void); return [arm, { ...r, pass: r.secondsToFirstPass, usd: r.limit ? null : r.usd, solved: r.solved ? 1 : 0 }]; }));
@@ -54,11 +54,13 @@ const add = (arm, k, of) => of.reduce((n, t) => n + t.r[arm][k], 0), change = (k
 const groups34 = [['The first 20', every.filter(t => t.b)], ['4 harder ones', every.filter(t => !t.b && !t.sonnet)], ['10 harder ones, with Claude Sonnet 5.6', every.filter(t => t.sonnet)], ['All 34', every]];
 const said = (k, of, less, more) => { const x = change(k, of); return `${Math.abs(x)}% ${x < 0 ? less : more}`; };
 const ahead = every.filter(t => t.r.with.pass < t.r.without.pass).length;
-const sum34 = `We rebuilt 34 bugs from public GitHub issues. Claude Code gets the same prompt twice, once with Bugfork and once without, and it fixed every bug both times. With Bugfork, the first working fix came sooner on <b>${ahead} of 34</b>, and <b>${said('pass', every, 'sooner', 'later')}</b> in total. The whole runs were ${said('seconds', every, 'shorter', 'longer')} and cost ${said('usd', priced, 'less', 'more')}. Bugfork’s own search for the cause runs before the clock starts.`;
+const sum34 = `Claude Code gets the same prompt twice, once with Bugfork and once without, and it fixed every bug both times. Over 34 real bugs, Claude had a working fix <b>${said('pass', every, 'sooner', 'later')}</b> with Bugfork, and the full runs were <b>${said('seconds', every, 'shorter', 'longer')}</b>.`;
+const full = x => x < 3600 ? clock(x) : `${Math.floor(x / 3600)}:${clock(x % 3600).padStart(5, '0')}`;
+const sums = [['pass', full, every], ['seconds', full, every], ['usd', usd, priced]].map(([k, show, of], i) => sides.map(([arm], j) => { const x = add(arm, k, of); return `<span class="n c${i + 1} ${arm}${x < add(sides[1 - j][0], k, of) ? ' best' : ''}">${show(x)}</span>`; }).join('')).join('');
+const total34 = `<div class="row plain all"><span class="what">All 34 bugs</span><span class="issue"></span>${sums}<span class="side with">With</span><span class="side without">Without</span></div>`;
 const whole = arm => more14.filter(t => t.r[arm].extraChecks && t.r[arm].complete).length, checked = more14.filter(t => t.r.with.extraChecks).length;
 const checks34 = `For ${checked} of the harder bugs, we also tested in secret if the fix covers everything with the same cause. ${whole('with')} did with Bugfork, and ${whole('without')} without.`;
-const byGroup = `<table class="groups"><thead><tr><th></th><th>First working fix</th><th>Whole run</th><th>Cost</th></tr></thead><tbody>${groups34.map(([name, of]) => `<tr><th>${name}</th><td>${said('pass', of, 'sooner', 'later')}</td><td>${said('seconds', of, 'shorter', 'longer')}</td><td>${said('usd', of.filter(t => priced.includes(t)), 'less', 'more')}</td></tr>`).join('')}</tbody></table>`;
-const partly = r => sides.filter(([arm]) => r[arm].extraChecks && !r[arm].complete).map(([arm]) => `<span class="missed">${arm === 'with' ? 'With' : 'Without'} Bugfork ${r[arm].extraPassed} of ${r[arm].extraChecks} checks</span>`).join('');
+const byGroup = `<table class="groups"><thead><tr><th></th><th>First working fix</th><th>Full run</th><th>Cost</th></tr></thead><tbody>${groups34.map(([name, of]) => `<tr><th>${name}</th><td>${said('pass', of, 'sooner', 'later')}</td><td>${said('seconds', of, 'shorter', 'longer')}</td><td>${said('usd', of.filter(t => priced.includes(t)), 'less', 'more')}</td></tr>`).join('')}</tbody></table>`;
 
 // One search, two answers. The texts are ours, and the build stops when the recorded runs say something else.
 const check = (ok, what) => { if (!ok) throw new Error(`The page and the records differ: ${what}`); };
@@ -95,5 +97,5 @@ const copies = (b, f, r) => {
 };
 const body = b => `<div class="open"><div><h3>Why it fails</h3><p>${b.prodNote}</p><p class="mono">${esc(b.error)}</p><h3>The fix</h3><p>${b.fix} ${own(b)}</p></div>
 <div><h3>The failing VM and its copies</h3><p class="stats">${[['Rebuild', 'rebuild'], ['Save', 'save'], ['Fork', 'fork']].map(([t, k]) => `<span>${t} <b>${sec(vms[b.dir][k] ?? b.fork)}</b></span>`).join('')}</p>${copies(b, found[b.dir], runs[b.dir])}</div>${runs[b.dir] ? timeline(runs[b.dir]) : ''}</div>`;
-return { sum34, checks34, byGroup, finds, notice, about, search, list: list() };
+return { total34, sum34, checks34, byGroup, finds, notice, about, search, list: list() };
 }

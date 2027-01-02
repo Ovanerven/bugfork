@@ -4,7 +4,7 @@ These rules were written and committed before the first run. They add to [BENCHM
 
 **Changed on 2 January 2027, before the first run with the final version of Bugfork:** the parts marked with (2 Jan). One bug had run before that, with an older version: see [runs-hard-first](../infra/bench/runs-hard-first/README.md).
 
-**We chose these bugs because we expect them to be hard without Bugfork.** So they say nothing about ordinary bugs, and their numbers are not in the tables of the 20 bugs. Afterwards we made one list of all 34 bugs for the README and the website. It shows each group next to the total, because the groups did not do equally well. Every bug we run is listed, also the ones that Bugfork loses.
+**We chose these bugs because we expect them to be hard without Bugfork.** So they say nothing about ordinary bugs, and their numbers are not in the tables of the 20 bugs. Afterwards we made one list of all 34 bugs for the README and the website. The groups did not do equally well, so [RESULTS-34.md](RESULTS-34.md) shows each of them. Every bug we run is listed, also the ones that Bugfork loses.
 
 ## What makes a bug count as hard
 

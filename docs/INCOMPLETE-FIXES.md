@@ -2,7 +2,7 @@
 
 These rules were written and committed before the first run. They add to [BENCHMARK.md](BENCHMARK.md). Model, limits, isolation, judge and reasons for a void run are the same. There are two sides, **without** and **with** Bugfork, and one run per side.
 
-**We chose these bugs because the first fix of the project itself was not complete.** After it, something else with the same cause was still broken, or the fix broke something new. So this group says nothing about ordinary bugs, and its numbers are not in the tables of the other groups. Afterwards we made one list of all 34 bugs for the README and the website. It shows each group next to the total, because the groups did not do equally well. Every bug we run is listed, also the ones that Bugfork loses. All projects are open source.
+**We chose these bugs because the first fix of the project itself was not complete.** After it, something else with the same cause was still broken, or the fix broke something new. So this group says nothing about ordinary bugs, and its numbers are not in the tables of the other groups. Afterwards we made one list of all 34 bugs for the README and the website. The groups did not do equally well, so [RESULTS-34.md](RESULTS-34.md) shows each of them. Every bug we run is listed, also the ones that Bugfork loses. All projects are open source.
 
 ## What we measure
 

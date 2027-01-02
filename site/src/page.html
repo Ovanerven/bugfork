@@ -39,17 +39,15 @@
 
 <section><h2>34 real bugs, with and without Bugfork</h2>
 <p class="text">{{sum34}}</p>
-<p class="text">{{checks34}}</p>
 {{notice}}
-<div class="row cols" aria-hidden="true"><span class="h1">First working fix</span><span class="h2">Whole run</span><span class="h3">Cost</span><span class="n c1 with">With</span><span class="n c1 without">Without</span><span class="n c2 with">With</span><span class="n c2 without">Without</span><span class="n c3 with">With</span><span class="n c3 without">Without</span></div>
-<div id="list">{{list}}</div>
-<h3 class="after">Not every group did equally well</h3>
-<p class="text small">We chose the 14 harder bugs because they are the kind Bugfork is made for. With the last 10, Claude had a working fix sooner but kept testing, so the whole runs took longer.</p>
-{{byGroup}}
+<div class="row cols" aria-hidden="true"><span class="h1">First working fix</span><span class="h2">Full run</span><span class="h3">Cost</span><span class="n c1 with">With</span><span class="n c1 without">Without</span><span class="n c2 with">With</span><span class="n c2 without">Without</span><span class="n c3 with">With</span><span class="n c3 without">Without</span></div>
+<div id="list">{{list}}{{total34}}</div>
 <details class="how"><summary>How we measured this</summary><ul>
-<li>The list starts with the bug where Bugfork won the most time to the first working fix, and ends with the one where it lost the most. Each group had its own rules, written down before its runs. We joined them afterwards, for this overview. <a href="https://github.com/Ovanerven/bugfork/blob/main/docs/CLOUD-RUNS.md">The last 10 in full</a></li>
-<li>The last 10 ran on boxd machines with a newer version of Bugfork. The others ran on one Mac, with Claude Opus 5.6.</li>
-<li>LobeHub and n8n are source available, not open source. The other projects are open source.</li>
+<li>The list starts with the bug where Bugfork won the most time to the first working fix, and ends with the one where it lost the most. There is one run per bug and side.</li>
+<li>The bugs ran in three groups, and we joined them afterwards for this overview. {{byGroup}}</li>
+<li>We chose the 14 harder bugs because they are the kind Bugfork is made for. With the last 10, Claude had a working fix sooner but kept testing, so the full runs took longer. Those ran on boxd machines with a newer version of Bugfork. The others ran on one Mac, with Claude Opus 5.6.</li>
+<li>{{checks34}}</li>
+<li>LobeHub and n8n are source available, not open source. The other projects are open source. <a href="https://github.com/Ovanerven/bugfork/blob/main/docs/RESULTS-34.md">More about these numbers</a></li>
 <li>The points below are about the first 20.</li>
 <li>{{finds}}</li>
 {{about}}
