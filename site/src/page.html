@@ -37,24 +37,25 @@
 <p class="text">Bugfork sends the same failing request again in copies of the server, and changes one thing each time.</p>
 {{search}}</section>
 
-<section><h2>20 real bugs, with and without Bugfork</h2>
-<p class="text">{{sum}}</p>
+<section><h2>34 real bugs, with and without Bugfork</h2>
+<p class="text">{{sum34}}</p>
+<p class="text">{{checks34}}</p>
 {{notice}}
 <div class="row cols" aria-hidden="true"><span class="h1">First working fix</span><span class="h2">Whole run</span><span class="h3">Cost</span><span class="n c1 with">With</span><span class="n c1 without">Without</span><span class="n c2 with">With</span><span class="n c2 without">Without</span><span class="n c3 with">With</span><span class="n c3 without">Without</span></div>
 <div id="list">{{list}}</div>
+<h3 class="after">Not every group did equally well</h3>
+<p class="text small">We chose the 14 harder bugs because they are the kind Bugfork is made for. With the last 10, Claude had a working fix sooner but kept testing, so the whole runs took longer.</p>
+{{byGroup}}
 <details class="how"><summary>How we measured this</summary><ul>
+<li>The list starts with the bug where Bugfork won the most time to the first working fix, and ends with the one where it lost the most. Each group had its own rules, written down before its runs. We joined them afterwards, for this overview. <a href="https://github.com/Ovanerven/bugfork/blob/main/docs/CLOUD-RUNS.md">The last 10 in full</a></li>
+<li>The last 10 ran on boxd machines with a newer version of Bugfork. The others ran on one Mac, with Claude Opus 5.6.</li>
+<li>LobeHub and n8n are source available, not open source. The other projects are open source.</li>
+<li>The points below are about the first 20.</li>
 <li>{{finds}}</li>
 {{about}}
 <li>Every bug comes from a public issue or pull request. The reports are in our own words.</li>
 <li>Umami, RSSHub, aurral, Immich and Web-Check are the real apps. The others are the real library, source file or Node version in a small service that we wrote to show the bug.</li>
 <li>The VM times are single runs of 1 January 2027. Rebuild is the time from the record that comes in until the same error is there, with the image already on the host. Save and fork are for the whole VM. Where no request was paused, fork is an earlier measurement, the middle value of 7 runs.</li></ul></details></section>
-
-<section><h2>10 harder bugs</h2>
-<p class="text">{{tenSum}}</p>
-<p class="text">{{tenChecks}}</p>
-<div class="row cols" aria-hidden="true"><span class="h1">First working fix</span><span class="h2">Whole run</span><span class="h3">Cost</span><span class="n c1 with">With</span><span class="n c1 without">Without</span><span class="n c2 with">With</span><span class="n c2 without">Without</span><span class="n c3 with">With</span><span class="n c3 without">Without</span></div>
-<div>{{tenList}}</div>
-<p class="text small after">One run per side, with Claude Sonnet 5.6, each side on its own boxd machine. We picked the bugs and the checks before the runs with Bugfork, and show all of them. The app around each library is a small one that we wrote, except for Etherpad. <a href="https://github.com/Ovanerven/bugfork/blob/main/docs/CLOUD-RUNS.md">All numbers and rules</a></p></section>
 
 <section><h2>Use it</h2>
 <div class="docs"><div><h3>Add the SDK next to your error handling</h3>

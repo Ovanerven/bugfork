@@ -2,7 +2,7 @@
 
 The third round of the benchmark. Each side of each bug runs in its own boxd machine, so that the sides do not share CPU and
 memory, and several bugs can run at the same time. On the Mac both sides shared 7.7 GB, and a type check of Umami ran out of it.
-Nothing of this page belongs to the 20 bugs in [BENCHMARK.md](BENCHMARK.md) or to the tables of the Mac. Their times are never added up.
+Nothing of this page belongs to the 20 bugs in [BENCHMARK.md](BENCHMARK.md) or to the tables of the Mac. We planned to never add up the groups. Afterwards we made one list of all 34 bugs for the README and the website. It shows each group next to the total, because the groups did not do equally well.
 
 ## How a side runs
 

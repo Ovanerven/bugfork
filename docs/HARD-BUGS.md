@@ -4,7 +4,7 @@ These rules were written and committed before the first run. They add to [BENCHM
 
 **Changed on 2 January 2027, before the first run with the final version of Bugfork:** the parts marked with (2 Jan). One bug had run before that, with an older version: see [runs-hard-first](../infra/bench/runs-hard-first/README.md).
 
-**We chose these bugs because we expect them to be hard without Bugfork.** So they say nothing about ordinary bugs, and their numbers are never mixed with the benchmark of 20 bugs. Every bug we run is listed, also the ones that Bugfork loses.
+**We chose these bugs because we expect them to be hard without Bugfork.** So they say nothing about ordinary bugs, and their numbers are not in the tables of the 20 bugs. Afterwards we made one list of all 34 bugs for the README and the website. It shows each group next to the total, because the groups did not do equally well. Every bug we run is listed, also the ones that Bugfork loses.
 
 ## What makes a bug count as hard
 
@@ -41,7 +41,7 @@ The runs are in [runs-hard](../infra/bench/runs-hard).
 - **More time.** We first wrote that no new bug starts after 14:00. Now the last one starts at 20:00, and the results are final at 21:00. We had seen the results of the first six when we changed this.
 - **No extra runs for now.** We promised two more runs for a bug in the film. We use the time and the usage for other bugs, so every bug here has **one run per side**. The film shows only totals over a whole group. One run says little about one bug.
 - **Two sides for the later bugs.** The groups after this one run only "without" and "with", like the 20, to save usage. What "record" showed stays in the results: a good record of the failure already gives much of the win.
-- **Four groups, never mixed:** the 20 of the benchmark, hard (this page), [incomplete first fix](INCOMPLETE-FIXES.md) and small (none ran).
+- **Four groups, each with its own tables:** the 20 of the benchmark, hard (this page), [incomplete first fix](INCOMPLETE-FIXES.md) and small (none ran).
 
 ## Bugs
 
