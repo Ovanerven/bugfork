@@ -1,0 +1,37 @@
+diff --git a/packages/openpgp/dist/node/openpgp.js b/packages/openpgp/dist/node/openpgp.js
+index 698f5ce..9cae8dd 100644
+--- a/packages/openpgp/dist/node/openpgp.js
++++ b/packages/openpgp/dist/node/openpgp.js
+@@ -12842,21 +12842,29 @@ async function nodeDecrypt$1(data, n, e, d, p, q, u, randomPayload) {
+   let key;
+   if (typeof nodeCrypto$6.createPrivateKey !== 'undefined') {
+     const der = RSAPrivateKey.encode(keyObject, 'der');
+-    key = { key: der, format: 'der' , type: 'pkcs1', padding: nodeCrypto$6.constants.RSA_PKCS1_PADDING };
++    key = { key: der, format: 'der' , type: 'pkcs1', padding: nodeCrypto$6.constants.RSA_NO_PADDING };
+   } else {
+     const pem = RSAPrivateKey.encode(keyObject, 'pem', {
+       label: 'RSA PRIVATE KEY'
+     });
+-    key = { key: pem, padding: nodeCrypto$6.constants.RSA_PKCS1_PADDING };
++    key = { key: pem, padding: nodeCrypto$6.constants.RSA_NO_PADDING };
+   }
++  // Node.js security releases (e.g. 20.11.1, CVE-2023-46809) reject RSA_PKCS1_PADDING in `privateDecrypt`.
++  // Hence, only do the raw RSA operation natively, and remove the PKCS#1 v1.5 padding with `emeDecode`.
++  let encoded;
+   try {
+-    return new Uint8Array(nodeCrypto$6.privateDecrypt(key, data));
++    // leading zeros are stripped from the ciphertext MPI, but raw RSA needs an input as long as the modulus
++    const paddedData = data.length < n.length ?
++      util.concatUint8Array([new Uint8Array(n.length - data.length), data]) :
++      data;
++    encoded = new Uint8Array(nodeCrypto$6.privateDecrypt(key, paddedData));
+   } catch (err) {
+     if (randomPayload) {
+       return randomPayload;
+     }
+     throw new Error('Decryption error');
+   }
++  return emeDecode(encoded, randomPayload);
+ }
+ 
+ async function bnDecrypt(data, n, e, d, p, q, u, randomPayload) {

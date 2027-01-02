@@ -1,0 +1,21 @@
+diff --git a/core/server/models/action.js b/core/server/models/action.js
+index 4c90d77..30632aa 100644
+--- a/core/server/models/action.js
++++ b/core/server/models/action.js
+@@ -15,7 +15,15 @@ const Action = ghostBookshelf.Model.extend({
+     },
+ 
+     resource() {
+-        return this.morphTo('resource', ['resource_type', 'resource_id'], ...this.candidates());
++        return this.morphTo(
++            'resource',
++            ['resource_type', 'resource_id'],
++            ...this.candidates(),
++            // `security_action` rows (e.g. "reset authentication") describe a site-wide event. They have no
++            // table or model and their `resource_id` is always null, but Bookshelf throws on a type it doesn't
++            // know. The model given here is only a placeholder: a null id never matches, so no resource is loaded.
++            [Action, 'security_action']
++        );
+     }
+ }, {
+     orderDefaultOptions: function orderDefaultOptions() {

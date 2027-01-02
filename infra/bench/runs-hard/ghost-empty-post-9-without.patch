@@ -1,0 +1,102 @@
+diff --git a/core/server/models/post.js b/core/server/models/post.js
+index d2b227e..eaa538d 100644
+--- a/core/server/models/post.js
++++ b/core/server/models/post.js
+@@ -373,7 +373,8 @@ Post = ghostBookshelf.Model.extend({
+             return;
+         }
+ 
+-        await this.renderIfNeeded(model, options);
++        const sources = await this.fetchMissingLexical([model], options);
++        await this.renderIfNeeded(model, options, sources.get(model));
+     },
+ 
+     onFetchedCollection: async function onFetched(collection, response, options) {
+@@ -381,16 +382,74 @@ Post = ghostBookshelf.Model.extend({
+             return;
+         }
+ 
++        const sources = await this.fetchMissingLexical(collection.models, options);
++
+         for await (const model of collection.models) {
+-            await this.renderIfNeeded(model, options);
++            await this.renderIfNeeded(model, options, sources.get(model));
++        }
++    },
++
++    /**
++     * Queries don't always select the `lexical` column, e.g. the Content API leaves it out for performance.
++     * An unselected column is `undefined` on the model, which says nothing about the value in the database,
++     * so we load it here, but only for the models that may need their html rendering.
++     *
++     * @returns {Promise<Map<object, {id: string, lexical: string}>>} source rows by model, without an entry when
++     *          the column was already selected or the post has no lexical content
++     */
++    fetchMissingLexical: async function fetchMissingLexical(models, options = {}) {
++        const sources = new Map();
++        const incomplete = models.filter(model => model.get('html') === null && model.get('lexical') === undefined);
++
++        if (!incomplete.length) {
++            return sources;
++        }
++
++        const query = ghostBookshelf.knex('posts').select('id', 'lexical').whereNotNull('lexical');
++
++        if (options.transacting) {
++            query.transacting(options.transacting);
++        }
++
++        const withId = incomplete.filter(model => model.id);
++
++        if (withId.length) {
++            const rows = await query.whereIn('id', withId.map(model => model.id));
++            const rowsById = new Map(rows.map(row => [row.id, row]));
++
++            withId.forEach((model) => {
++                if (rowsById.has(model.id)) {
++                    sources.set(model, rowsById.get(model.id));
++                }
++            });
++        } else if (incomplete.length === 1) {
++            // CASE: single read with limited columns, we only know what the post was looked up by
++            const lookup = _.pick(incomplete[0].attributes, ['uuid', 'slug']);
++
++            if (!_.isEmpty(lookup)) {
++                // slugs are only unique per type, don't guess if there is more than one match
++                const rows = await query.where(lookup).limit(2);
++
++                if (rows.length === 1) {
++                    sources.set(incomplete[0], rows[0]);
++                }
++            }
+         }
++
++        // these rows bypass the model's parse() so we need to make the URLs absolute ourselves
++        sources.forEach((row) => {
++            row.lexical = urlUtils.transformReadyToAbsolute(row.lexical);
++        });
++
++        return sources;
+     },
+ 
+-    renderIfNeeded: async function renderIfNeeded(model, options = {}) {
++    renderIfNeeded: async function renderIfNeeded(model, options = {}, source = {id: model.id, lexical: model.get('lexical')}) {
+         // pages can have their html cleared to "queue" a re-render to update dynamic data such
+         // as collection cards. Detect that and re-render here so the page is always up to date
+-        if (model.get('lexical') !== null && model.get('html') === null) {
+-            const html = await lexicalLib.render(model.get('lexical'));
++        // NOTE: html is also null for posts without any content because we store empty strings as NULL
++        if (source.lexical && model.get('html') === null) {
++            const html = await lexicalLib.render(source.lexical);
+             const plaintext = htmlToPlaintext.excerpt(html);
+ 
+             // avoid a DB query if we have no html - knex will set it to an empty string rather than NULL
+@@ -403,7 +462,7 @@ Post = ghostBookshelf.Model.extend({
+             model.set('plaintext', plaintext);
+ 
+             // update database manually using knex to avoid hooks being called multiple times
+-            const query = ghostBookshelf.knex.raw('UPDATE posts SET html = ?, plaintext = ? WHERE id = ?', [html, plaintext, model.id]);
++            const query = ghostBookshelf.knex.raw('UPDATE posts SET html = ?, plaintext = ? WHERE id = ?', [html, plaintext, source.id]);
+             if (options.transacting) {
+                 await query.transacting(options.transacting);
+             } else {

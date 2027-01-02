@@ -1,0 +1,85 @@
+diff --git a/dist/modules/otel/execution-level-tracer.js b/dist/modules/otel/execution-level-tracer.js
+index ba3a9e3..c5b7936 100644
+--- a/dist/modules/otel/execution-level-tracer.js
++++ b/dist/modules/otel/execution-level-tracer.js
+@@ -13,10 +13,14 @@ exports.ExecutionLevelTracer = void 0;
+ const backend_common_1 = require("@n8n/backend-common");
+ const di_1 = require("@n8n/di");
+ const api_1 = require("@opentelemetry/api");
++const core_1 = require("@opentelemetry/core");
+ const execution_level_tracer_types_1 = require("./execution-level-tracer.types");
+ const otel_settings_service_1 = require("./otel-settings.service");
+ const otel_constants_1 = require("./otel.constants");
+ const TRACER_NAME = 'n8n-workflow';
++// The stored tracing context is always W3C (`traceparent`/`tracestate`), so it must not go
++// through the global propagator, whose format depends on `OTEL_PROPAGATORS`.
++const storedContextPropagator = new core_1.W3CTraceContextPropagator();
+ const UNKNOWN_ERROR_TYPE = 'UnknownError';
+ const OBJECT_ERROR_TYPE = 'Object';
+ function isError(status) {
+@@ -181,13 +185,13 @@ let ExecutionLevelTracer = class ExecutionLevelTracer {
+     }
+     parseTraceParentHeaders(tracingContext) {
+         return tracingContext
+-            ? api_1.propagation.extract(api_1.context.active(), tracingContext)
++            ? storedContextPropagator.extract(api_1.context.active(), tracingContext, api_1.defaultTextMapGetter)
+             : api_1.context.active();
+     }
+     buildContinuationLinks(linkTo) {
+         if (!linkTo)
+             return undefined;
+-        const extracted = api_1.propagation.extract(api_1.context.active(), linkTo);
++        const extracted = storedContextPropagator.extract(api_1.context.active(), linkTo, api_1.defaultTextMapGetter);
+         const spanContext = api_1.trace.getSpanContext(extracted);
+         if (!spanContext)
+             return undefined;
+@@ -241,7 +245,9 @@ function buildNodeEndAttributes(params) {
+ }
+ function toTracingParentContext(span) {
+     const carrier = {};
+-    api_1.propagation.inject(api_1.trace.setSpan(api_1.context.active(), span), carrier);
++    storedContextPropagator.inject(api_1.trace.setSpan(api_1.context.active(), span), carrier, api_1.defaultTextMapSetter);
++    if (!carrier.traceparent)
++        return undefined;
+     return { traceparent: carrier.traceparent, tracestate: carrier.tracestate };
+ }
+ function terminateSpan(span, reason) {
+diff --git a/dist/modules/otel/otel-lifecycle-handler.js b/dist/modules/otel/otel-lifecycle-handler.js
+index 726a9a8..c7f23e4 100644
+--- a/dist/modules/otel/otel-lifecycle-handler.js
++++ b/dist/modules/otel/otel-lifecycle-handler.js
+@@ -96,7 +96,9 @@ let OtelLifecycleHandler = class OtelLifecycleHandler {
+                 customAttributes: this.buildWorkflowCustomAttributes(ctx),
+             },
+         });
+-        await this.traceContextService.persist(ctx.executionId, spanContext);
++        if (spanContext) {
++            await this.traceContextService.persist(ctx.executionId, spanContext);
++        }
+     }
+     async onWorkflowResume(ctx) {
+         if (!this.shouldTrace(ctx))
+diff --git a/dist/public-api/v1/controllers/executions.public.controller.js b/dist/public-api/v1/controllers/executions.public.controller.js
+index d1de469..9df1c1c 100644
+--- a/dist/public-api/v1/controllers/executions.public.controller.js
++++ b/dist/public-api/v1/controllers/executions.public.controller.js
+@@ -338,6 +338,10 @@ exports.ExecutionsPublicController = ExecutionsPublicController = __decorate([
+     (0, decorators_1.PublicApiController)('/executions'),
+     __metadata("design:paramtypes", [execution_service_1.ExecutionService, workflow_sharing_service_1.WorkflowSharingService, execution_redaction_proxy_service_1.ExecutionRedactionServiceProxy, config_1.ExecutionsConfig, event_service_1.EventService])
+ ], ExecutionsPublicController);
++function toPublicTracingContext(tracingContext) {
++    // Older rows can hold a context without `traceparent`, e.g. `{}`, which carries no trace.
++    return typeof tracingContext?.traceparent === 'string' ? tracingContext : null;
++}
+ function toBaseFields(execution) {
+     return {
+         finished: execution.finished,
+@@ -352,7 +356,7 @@ function toBaseFields(execution) {
+         workflowId: execution.workflowId,
+         waitTill: execution.waitTill ? execution.waitTill.toISOString() : null,
+         storedAt: execution.storedAt,
+-        tracingContext: execution.tracingContext ?? null,
++        tracingContext: toPublicTracingContext(execution.tracingContext),
+         deduplicationKey: execution.deduplicationKey ?? null,
+         jsonSizeBytes: execution.jsonSizeBytes ?? 0,
+         binaryDataSizeBytes: execution.binaryDataSizeBytes ?? 0,

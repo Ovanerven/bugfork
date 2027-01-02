@@ -1,0 +1,52 @@
+diff --git a/server.js b/server.js
+index 03bdf2b..73940f5 100644
+--- a/server.js
++++ b/server.js
+@@ -94,6 +94,39 @@ const renderPlaceholderPage = async (res, msgId, logs) => {
+   res.status(500).send(htmlContent);
+ };
+ 
++// Astro builds the request URL as `{proto}://{host}:{port}` from the X-Forwarded-* headers.
++// If that isn't a valid URL, it answers with a 500, without logging anything.
++// Proxies may include the port in X-Forwarded-Host as well as in X-Forwarded-Port (Traefik
++// does, on non-default ports), or send comma-separated lists when chained.
++// So tidy these headers up, before handing over to Astro.
++const normalizeForwardedHeaders = (headers) => {
++  const names = ['x-forwarded-proto', 'x-forwarded-host', 'x-forwarded-port'];
++  const original = names.map((name) => headers[name]);
++  if (original.every((value) => value === undefined)) return;
++
++  // When there's several proxies, the first value is the one the client used
++  const [proto, forwardedHost, port] = original.map((value) => value?.split(',')[0].trim());
++  const host = forwardedHost || headers.host;
++  const values = {
++    'x-forwarded-proto': /^(https?|wss?)$/i.test(proto) ? proto : undefined,
++    'x-forwarded-host': forwardedHost,
++    // Only needed if the host doesn't already include a port
++    'x-forwarded-port': /^\d+$/.test(port) && !/:\d*$/.test(host) ? port : undefined,
++  };
++
++  const authority = [host, values['x-forwarded-port']].filter(Boolean).join(':');
++  const isValid = URL.canParse(`http://${authority}`);
++  if (!isValid) {
++    console.warn('Ignoring invalid X-Forwarded-Host / X-Forwarded-Port headers:', original.slice(1));
++  }
++
++  names.forEach((name) => {
++    const keep = values[name] && (isValid || name === 'x-forwarded-proto');
++    if (keep) headers[name] = values[name];
++    else delete headers[name];
++  });
++};
++
+ // Create a single API endpoint to execute all lambda functions
+ app.get(API_DIR, async (req, res) => {
+   const results = {};
+@@ -164,6 +197,7 @@ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+   app.use(async (req, res, next) => {
+     const ssrHandlerPath = path.join(__dirname, 'dist', 'server', 'entry.mjs');
+     import(ssrHandlerPath).then(({ handler: ssrHandler }) => {
++      normalizeForwardedHeaders(req.headers);
+       ssrHandler(req, res, next);
+     }).catch(async err => {
+       renderPlaceholderPage(res, 'notCompiledSsrHandler', err.message);

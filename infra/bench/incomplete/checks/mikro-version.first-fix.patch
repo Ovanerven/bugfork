@@ -1,0 +1,168 @@
+diff --git a/packages/@mikro-orm/core/typings.js b/packages/@mikro-orm/core/typings.js
+index 8c6bec5..0bb668b 100644
+--- a/packages/@mikro-orm/core/typings.js
++++ b/packages/@mikro-orm/core/typings.js
+@@ -79,6 +79,13 @@ export class EntityMetadata {
+             this.sync();
+         }
+     }
++    /** For TPT entities, the version column exists only on the table of the entity that declares it. */
++    ownsVersionProperty() {
++        if (!this.versionProperty) {
++            return false;
++        }
++        return this.inheritanceType !== 'tpt' || !this.ownProps || this.ownProps.some(p => p.name === this.versionProperty);
++    }
+     getPrimaryProps(flatten = false) {
+         const pks = this.primaryKeys.map(pk => this.properties[pk]);
+         if (flatten) {
+diff --git a/packages/@mikro-orm/core/unit-of-work/ChangeSetPersister.js b/packages/@mikro-orm/core/unit-of-work/ChangeSetPersister.js
+index 1fe2669..bbb1ba6 100644
+--- a/packages/@mikro-orm/core/unit-of-work/ChangeSetPersister.js
++++ b/packages/@mikro-orm/core/unit-of-work/ChangeSetPersister.js
+@@ -304,10 +304,10 @@ export class ChangeSetPersister {
+             convertCustomTypes: false,
+         });
+         if (meta.concurrencyCheckKeys.size === 0 &&
+-            (!meta.versionProperty || changeSet.entity[meta.versionProperty] == null)) {
++            (!meta.ownsVersionProperty() || changeSet.entity[meta.versionProperty] == null)) {
+             return this.#driver.nativeUpdate(changeSet.meta.class, cond, changeSet.payload, options);
+         }
+-        if (meta.versionProperty) {
++        if (meta.ownsVersionProperty()) {
+             cond[meta.versionProperty] = this.#platform.convertVersionValue(changeSet.entity[meta.versionProperty], meta.properties[meta.versionProperty]);
+         }
+         this.checkConcurrencyKeys(meta, changeSet, cond);
+@@ -315,14 +315,14 @@ export class ChangeSetPersister {
+     }
+     async checkOptimisticLocks(meta, changeSets, options) {
+         if (meta.concurrencyCheckKeys.size === 0 &&
+-            (!meta.versionProperty || changeSets.every(cs => cs.entity[meta.versionProperty] == null))) {
++            (!meta.ownsVersionProperty() || changeSets.every(cs => cs.entity[meta.versionProperty] == null))) {
+             return;
+         }
+         // skip entity references as they don't have version values loaded
+         changeSets = changeSets.filter(cs => helper(cs.entity).__initialized);
+         const $or = changeSets.map(cs => {
+             const cond = Utils.getPrimaryKeyCond(cs.originalEntity, meta.primaryKeys.concat(...meta.concurrencyCheckKeys));
+-            if (meta.versionProperty) {
++            if (meta.ownsVersionProperty()) {
+                 // @ts-ignore
+                 cond[meta.versionProperty] = this.#platform.convertVersionValue(cs.entity[meta.versionProperty], meta.properties[meta.versionProperty]);
+             }
+@@ -336,7 +336,9 @@ export class ChangeSetPersister {
+                 return o;
+             }, {}),
+         });
+-        const res = await this.#driver.find(meta.root.class, { $or }, options);
++        // TPT tables query their own metadata, as the version column might not live on the root table
++        const target = meta.inheritanceType === 'tpt' ? meta : meta.root;
++        const res = await this.#driver.find(target.class, { $or }, options);
+         if (res.length !== changeSets.length) {
+             // a FK pointing to a composite PK is an array, so the values need to be compared deeply
+             const compare = (a, b, keys) => keys.every(k => equals(a[k], b[k]));
+@@ -356,7 +358,7 @@ export class ChangeSetPersister {
+      * so we use a single query in case of both versioning and default values is used.
+      */
+     async reloadVersionValues(meta, changeSets, options) {
+-        const reloadProps = meta.versionProperty && !this.#usesReturningStatement ? [meta.properties[meta.versionProperty]] : [];
++        const reloadProps = meta.ownsVersionProperty() && !this.#usesReturningStatement ? [meta.properties[meta.versionProperty]] : [];
+         if (changeSets[0].type === ChangeSetType.CREATE) {
+             for (const prop of meta.props) {
+                 if (prop.persist === false) {
+diff --git a/packages/@mikro-orm/core/unit-of-work/UnitOfWork.js b/packages/@mikro-orm/core/unit-of-work/UnitOfWork.js
+index 0d9fa3e..b517744 100644
+--- a/packages/@mikro-orm/core/unit-of-work/UnitOfWork.js
++++ b/packages/@mikro-orm/core/unit-of-work/UnitOfWork.js
+@@ -331,6 +331,7 @@ export class UnitOfWork {
+                     let parentCs = changeSet.tptChangeSets.find(pc => pc.meta === current);
+                     if (!parentCs) {
+                         parentCs = new ChangeSet(entity, changeSet.type, {}, current);
++                        parentCs.originalEntity = changeSet.originalEntity;
+                         changeSet.tptChangeSets.splice(idx, 0, parentCs);
+                     }
+                     idx++;
+@@ -705,13 +706,14 @@ export class UnitOfWork {
+                     payload[pk] = identifiers[i] ?? originalChangeSet.payload[pk];
+                 }
+             }
+-            if (!isCreate && Object.keys(payload).length === 0) {
++            // the table declaring the version property still needs its bump and lock check
++            if (!isCreate && Object.keys(payload).length === 0 && !current.ownsVersionProperty()) {
+                 current = current.tptParent;
+                 continue;
+             }
+             const cs = new ChangeSet(entity, originalChangeSet.type, payload, current);
++            cs.originalEntity = originalChangeSet.originalEntity;
+             if (current === meta) {
+-                cs.originalEntity = originalChangeSet.originalEntity;
+                 leafCs = cs;
+             }
+             else {
+@@ -1208,7 +1210,8 @@ export class UnitOfWork {
+         const addToGroup = (cs) => {
+             // Skip stub TPT changesets with empty payload (e.g. leaf with no own-property changes on UPDATE)
+             if ((cs.type === ChangeSetType.UPDATE || cs.type === ChangeSetType.UPDATE_EARLY) &&
+-                !Utils.hasObjectKeys(cs.payload)) {
++                !Utils.hasObjectKeys(cs.payload) &&
++                !cs.meta.ownsVersionProperty()) {
+                 return;
+             }
+             const group = groups[cs.type];
+diff --git a/packages/@mikro-orm/sql/AbstractSqlDriver.js b/packages/@mikro-orm/sql/AbstractSqlDriver.js
+index 54ba339..d1db0b8 100644
+--- a/packages/@mikro-orm/sql/AbstractSqlDriver.js
++++ b/packages/@mikro-orm/sql/AbstractSqlDriver.js
+@@ -915,7 +915,8 @@ export class AbstractSqlDriver extends DatabaseDriver {
+         if (!options.upsert && options.unionWhere?.length) {
+             where = (await this.applyUnionWhere(meta, where, options, true));
+         }
+-        if (Utils.hasObjectKeys(data)) {
++        // a TPT table declaring the version property is bumped even when only other tables of the hierarchy changed
++        if (Utils.hasObjectKeys(data) || (meta.inheritanceType === 'tpt' && meta.ownsVersionProperty())) {
+             const qb = this.createQueryBuilder(entityName, options.ctx, 'write', options.convertCustomTypes, options.loggerContext).withSchema(this.getSchemaName(meta, options));
+             qb.setAbortOptions(pickAbortOptions(options));
+             if (options.upsert) {
+@@ -941,7 +942,7 @@ export class AbstractSqlDriver extends DatabaseDriver {
+                 qb.update(data).where(where);
+                 // reload generated columns and version fields
+                 const returning = [];
+-                meta.props
++                this.getTableProps(meta)
+                     .filter(prop => (prop.generated && !prop.primary) || prop.version)
+                     .forEach(prop => returning.push(prop.name));
+                 qb.returning(returning);
+@@ -992,7 +993,10 @@ export class AbstractSqlDriver extends DatabaseDriver {
+             }
+         }
+         // reload generated columns and version fields
+-        meta.props.filter(prop => prop.generated || prop.version || prop.primary).forEach(prop => returning.add(prop.name));
++        meta.getPrimaryProps().forEach(prop => returning.add(prop.name));
++        this.getTableProps(meta)
++            .filter(prop => prop.generated || prop.version)
++            .forEach(prop => returning.add(prop.name));
+         const pkCond = Utils.flatten(meta.primaryKeys.map(pk => meta.properties[pk].fieldNames))
+             .map(pk => `${this.platform.quoteIdentifier(pk)} = ?`)
+             .join(' and ');
+@@ -1050,7 +1054,7 @@ export class AbstractSqlDriver extends DatabaseDriver {
+                 return sql;
+             });
+         }
+-        if (meta.versionProperty) {
++        if (meta.ownsVersionProperty()) {
+             const versionProperty = meta.properties[meta.versionProperty];
+             const quotedFieldName = this.platform.quoteIdentifier(versionProperty.fieldNames[0]);
+             sql += `${quotedFieldName} = `;
+diff --git a/packages/@mikro-orm/sql/query/QueryBuilderHelper.js b/packages/@mikro-orm/sql/query/QueryBuilderHelper.js
+index 9c0b661..f402f54 100644
+--- a/packages/@mikro-orm/sql/query/QueryBuilderHelper.js
++++ b/packages/@mikro-orm/sql/query/QueryBuilderHelper.js
+@@ -763,7 +763,7 @@ export class QueryBuilderHelper {
+     }
+     updateVersionProperty(qb, data) {
+         const meta = this.#metadata.find(this.#entityName);
+-        if (!meta?.versionProperty || meta.versionProperty in data) {
++        if (!meta?.ownsVersionProperty() || meta.versionProperty in data) {
+             return;
+         }
+         const versionProperty = meta.properties[meta.versionProperty];

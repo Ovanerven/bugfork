@@ -40,7 +40,7 @@
 <section><h2>20 real bugs, with and without Bugfork</h2>
 <p class="text">{{sum}}</p>
 {{notice}}
-<div class="row cols" aria-hidden="true"><span class="h1">Time</span><span class="h2">Output tokens</span><span class="h3">Cost</span><span class="n c1 with">With</span><span class="n c1 without">Without</span><span class="n c2 with">With</span><span class="n c2 without">Without</span><span class="n c3 with">With</span><span class="n c3 without">Without</span></div>
+<div class="row cols" aria-hidden="true"><span class="h1">First working fix</span><span class="h2">Whole run</span><span class="h3">Cost</span><span class="n c1 with">With</span><span class="n c1 without">Without</span><span class="n c2 with">With</span><span class="n c2 without">Without</span><span class="n c3 with">With</span><span class="n c3 without">Without</span></div>
 <div id="list">{{list}}</div>
 <details class="how"><summary>How we measured this</summary><ul>
 <li>{{finds}}</li>
@@ -48,6 +48,13 @@
 <li>Every bug comes from a public issue or pull request. The reports are in our own words.</li>
 <li>Umami, RSSHub, aurral, Immich and Web-Check are the real apps. The others are the real library, source file or Node version in a small service that we wrote to show the bug.</li>
 <li>The VM times are single runs of 1 January 2027. Rebuild is the time from the record that comes in until the same error is there, with the image already on the host. Save and fork are for the whole VM. Where no request was paused, fork is an earlier measurement, the middle value of 7 runs.</li></ul></details></section>
+
+<section><h2>10 harder bugs</h2>
+<p class="text">{{tenSum}}</p>
+<p class="text">{{tenChecks}}</p>
+<div class="row cols" aria-hidden="true"><span class="h1">First working fix</span><span class="h2">Whole run</span><span class="h3">Cost</span><span class="n c1 with">With</span><span class="n c1 without">Without</span><span class="n c2 with">With</span><span class="n c2 without">Without</span><span class="n c3 with">With</span><span class="n c3 without">Without</span></div>
+<div>{{tenList}}</div>
+<p class="text small after">One run per side, with Claude Sonnet 5.6, each side on its own boxd machine. We picked the bugs and the checks before the runs with Bugfork, and show all of them. The app around each library is a small one that we wrote, except for Etherpad. <a href="https://github.com/Ovanerven/bugfork/blob/main/docs/CLOUD-RUNS.md">All numbers and rules</a></p></section>
 
 <section><h2>Use it</h2>
 <div class="docs"><div><h3>Add the SDK next to your error handling</h3>

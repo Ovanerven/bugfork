@@ -1,0 +1,29 @@
+diff --git a/server.js b/server.js
+index 3d2b514..030cdf9 100644
+--- a/server.js
++++ b/server.js
+@@ -151,6 +151,16 @@ app.use((req, res, next) => {
+   next();
+ });
+ 
++// Astro's Node adapter builds the request URL as `host:x-forwarded-port`, even if the host
++// already includes a port. That makes an invalid URL (e.g. https://example.com:8443:443/), and
++// a 500 on every page. The host's own port is the one the client used, so drop the extra one.
++const dropDuplicateForwardedPort = (req) => {
++  const host = req.headers['x-forwarded-host'] ?? req.headers.host ?? '';
++  if (/:\d*$/.test(host)) {
++    delete req.headers['x-forwarded-port'];
++  }
++};
++
+ // Serve up the GUI - if build dir exists, and GUI feature enabled
+ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+   app.get('/', async (req, res) => {
+@@ -165,6 +175,7 @@ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+   app.use(async (req, res, next) => {
+     const ssrHandlerPath = path.join(__dirname, 'dist', 'server', 'entry.mjs');
+     import(ssrHandlerPath).then(({ handler: ssrHandler }) => {
++      dropDuplicateForwardedPort(req);
+       ssrHandler(req, res, next);
+     }).catch(async err => {
+       renderPlaceholderPage(res, 'notCompiledSsrHandler', err.message);

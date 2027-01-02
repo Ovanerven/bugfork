@@ -1,0 +1,21 @@
+diff --git a/core/server/models/action.js b/core/server/models/action.js
+index 4c90d77..ef60bc3 100644
+--- a/core/server/models/action.js
++++ b/core/server/models/action.js
+@@ -15,7 +15,15 @@ const Action = ghostBookshelf.Model.extend({
+     },
+ 
+     resource() {
+-        return this.morphTo('resource', ['resource_type', 'resource_id'], ...this.candidates());
++        return this.morphTo(
++            'resource',
++            ['resource_type', 'resource_id'],
++            ...this.candidates(),
++            // Security actions (e.g. resetting all authentication) are about the whole site, so they have
++            // no table and are stored with an empty resource_id. Bookshelf throws for any type without a
++            // target, which breaks the whole list, so point them at a model that will never match a row.
++            [ghostBookshelf.model('Action'), 'security_action']
++        );
+     }
+ }, {
+     orderDefaultOptions: function orderDefaultOptions() {

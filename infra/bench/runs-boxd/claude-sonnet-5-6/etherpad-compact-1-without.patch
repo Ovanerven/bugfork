@@ -1,0 +1,112 @@
+diff --git a/src/node/db/Pad.ts b/src/node/db/Pad.ts
+index 8ab3ac9..3a00117 100644
+--- a/src/node/db/Pad.ts
++++ b/src/node/db/Pad.ts
+@@ -50,6 +50,25 @@ type PadSettings = {
+   [pluginKey: string]: any;
+ };
+ 
++// copyPadWithoutHistory (also used by compactPad without keepRevisions) used to store revision 1
++// with a resulting length 2 characters too short in the header and one unused newline at the end of
++// the character bank. compactPad with keepRevisions could then fold the wrong length into revision
++// 0. Such revisions are still in databases, so correct them on read. Only this exact shape is
++// corrected; anything else is returned untouched.
++const repairCopiedChangeset = (revNum: number, changeset: any) => {
++  if (revNum > 1 || typeof changeset !== 'string') return changeset;
++  const {oldLen, newLen, ops, charBank} = unpack(changeset);
++  let inserted = 0;
++  for (const op of deserializeOps(ops)) {
++    if (op.opcode !== '+') return changeset;
++    inserted += op.chars;
++  }
++  if (newLen !== oldLen + inserted - 2) return changeset;
++  const bank = charBank.slice(0, inserted);
++  if (charBank !== bank && charBank !== `${bank}\n`) return changeset;
++  return pack(oldLen, oldLen + inserted, ops, bank);
++};
++
+ const PLUGIN_KEY_RE = /^ep_[a-z0-9_]+$/;
+ // Per-key serialized JSON size cap: ~64 KB. Pad-wide settings are persisted
+ // with the pad and broadcast to every connected client on every change, so
+@@ -358,7 +377,8 @@ class Pad {
+ 
+   async getRevisionChangeset(revNum: number) {
+     // @ts-ignore
+-    return await this.db.getSub(`pad:${this.id}:revs:${revNum}`, ['changeset']);
++    const changeset = await this.db.getSub(`pad:${this.id}:revs:${revNum}`, ['changeset']);
++    return repairCopiedChangeset(revNum, changeset);
+   }
+ 
+   async getRevisionAuthor(revNum: number) {
+@@ -412,7 +432,9 @@ class Pad {
+   }
+ 
+   async getRevision(revNum: number) {
+-    return await this.db.get(`pad:${this.id}:revs:${revNum}`);
++    const revision: any = await this.db.get(`pad:${this.id}:revs:${revNum}`);
++    if (revision == null) return revision;
++    return {...revision, changeset: repairCopiedChangeset(revNum, revision.changeset)};
+   }
+ 
+   async getAllAuthorColors() {
+@@ -776,8 +798,9 @@ class Pad {
+     // added internally, so the pad text on the revision 0 is "\n\n"
+     const oldLength = 2;
+ 
+-    const newLength = assem.getLengthChange();
+-    const newText = oldAText.text;
++    const newLength = oldLength + assem.getLengthChange();
++    // opsFromAText leaves out the final newline, so the character bank must too.
++    const newText = oldAText.text.slice(0, -1);
+ 
+     // create a changeset that removes the previous text and add the newText with
+     // all atributes present on the source pad
+diff --git a/src/tests/backend/specs/compactPad.ts b/src/tests/backend/specs/compactPad.ts
+index 426103f..d75f4e5 100644
+--- a/src/tests/backend/specs/compactPad.ts
++++ b/src/tests/backend/specs/compactPad.ts
+@@ -33,6 +33,44 @@ describe(__filename, function () {
+   });
+ 
+   describe('API.compactPad()', function () {
++    const {checkRep, pack, unpack} = require('../../../static/js/Changeset');
++    const db = require('../../../node/db/DB');
++
++    const makeCopy = async () => {
++      const src = await padManager.getPad(`${padId}-src`, 'copied text\n');
++      await src.copyPadWithoutHistory(padId, false);
++      const pad = await padManager.getPad(padId);
++      for (let i = 0; i < 4; i++) await pad.appendText(`note-${i}\n`);
++      return pad;
++    };
++
++    it('compacts a pad made by copyPadWithoutHistory', async function () {
++      const pad = await makeCopy();
++      checkRep(await pad.getRevisionChangeset(1));
++      const {text} = pad.atext;
++      await api.compactPad(padId, 2);
++      assert.strictEqual((await padManager.getPad(padId)).atext.text, text);
++    });
++
++    // Revision 1 as older versions of copyPadWithoutHistory stored it: the header claims a length
++    // 2 short and the character bank has one extra newline.
++    for (const keep of [1, 2, 3, 4]) {
++      it(`compacts an already stored bad copy, keepRevisions=${keep}`, async function () {
++        const pad = await makeCopy();
++        const key = `pad:${padId}:revs:1`;
++        const rev = await db.get(key);
++        const {oldLen, newLen, ops, charBank} = unpack(rev.changeset);
++        const changeset = pack(oldLen, newLen - oldLen, ops, `${charBank}\n`);
++        assert.throws(() => checkRep(changeset), /claimed length/);
++        await db.set(key, {...rev, changeset});
++        const {text} = pad.atext;
++        await api.compactPad(padId, keep);
++        const reloaded = await padManager.getPad(padId);
++        await reloaded.check();
++        assert.strictEqual(reloaded.atext.text, text);
++      });
++    }
++
+     it('collapses all history when keepRevisions is omitted', async function () {
+       const pad = await padManager.getPad(padId);
+       await pad.appendText('marker-alpha\n');

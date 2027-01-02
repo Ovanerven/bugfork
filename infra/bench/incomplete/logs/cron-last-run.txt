@@ -1,0 +1,6 @@
+Error: Invalid expression, loop limit exceeded
+    at #findSchedule (/app/packages/cron-parser/dist/CronExpression.js:513:19)
+    at CronExpression.prev (/app/packages/cron-parser/dist/CronExpression.js:217:34)
+    at POST /jobs/last (file:///app/server.js:11:56)
+    at Server.<anonymous> (file:///opt/web/serve.mjs:20:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)

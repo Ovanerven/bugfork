@@ -1,0 +1,16 @@
+diff --git a/packages/pricing/dist/services/pricing-module.js b/packages/pricing/dist/services/pricing-module.js
+index d7691cc..fe025ee 100644
+--- a/packages/pricing/dist/services/pricing-module.js
++++ b/packages/pricing/dist/services/pricing-module.js
+@@ -484,8 +484,10 @@ class PricingModuleService extends BaseClass {
+             if (hasRulesInput) {
+                 entry.price_rules = rules;
+                 entry.rules_count = rules.length;
+-                delete entry.rules;
+             }
++            // `rules` is not a column of price. Drop it even when it is empty, or
++            // updating an existing price fails.
++            delete entry.rules;
+             if ((0, utils_1.isDefined)(entry.currency_code)) {
+                 entry.currency_code = (0, utils_1.normalizeCurrencyCode)(entry.currency_code);
+             }

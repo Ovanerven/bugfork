@@ -1,0 +1,32 @@
+diff --git a/core/server/models/post.js b/core/server/models/post.js
+index d2b227e..8cb5240 100644
+--- a/core/server/models/post.js
++++ b/core/server/models/post.js
+@@ -390,7 +390,26 @@ Post = ghostBookshelf.Model.extend({
+         // pages can have their html cleared to "queue" a re-render to update dynamic data such
+         // as collection cards. Detect that and re-render here so the page is always up to date
+         if (model.get('lexical') !== null && model.get('html') === null) {
+-            const html = await lexicalLib.render(model.get('lexical'));
++            let lexical = model.get('lexical');
++
++            // the query may not have selected the lexical column (e.g. Content API browse requests exclude it),
++            // in that case the value is undefined rather than null and we need to load it before we can render
++            if (lexical === undefined && model.id) {
++                const lexicalQuery = ghostBookshelf.knex('posts').where('id', model.id).first('lexical');
++                if (options.transacting) {
++                    lexicalQuery.transacting(options.transacting);
++                }
++                const row = await lexicalQuery;
++                // same transform as parse() applies to fetched attributes
++                lexical = row?.lexical && urlUtils.transformReadyToAbsolute(row.lexical);
++            }
++
++            // CASE: nothing to render, e.g. a mobiledoc post without any content
++            if (!lexical) {
++                return model;
++            }
++
++            const html = await lexicalLib.render(lexical);
+             const plaintext = htmlToPlaintext.excerpt(html);
+ 
+             // avoid a DB query if we have no html - knex will set it to an empty string rather than NULL

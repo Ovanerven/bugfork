@@ -1,0 +1,29 @@
+diff --git a/packages/pricing/dist/services/pricing-module.js b/packages/pricing/dist/services/pricing-module.js
+index d7691cc..1bbcb63 100644
+--- a/packages/pricing/dist/services/pricing-module.js
++++ b/packages/pricing/dist/services/pricing-module.js
+@@ -484,19 +484,21 @@ class PricingModuleService extends BaseClass {
+             if (hasRulesInput) {
+                 entry.price_rules = rules;
+                 entry.rules_count = rules.length;
+-                delete entry.rules;
+             }
++            // `rules` is not a column of a price. Also remove an empty `{}`, which leaves the existing rules as they are
++            delete entry.rules;
+             if ((0, utils_1.isDefined)(entry.currency_code)) {
+                 entry.currency_code = (0, utils_1.normalizeCurrencyCode)(entry.currency_code);
+             }
+             const entryHash = hashPrice(entry);
+             // We want to keep the existing rules as they might already have ids, but any other data should come from the updated input
+             const existing = existingPricesMap.get(entryHash);
+-            if (existing) {
++            // A price that names its id is that price, even if another one looks the same
++            if (existing && (!entry.id || entry.id === existing.id)) {
+                 entry.id = existing.id ?? entry.id;
+                 entry.price_rules = existing.price_rules ?? entry.price_rules;
+             }
+-            pricesToUpsert.set(entryHash, entry);
++            pricesToUpsert.set(entry.id ?? entryHash, entry);
+         });
+         return Array.from(pricesToUpsert.values());
+     }

@@ -1,0 +1,123 @@
+diff --git a/src/node/db/Pad.ts b/src/node/db/Pad.ts
+index dc8e7ec..565b6ff 100644
+--- a/src/node/db/Pad.ts
++++ b/src/node/db/Pad.ts
+@@ -23,7 +23,7 @@ const groupManager = require('./GroupManager');
+ const CustomError = require('../utils/customError');
+ import readOnlyManager from './ReadOnlyManager';
+ import randomString from '../utils/randomstring';
+-import {SYSTEM_AUTHOR_ID} from '../utils/SystemAuthor';
++import {SYSTEM_AUTHOR_ID, isSystemAuthor} from '../utils/SystemAuthor';
+ const hooks = require('../../static/js/pluginfw/hooks');
+ import pad_utils from "../../static/js/pad_utils";
+ import {SmartOpAssembler} from "../../static/js/SmartOpAssembler";
+@@ -871,7 +871,10 @@ class Pad {
+ 
+     // initialize the pad with a new line to avoid getting the defaultText
+     const dstPad = await padManager.getPad(destinationID, '\n', authorId);
+-    dstPad.pool = this.pool.clone();
++    // Add to the destination's pool, never replace it: its revision 0 is already stored and refers
++    // to that pool by number. Replacing it dropped the system author that revision 0 was written
++    // by, so the copy failed pad.check().
++    this.pool.eachAttrib((k, v) => dstPad.pool.putAttrib([k, v]));
+ 
+     const oldAText = this.atext;
+ 
+@@ -886,11 +889,11 @@ class Pad {
+     const assem = new SmartOpAssembler();
+     for (const op of opsFromAText(oldAText)) {
+       if (op.opcode === '+') {
+-        const map = AttributeMap.fromString(op.attribs, dstPad.pool);
+-        if (!map.get('author')) {
+-          map.set('author', replayAuthorId);
+-          op.attribs = map.toString();
+-        }
++        // The two pools number the same attribute differently.
++        const map = new AttributeMap(dstPad.pool)
++            .update(AttributeMap.fromString(op.attribs, this.pool));
++        if (!map.get('author')) map.set('author', replayAuthorId);
++        op.attribs = map.toString();
+       }
+       assem.append(op);
+     }
+@@ -1146,7 +1149,9 @@ class Pad {
+       try {
+         assert(authorId != null);
+         assert.equal(typeof authorId, 'string');
+-        if (authorId) authorIds.add(authorId);
++        // Pads made by copyPadWithoutHistory() up to 3.6.0 have the system author on revision 0
++        // but not in the pool. Those records are already stored, so accept them.
++        if (authorId && !(r === 0 && isSystemAuthor(authorId))) authorIds.add(authorId);
+         assert(timestamp != null);
+         assert.equal(typeof timestamp, 'number');
+         assert(timestamp > 0);
+diff --git a/src/tests/backend/specs/copyPadWithoutHistoryIntegrity.ts b/src/tests/backend/specs/copyPadWithoutHistoryIntegrity.ts
+index 94834f8..5e8c3b5 100644
+--- a/src/tests/backend/specs/copyPadWithoutHistoryIntegrity.ts
++++ b/src/tests/backend/specs/copyPadWithoutHistoryIntegrity.ts
+@@ -21,6 +21,7 @@ const common = require('../common');
+ const padManager = require('../../../node/db/PadManager');
+ const db = require('../../../node/db/DB');
+ const api = require('../../../node/db/API');
++const authorManager = require('../../../node/db/AuthorManager');
+ const settings = require('../../../node/utils/Settings');
+ const Changeset = require('../../../static/js/Changeset');
+ 
+@@ -109,6 +110,57 @@ describe(__filename, function () {
+     });
+   });
+ 
++  describe('source pad whose pool lacks the system author', function () {
++    // The copy's revision 0 is written by the system author. Replacing the copy's pool with the
++    // source's then lost that author, and pad.check() failed on the copy.
++    const makeAuthoredSource = async () => {
++      const author = await authorManager.createAuthor('copy test');
++      const pad = await padManager.getPad(common.randomString(), 'Minutes\n', author.authorID);
++      assert.deepEqual(pad.getAllAuthors(), [author.authorID]);
++      return {pad, authorId: author.authorID};
++    };
++
++    const copyOf = async (src: any) => {
++      const dstId = common.randomString();
++      await src.copyPadWithoutHistory(dstId, false);
++      padManager.unloadPad(dstId);
++      return await padManager.getPad(dstId);
++    };
++
++    it('keeps every revision author in the pool of the copy', async function () {
++      const {pad: src, authorId} = await makeAuthoredSource();
++      const dst = await copyOf(src);
++
++      assert.deepEqual(dst.getAllAuthors().sort(), [authorId, 'a.etherpad-system'].sort());
++      // Revision 0 must still refer to the author it was written with.
++      const rev0 = await dst.getInternalRevisionAText(0);
++      assert.equal(dst.apool().getAttribValue(Number(/\*(\w+)/.exec(rev0.attribs)![1])),
++          'a.etherpad-system');
++      assert.equal((await dst.getInternalRevisionAText(1)).text, src.atext.text);
++      await dst.check();
++    });
++
++    it('can clean up a pad that is stored without the system author in its pool', async function () {
++      // 3.6.0 left copies like this: revision 0 by the system author, but only the source's
++      // attributes in the pool.
++      const {pad, authorId} = await makeAuthoredSource();
++      const padId = pad.id;
++      for (let i = 0; i < 3; i++) await pad.appendText(`item ${i}\n`, authorId);
++      const text = pad.atext.text;
++      const rev0 = await db.get(`pad:${padId}:revs:0`);
++      rev0.meta.author = 'a.etherpad-system';
++      await db.set(`pad:${padId}:revs:0`, rev0);
++      padManager.unloadPad(padId);
++
++      assert.equal((await api.compactPad(padId, 2)).ok, true);
++
++      padManager.unloadPad(padId);
++      const after = await padManager.getPad(padId);
++      assert.equal(after.atext.text, text);
++      await after.check();
++    });
++  });
++
+   describe('compactPad() full collapse', function () {
+     it('preserves the text and leaves the pad checkable', async function () {
+       const src = await makeSourcePad();

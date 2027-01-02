@@ -65,7 +65,7 @@ for (const { bug } of json('infra/bench/bugs.json')) {
     .map((n) => ({ n, with: of('with', n), without: of('without', n) })).filter((p) => p.with && p.without);
   if (!pairs.length) continue;
   const good = pairs.some((p) => !p.with.note) ? pairs.filter((p) => !p.with.note) : pairs;
-  const sum = (arm) => ({ ...Object.fromEntries(['seconds', 'outputTokens', 'usd'].map((k) => [k, median(good.map((p) => p[arm][k]))])), solved: good.filter((p) => p[arm].solved).length,
+  const sum = (arm) => ({ ...Object.fromEntries(['seconds', 'usd'].map((k) => [k, median(good.map((p) => p[arm][k]))])), solved: good.filter((p) => p[arm].solved).length, pass: median(good.map((p) => p[arm].secondsToFirstPass)),
     low: Math.min(...good.map((p) => p[arm].seconds)), high: Math.max(...good.map((p) => p[arm].seconds)) });
   results[bug] = { pairs: good.length, with: sum('with'), without: sum('without'), others: pairs.filter((p) => !good.includes(p)).map((p) => ({ with: p.with.seconds, without: p.without.seconds })) };
   // The session to draw: the first of these pairs, when its recording is here and is the same run.
@@ -100,14 +100,14 @@ const vms = Object.fromEntries(json('infra/bench/bugs.json').map(({ bug }) => {
 // One file with everything in it, so that it also works when only index.html is opened.
 const src = (f) => readFileSync('site/src/' + f, 'utf8');
 const days = counted.map((r) => r.at).filter(Boolean).sort();
-const { finds, sum, notice, about, list, search } = render({ results, runs, found, vms, provisional, searches, days: days.length ? days : [json(file).measuredAt],
-  space: json('infra/trace/space/luxon-tamil.json'), zones: json('infra/trace/neighbours/umami.json'), order: json('infra/bench/bugs.json').map((b) => b.bug) });
+const { tenSum, tenChecks, tenList, finds, sum, notice, about, list, search } = render({ results, runs, found, vms, provisional, searches, days: days.length ? days : [json(file).measuredAt],
+  space: json('infra/trace/space/luxon-tamil.json'), zones: json('infra/trace/neighbours/umami.json'), order: json('infra/bench/bugs.json').map((b) => b.bug), boxd: json('infra/bench/results-boxd-claude-sonnet-5-6.json') });
 // The picture on top: the diagnosis of RSSHub, with its real times.
 const shown = json('infra/trace/results/rsshub.json'), { paused, untouched, tries } = shown.diagnosis, grown = tries.find((t) => t.fixed);
 const secs = (ms) => `${(ms / 1000).toFixed(1)} s`, real = { start: shown.timeline.find((t) => t.step === 'boot').ms, save: paused.saveMs, copy: grown.forkMs, fail: untouched.ms, work: grown.ms, search: shown.diagnosis.ms };
 const parts = {
   ...Object.fromEntries(Object.entries(real).flatMap(([k, ms]) => [[k + 'Ms', ms], [k + 'S', ms > 10000 ? `${Math.round(ms / 1000)} s` : secs(Math.round(ms / 100) * 100)]])), picture: src('picture.js'),
-  finds, sum, notice, search, about: about.map((t) => `<li>${t}</li>`).join('\n'), list, style: src('style.css'), open: src('open.js'), play: src('play.js'),
+  tenSum, tenChecks, tenList, finds, sum, notice, search, about: about.map((t) => `<li>${t}</li>`).join('\n'), list, style: src('style.css'), open: src('open.js'), play: src('play.js'),
   // The player needs only the time and the text of each step.
   runs: JSON.stringify(Object.fromEntries(Object.entries(runs).map(([b, r]) => [b, Object.fromEntries(['with', 'without'].map((k) => [k, { pass: r[k].pass, end: r[k].end, steps: r[k].steps.map((x) => [x.s, x.text]) }]))]))).replaceAll('<', '\\u003c'),
   icon: 'data:image/svg+xml,' + encodeURIComponent(src('mark.svg')),

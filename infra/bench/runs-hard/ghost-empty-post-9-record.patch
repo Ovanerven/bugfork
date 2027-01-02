@@ -1,0 +1,50 @@
+diff --git a/core/server/models/post.js b/core/server/models/post.js
+index d2b227e..e877091 100644
+--- a/core/server/models/post.js
++++ b/core/server/models/post.js
+@@ -390,7 +390,21 @@ Post = ghostBookshelf.Model.extend({
+         // pages can have their html cleared to "queue" a re-render to update dynamic data such
+         // as collection cards. Detect that and re-render here so the page is always up to date
+         if (model.get('lexical') !== null && model.get('html') === null) {
+-            const html = await lexicalLib.render(model.get('lexical'));
++            let lexical = model.get('lexical');
++
++            // `undefined` means the column was not part of the query, e.g. the Content API leaves
++            // it out when browsing. Load it separately, without setting it on the model, so the
++            // source is rendered without being exposed to code that didn't ask for it
++            if (lexical === undefined) {
++                lexical = await this.fetchLexical(model, options);
++            }
++
++            // no lexical source to render from, e.g. mobiledoc posts
++            if (!lexical) {
++                return model;
++            }
++
++            const html = await lexicalLib.render(lexical);
+             const plaintext = htmlToPlaintext.excerpt(html);
+ 
+             // avoid a DB query if we have no html - knex will set it to an empty string rather than NULL
+@@ -414,6 +428,22 @@ Post = ghostBookshelf.Model.extend({
+         return model;
+     },
+ 
++    fetchLexical: async function fetchLexical(model, options = {}) {
++        if (!model.id) {
++            return null;
++        }
++
++        // use knex directly to avoid triggering the fetch hooks again
++        const query = ghostBookshelf.knex('posts').where('id', model.id).first('lexical');
++        if (options.transacting) {
++            query.transacting(options.transacting);
++        }
++        const row = await query;
++
++        // stored URLs contain __GHOST_URL__, match what parse() does for regular fetches
++        return row?.lexical ? urlUtils.transformReadyToAbsolute(row.lexical) : null;
++    },
++
+     /**
+      * We update the tags after the Post was inserted.
+      * We update the tags before the Post was updated, see `onSaving` event.

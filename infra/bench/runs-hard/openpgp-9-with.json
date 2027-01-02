@@ -1,0 +1,47 @@
+{
+  "bug": "openpgp",
+  "arm": "with",
+  "at": "2027-01-02T03:17:50.362Z",
+  "void": false,
+  "seconds": 72,
+  "inputTokens": 16,
+  "outputTokens": 7844,
+  "cachedTokens": 225289,
+  "usd": 0.4150588,
+  "turns": 14,
+  "started": 1798859870362,
+  "repeat": 9,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "49531a0",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
+  "capsule": {
+    "id": "cap_01MB8K1N1GB47RC6NAPRAHK66X",
+    "needs": "environment",
+    "diagnosis": "starts at /app/packages/openpgp/dist/node/openpgp.js:12853",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /app/packages/openpgp/dist/node/openpgp.js:12853"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 31,
+      "boot": 1826,
+      "seed": 1751,
+      "control": 17168,
+      "replay": 1531,
+      "verify": 0,
+      "capture": 300,
+      "diagnose": 5789,
+      "space": 21499
+    },
+    "roomBefore": 166,
+    "room": 154
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 26,
+  "lookups": []
+}

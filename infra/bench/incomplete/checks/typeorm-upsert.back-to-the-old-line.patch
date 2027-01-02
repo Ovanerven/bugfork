@@ -1,0 +1,13 @@
+diff --git a/packages/typeorm/query-builder/InsertQueryBuilder.js b/packages/typeorm/query-builder/InsertQueryBuilder.js
+index 0fca873..c44447d 100644
+--- a/packages/typeorm/query-builder/InsertQueryBuilder.js
++++ b/packages/typeorm/query-builder/InsertQueryBuilder.js
+@@ -357,7 +357,7 @@ class InsertQueryBuilder extends QueryBuilder_1.QueryBuilder {
+                         DriverUtils_1.DriverUtils.isPostgresFamily(this.connection.driver)) {
+                         query += ` WHERE (`;
+                         query += overwrite
+-                            .map((column) => `${this.escape(this.alias)}.${this.escape(column)} IS DISTINCT FROM EXCLUDED.${this.escape(column)}`)
++                            .map((column) => `${tableName}.${this.escape(column)} IS DISTINCT FROM EXCLUDED.${this.escape(column)}`)
+                             .join(" OR ");
+                         query += ") ";
+                     }

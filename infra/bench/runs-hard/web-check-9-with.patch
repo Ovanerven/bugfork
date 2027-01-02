@@ -1,0 +1,35 @@
+diff --git a/server.js b/server.js
+index 03bdf2b..0f72772 100644
+--- a/server.js
++++ b/server.js
+@@ -150,6 +150,22 @@ app.use((req, res, next) => {
+   next();
+ });
+ 
++// Astro's SSR handler builds the request URL as `proto://host:x-forwarded-port`, which
++// is invalid (and so a silent 500) if the host already has a port, as it can behind a proxy.
++// It also can't read the comma-separated lists sent when there's more than one proxy.
++const normalizeForwardedHeaders = (headers) => {
++  ['x-forwarded-proto', 'x-forwarded-host', 'x-forwarded-port'].forEach((name) => {
++    if (headers[name] === undefined) return;
++    const clientValue = headers[name].split(',')[0].trim();
++    if (clientValue) headers[name] = clientValue;
++    else delete headers[name];
++  });
++  const host = headers['x-forwarded-host'] ?? headers.host ?? '';
++  if (/:\d*$/.test(host)) {
++    delete headers['x-forwarded-port']; // The port in the host takes precedence
++  }
++};
++
+ // Serve up the GUI - if build dir exists, and GUI feature enabled
+ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+   app.get('/', async (req, res) => {
+@@ -164,6 +180,7 @@ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+   app.use(async (req, res, next) => {
+     const ssrHandlerPath = path.join(__dirname, 'dist', 'server', 'entry.mjs');
+     import(ssrHandlerPath).then(({ handler: ssrHandler }) => {
++      normalizeForwardedHeaders(req.headers);
+       ssrHandler(req, res, next);
+     }).catch(async err => {
+       renderPlaceholderPage(res, 'notCompiledSsrHandler', err.message);

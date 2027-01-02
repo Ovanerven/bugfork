@@ -1,0 +1,52 @@
+diff --git a/dist/modules/otel/execution-level-tracer.js b/dist/modules/otel/execution-level-tracer.js
+index ba3a9e3..491c65f 100644
+--- a/dist/modules/otel/execution-level-tracer.js
++++ b/dist/modules/otel/execution-level-tracer.js
+@@ -242,6 +242,9 @@ function buildNodeEndAttributes(params) {
+ function toTracingParentContext(span) {
+     const carrier = {};
+     api_1.propagation.inject(api_1.trace.setSpan(api_1.context.active(), span), carrier);
++    // No W3C header is injected when the SDK is disabled or failed to start, or when `OTEL_PROPAGATORS` omits `tracecontext`.
++    if (!carrier.traceparent)
++        return undefined;
+     return { traceparent: carrier.traceparent, tracestate: carrier.tracestate };
+ }
+ function terminateSpan(span, reason) {
+diff --git a/dist/modules/otel/otel-lifecycle-handler.js b/dist/modules/otel/otel-lifecycle-handler.js
+index 726a9a8..2db4449 100644
+--- a/dist/modules/otel/otel-lifecycle-handler.js
++++ b/dist/modules/otel/otel-lifecycle-handler.js
+@@ -96,7 +96,8 @@ let OtelLifecycleHandler = class OtelLifecycleHandler {
+                 customAttributes: this.buildWorkflowCustomAttributes(ctx),
+             },
+         });
+-        await this.traceContextService.persist(ctx.executionId, spanContext);
++        if (spanContext)
++            await this.traceContextService.persist(ctx.executionId, spanContext);
+     }
+     async onWorkflowResume(ctx) {
+         if (!this.shouldTrace(ctx))
+diff --git a/dist/public-api/v1/controllers/executions.public.controller.js b/dist/public-api/v1/controllers/executions.public.controller.js
+index d1de469..3d99eb5 100644
+--- a/dist/public-api/v1/controllers/executions.public.controller.js
++++ b/dist/public-api/v1/controllers/executions.public.controller.js
+@@ -338,6 +338,10 @@ exports.ExecutionsPublicController = ExecutionsPublicController = __decorate([
+     (0, decorators_1.PublicApiController)('/executions'),
+     __metadata("design:paramtypes", [execution_service_1.ExecutionService, workflow_sharing_service_1.WorkflowSharingService, execution_redaction_proxy_service_1.ExecutionRedactionServiceProxy, config_1.ExecutionsConfig, event_service_1.EventService])
+ ], ExecutionsPublicController);
++// Executions can be stored with a tracing context that has no `traceparent` (e.g. `{}`), which the response DTO rejects.
++function toPublicTracingContext(tracingContext) {
++    return typeof tracingContext?.traceparent === 'string' ? tracingContext : null;
++}
+ function toBaseFields(execution) {
+     return {
+         finished: execution.finished,
+@@ -352,7 +356,7 @@ function toBaseFields(execution) {
+         workflowId: execution.workflowId,
+         waitTill: execution.waitTill ? execution.waitTill.toISOString() : null,
+         storedAt: execution.storedAt,
+-        tracingContext: execution.tracingContext ?? null,
++        tracingContext: toPublicTracingContext(execution.tracingContext),
+         deduplicationKey: execution.deduplicationKey ?? null,
+         jsonSizeBytes: execution.jsonSizeBytes ?? 0,
+         binaryDataSizeBytes: execution.binaryDataSizeBytes ?? 0,

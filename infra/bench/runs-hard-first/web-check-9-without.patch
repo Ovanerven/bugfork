@@ -1,0 +1,37 @@
+diff --git a/server.js b/server.js
+index 3d2b514..8a45455 100644
+--- a/server.js
++++ b/server.js
+@@ -143,6 +143,24 @@ app.get(API_DIR, async (req, res) => {
+   res.json(results);
+ });
+ 
++// The SSR handler builds the request URL as `${proto}://${host}:${port}${path}`, straight from
++// the X-Forwarded-* headers. Proxies may send lists ("https,http"), or a port that the host
++// already includes, which makes that URL invalid (and every page a 500, without any log).
++// So reduce each header to one valid value, or drop it, to fall back to the request's own.
++const normalizeForwardedHeaders = (headers) => {
++  const keepFirst = (name, isValid) => {
++    if (headers[name] === undefined) return;
++    const value = headers[name].split(',')[0].trim(); // First = closest to the client
++    if (isValid(value)) headers[name] = value;
++    else delete headers[name];
++  };
++  keepFirst('x-forwarded-proto', (proto) => /^https?$/i.test(proto));
++  keepFirst('x-forwarded-host', (host) => /^[^\s/?#@\\]+$/.test(host) && URL.canParse(`http://${host}`));
++  const host = headers['x-forwarded-host'] ?? headers.host ?? '';
++  const hostHasPort = /:\d*$/.test(host.replace(/^\[.*\]/, '')); // Ignore colons within [IPv6]
++  keepFirst('x-forwarded-port', (port) => !hostHasPort && /^\d+$/.test(port) && Number(port) <= 65535);
++};
++
+ // Skip the marketing homepage, for self-hosted users
+ app.use((req, res, next) => {
+   if (req.path === '/' && process.env.BOSS_SERVER !== 'true' && !process.env.DISABLE_GUI) {
+@@ -163,6 +181,7 @@ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+ } else { // GUI enabled, and build files present, let's go!!
+   app.use(express.static('dist/client/'));
+   app.use(async (req, res, next) => {
++    normalizeForwardedHeaders(req.headers);
+     const ssrHandlerPath = path.join(__dirname, 'dist', 'server', 'entry.mjs');
+     import(ssrHandlerPath).then(({ handler: ssrHandler }) => {
+       ssrHandler(req, res, next);

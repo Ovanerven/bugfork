@@ -1,0 +1,33 @@
+ERROR: Failed query: select distinct "people"."id", "people"."created_at", "people"."created_at" from "people" left join "people_roles" on "people"."id" = "people_roles"."parent_id" where "people_roles"."value" ilike $1 order by "people"."created_at" desc limit $2
+params: %driver%,10
+    err: {
+      "type": "DrizzleQueryError",
+      "message": "Failed query: select distinct \"people\".\"id\", \"people\".\"created_at\", \"people\".\"created_at\" from \"people\" left join \"people_roles\" on \"people\".\"id\" = \"people_roles\".\"parent_id\" where \"people_roles\".\"value\" ilike $1 order by \"people\".\"created_at\" desc limit $2\nparams: %driver%,10: operator does not exist: enum_people_roles ~~* unknown",
+      "stack":
+          Error: Failed query: select distinct "people"."id", "people"."created_at", "people"."created_at" from "people" left join "people_roles" on "people"."id" = "people_roles"."parent_id" where "people_roles"."value" ilike $1 order by "people"."created_at" desc limit $2
+          params: %driver%,10
+              at NodePgPreparedQuery.queryWithCache (file:///app/node_modules/drizzle-orm/pg-core/session.js:41:15)
+              at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+              at async file:///app/node_modules/drizzle-orm/node-postgres/session.js:117:22
+              at async find (file:///app/packages/drizzle/dist/find/findMany.js:55:34)
+              at async findOperation (file:///app/packages/payload/dist/collections/operations/find.js:129:22)
+              at async handler (file:///app/config.mjs:7:113)
+              at async handleEndpoints (file:///app/packages/payload/dist/utilities/handleEndpoints.js:198:26)
+              at async Server.<anonymous> (file:///app/server.mjs:13:20)
+          caused by: error: operator does not exist: enum_people_roles ~~* unknown
+              at /app/node_modules/pg-pool/index.js:45:11
+              at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+              at async file:///app/node_modules/drizzle-orm/node-postgres/session.js:124:18
+              at async NodePgPreparedQuery.queryWithCache (file:///app/node_modules/drizzle-orm/pg-core/session.js:39:16)
+              at async file:///app/node_modules/drizzle-orm/node-postgres/session.js:117:22
+              at async find (file:///app/packages/drizzle/dist/find/findMany.js:55:34)
+              at async findOperation (file:///app/packages/payload/dist/collections/operations/find.js:129:22)
+              at async handler (file:///app/config.mjs:7:113)
+              at async handleEndpoints (file:///app/packages/payload/dist/utilities/handleEndpoints.js:198:26)
+              at async Server.<anonymous> (file:///app/server.mjs:13:20)
+      "query": "select distinct \"people\".\"id\", \"people\".\"created_at\", \"people\".\"created_at\" from \"people\" left join \"people_roles\" on \"people\".\"id\" = \"people_roles\".\"parent_id\" where \"people_roles\".\"value\" ilike $1 order by \"people\".\"created_at\" desc limit $2",
+      "params": [
+        "%driver%",
+        10
+      ]
+    }

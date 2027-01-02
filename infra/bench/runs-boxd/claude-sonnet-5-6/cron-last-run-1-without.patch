@@ -1,0 +1,52 @@
+diff --git a/packages/cron-parser/dist/CronDate.js b/packages/cron-parser/dist/CronDate.js
+index e4c03ee..65ae51e 100644
+--- a/packages/cron-parser/dist/CronDate.js
++++ b/packages/cron-parser/dist/CronDate.js
+@@ -111,6 +111,14 @@ class CronDate {
+     set dstEnd(value) {
+         this.#dstEnd = value;
+     }
++    /**
++     * The current day at 12:00, the starting point for day and month steps. A step taken from the
++     * current time of day can land on a local time that a DST change skipped, which luxon moves
++     * forward, possibly into another day. In America/Nuuk, 30 March 2024 23:30 becomes 31 March 00:30.
++     */
++    #atNoon() {
++        return this.#date.set({ hour: 12 });
++    }
+     /**
+      * Adds one year to the current CronDate.
+      */
+@@ -121,13 +129,13 @@ class CronDate {
+      * Adds one month to the current CronDate.
+      */
+     addMonth() {
+-        this.#date = this.#date.plus({ months: 1 }).startOf('month');
++        this.#date = this.#atNoon().plus({ months: 1 }).startOf('month');
+     }
+     /**
+      * Adds one day to the current CronDate.
+      */
+     addDay() {
+-        this.#date = this.#date.plus({ days: 1 }).startOf('day');
++        this.#date = this.#atNoon().plus({ days: 1 }).startOf('day');
+     }
+     /**
+      * Adds one hour to the current CronDate.
+@@ -158,14 +166,14 @@ class CronDate {
+      * If the month is 1, it will subtract one year instead.
+      */
+     subtractMonth() {
+-        this.#date = this.#date.minus({ months: 1 }).endOf('month').startOf('second');
++        this.#date = this.#atNoon().minus({ months: 1 }).endOf('month').startOf('second');
+     }
+     /**
+      * Subtracts one day from the current CronDate.
+      * If the day is 1, it will subtract one month instead.
+      */
+     subtractDay() {
+-        this.#date = this.#date.minus({ days: 1 }).endOf('day').startOf('second');
++        this.#date = this.#atNoon().minus({ days: 1 }).endOf('day').startOf('second');
+     }
+     /**
+      * Subtracts one hour from the current CronDate.

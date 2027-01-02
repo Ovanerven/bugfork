@@ -1,0 +1,33 @@
+ERROR: Failed query: select distinct "shifts"."id", "shifts"."created_at", "shifts"."created_at" from "shifts" left join "people" "1b15a3e2_57fb_4fbd_b2e6_3f144c74e73b" on "1b15a3e2_57fb_4fbd_b2e6_3f144c74e73b"."id" = "shifts"."person_id" left join "people_roles" on "people"."id" = "people_roles"."parent_id" where "people_roles"."value" = $1 order by "shifts"."created_at" desc limit $2
+params: driver,10
+    err: {
+      "type": "DrizzleQueryError",
+      "message": "Failed query: select distinct \"shifts\".\"id\", \"shifts\".\"created_at\", \"shifts\".\"created_at\" from \"shifts\" left join \"people\" \"1b15a3e2_57fb_4fbd_b2e6_3f144c74e73b\" on \"1b15a3e2_57fb_4fbd_b2e6_3f144c74e73b\".\"id\" = \"shifts\".\"person_id\" left join \"people_roles\" on \"people\".\"id\" = \"people_roles\".\"parent_id\" where \"people_roles\".\"value\" = $1 order by \"shifts\".\"created_at\" desc limit $2\nparams: driver,10: invalid reference to FROM-clause entry for table \"people\"",
+      "stack":
+          Error: Failed query: select distinct "shifts"."id", "shifts"."created_at", "shifts"."created_at" from "shifts" left join "people" "1b15a3e2_57fb_4fbd_b2e6_3f144c74e73b" on "1b15a3e2_57fb_4fbd_b2e6_3f144c74e73b"."id" = "shifts"."person_id" left join "people_roles" on "people"."id" = "people_roles"."parent_id" where "people_roles"."value" = $1 order by "shifts"."created_at" desc limit $2
+          params: driver,10
+              at NodePgPreparedQuery.queryWithCache (file:///app/node_modules/drizzle-orm/pg-core/session.js:42:15)
+              at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+              at async file:///app/node_modules/drizzle-orm/node-postgres/session.js:117:22
+              at async find (file:///app/packages/drizzle/dist/find/findMany.js:55:34)
+              at async findOperation (file:///app/packages/payload/dist/collections/operations/find.js:118:22)
+              at async handler (file:///app/config.mjs:7:113)
+              at async handleEndpoints (file:///app/packages/payload/dist/utilities/handleEndpoints.js:169:26)
+              at async Server.<anonymous> (file:///app/server.mjs:13:20)
+          caused by: error: invalid reference to FROM-clause entry for table "people"
+              at /app/node_modules/pg-pool/index.js:45:11
+              at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+              at async file:///app/node_modules/drizzle-orm/node-postgres/session.js:124:18
+              at async NodePgPreparedQuery.queryWithCache (file:///app/node_modules/drizzle-orm/pg-core/session.js:40:16)
+              at async file:///app/node_modules/drizzle-orm/node-postgres/session.js:117:22
+              at async find (file:///app/packages/drizzle/dist/find/findMany.js:55:34)
+              at async findOperation (file:///app/packages/payload/dist/collections/operations/find.js:118:22)
+              at async handler (file:///app/config.mjs:7:113)
+              at async handleEndpoints (file:///app/packages/payload/dist/utilities/handleEndpoints.js:169:26)
+              at async Server.<anonymous> (file:///app/server.mjs:13:20)
+      "query": "select distinct \"shifts\".\"id\", \"shifts\".\"created_at\", \"shifts\".\"created_at\" from \"shifts\" left join \"people\" \"1b15a3e2_57fb_4fbd_b2e6_3f144c74e73b\" on \"1b15a3e2_57fb_4fbd_b2e6_3f144c74e73b\".\"id\" = \"shifts\".\"person_id\" left join \"people_roles\" on \"people\".\"id\" = \"people_roles\".\"parent_id\" where \"people_roles\".\"value\" = $1 order by \"shifts\".\"created_at\" desc limit $2",
+      "params": [
+        "driver",
+        10
+      ]
+    }

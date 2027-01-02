@@ -1,0 +1,51 @@
+diff --git a/packages/drizzle/dist/queries/getTableColumnFromPath.js b/packages/drizzle/dist/queries/getTableColumnFromPath.js
+index fdc2d10..fae660d 100644
+--- a/packages/drizzle/dist/queries/getTableColumnFromPath.js
++++ b/packages/drizzle/dist/queries/getTableColumnFromPath.js
+@@ -595,31 +595,39 @@ import { getTableAlias } from './getTableAlias.js';
+                 {
+                     if (field.hasMany) {
+                         const newTableName = adapter.tableNameMap.get(`${tableName}_${tableNameSuffix}${toSnakeCase(field.name)}`);
++                        // With an aliasTable, the parent is in the query under that alias, not under its own name.
++                        // The values table then needs an alias too: two relationships can lead to the same collection,
++                        // and addJoinTable would keep only the first join of a table name.
++                        const parentTable = aliasTable || adapter.tables[tableName];
++                        const selectTable = aliasTable ? getTableAlias({
++                            adapter,
++                            tableName: newTableName
++                        }).newAliasTable : adapter.tables[newTableName];
+                         if (locale && isFieldLocalized && adapter.payload.config.localization) {
+                             const conditions = [
+-                                eq(adapter.tables[tableName].id, adapter.tables[newTableName].parent),
+-                                eq(adapter.tables[newTableName]._locale, locale)
++                                eq(parentTable.id, selectTable.parent),
++                                eq(selectTable._locale, locale)
+                             ];
+                             if (locale !== 'all') {
+-                                conditions.push(eq(adapter.tables[newTableName]._locale, locale));
++                                conditions.push(eq(selectTable._locale, locale));
+                             }
+                             addJoinTable({
+                                 condition: and(...conditions),
+                                 joins,
+-                                table: adapter.tables[newTableName]
++                                table: selectTable
+                             });
+                         } else {
+                             addJoinTable({
+-                                condition: eq(adapter.tables[tableName].id, adapter.tables[newTableName].parent),
++                                condition: eq(parentTable.id, selectTable.parent),
+                                 joins,
+-                                table: adapter.tables[newTableName]
++                                table: selectTable
+                             });
+                         }
+                         return {
+                             columnName: 'value',
+                             constraints,
+                             field,
+-                            table: adapter.tables[newTableName]
++                            table: selectTable
+                         };
+                     }
+                     break;

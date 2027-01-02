@@ -1,7 +1,8 @@
 // Turns the data into HTML, once, when the page is built. The page needs no script to show it.
 import { bugs, gh } from './bugs.mjs';
+import { hard } from './hard.mjs';
 
-export function render({ results, runs, found, vms, provisional, searches, days, space, zones, order }) {
+export function render({ results, runs, found, vms, provisional, searches, days, space, zones, order, boxd }) {
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const clock = x => { const s = Math.round(x); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
 const sec = ms => `${(Math.round(ms / 100) / 10).toFixed(1)} s`;
@@ -21,14 +22,14 @@ const finds = `Before your agent starts, Bugfork finds the line where the error 
 const raced = Object.values(runs), mid = list => { const v = [...list].sort((a, b) => a - b), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const first = arm => Math.round(mid(raced.map(r => r[arm].pass))), sooner = raced.filter(r => r.with.pass < r.without.pass).length, spent = arm => done.reduce((t, r) => t + r[arm].usd, 0);
 const fixedAll = done.every(r => r.with.solved === r.pairs && r.without.solved === r.pairs);
-const sum = `We rebuilt 20 bugs from open source projects. Claude Code gets the same prompt twice at the same moment, once with Bugfork and once without.${done.length === 20 && raced.length === 20 && fixedAll ? ` Both fixed all 20. With Bugfork, the first working fix came sooner on <b>${sooner} of 20</b>, typically after <b>${first('with')} seconds</b> instead of ${first('without')}. It cost ${Math.round((spent('with') / spent('without') - 1) * 100)}% more.${searches.length ? ` Bugfork’s own search runs before the clock starts, and took ${Math.round(Math.min(...searches) / 1000)} to ${Math.round(Math.max(...searches) / 1000)} seconds per bug.` : ''}` : ` ${done.length} of 20 have a result so far.`}`;
+const sum = `We rebuilt 20 bugs from public GitHub issues. Claude Code gets the same prompt twice at the same moment, once with Bugfork and once without.${done.length === 20 && raced.length === 20 && fixedAll ? ` Both fixed all 20. With Bugfork, the first working fix came sooner on <b>${sooner} of 20</b>, typically after <b>${first('with')} seconds</b> instead of ${first('without')}. It cost ${Math.round((spent('with') / spent('without') - 1) * 100)}% more.${searches.length ? ` Bugfork’s own search runs before the clock starts, and took ${Math.round(Math.min(...searches) / 1000)} to ${Math.round(Math.max(...searches) / 1000)} seconds per bug.` : ''}` : ` ${done.length} of 20 have a result so far.`}`;
 const notice = provisional ? '<p class="notice"><b>Provisional numbers.</b> The image that both sides got also held Bugfork’s own code for replaying a failure, and Claude without Bugfork opened it. We are measuring all bugs again without that code.</p>' : '';
 const about = [
   `${most > 1 ? `These are the middle values of up to ${most} runs per bug and side` : 'These are single runs, one per bug and side'}, ${when}. ${most > 1 ? '' : 'Another run gives other times, so small differences say little.'}`,
   `Runs fixed with Bugfork: ${total('with', 'solved')}. Without: ${total('without', 'solved')}. With Bugfork took less time on ${less} bugs, more on ${more} and the same on ${same}.`,
   `Both sides got the same complaint, error log, code and production versions, and both could use Docker. The model was claude-opus-5-6. <a href="https://github.com/Ovanerven/bugfork/blob/main/infra/bench/prompt.txt">Read the prompt</a>`,
   `The clock starts when the prompt is sent and ends at the final answer. Bugfork has already rebuilt the failure and searched for the cause by then.${searches.length ? ` That search took ${Math.round(Math.min(...searches) / 1000)} to ${Math.round(Math.max(...searches) / 1000)} seconds per bug.` : ''}`,
-  `The cost is at API prices, as Claude Code reports it. Output tokens are what Claude wrote.`,
+  `The cost is at API prices, as Claude Code reports it. A question mark is a run that was stopped at the time limit, so Claude Code never reported its cost.`,
   ...Object.entries(results).flatMap(([dir, r]) => r.others.map(o => `We ran ${bugs.find(b => b.dir === dir).name} another time: ${clock(o.with)} with Bugfork and ${clock(o.without)} without. There Bugfork could not finish its search for the cause, so Claude did not have it, and the table leaves that pair out.`)),
   `Before this we ran seven pairs with an earlier version that could not find causes yet. With Bugfork took less time on 4, more on 2 and the same on 1. <a href="https://github.com/Ovanerven/bugfork/blob/main/infra/bench/results-6318583.json">See those times</a>`,
   `For ${bugs.filter(b => b.local).map(b => b.name).join(' and ')}, Bugfork did not find the environment to be the cause. We checked the working case on our own computer.`,
@@ -36,13 +37,27 @@ const about = [
   `We built the search for the cause while we tried it on these same bugs, so they are not unseen ones.`,
 ];
 
-const kilo = x => x >= 1000 ? `${(x / 1000).toFixed(1)}k` : String(x), usd = x => `$${x.toFixed(2)}`;
-const numbers = r => [['seconds', clock], ['outputTokens', kilo], ['usd', usd]].map(([k, show], i) => sides.map(([arm], j) => {
+const usd = x => `$${x.toFixed(2)}`;
+const numbers = r => [['pass', clock], ['seconds', clock], ['usd', usd]].map(([k, show], i) => sides.map(([arm], j) => {
   const x = r[arm], y = r[j ? 'with' : 'without'];
+  if (x[k] == null) return `<span class="n c${i + 1} ${arm}">?</span>`;
   return `<span class="n c${i + 1} ${arm}${x.solved === r.pairs && show(x[k]) !== show(y[k]) && x[k] < y[k] ? ' best' : ''}">${show(x[k])}</span>`;
 }).join('')).join('') + '<span class="side with">With</span><span class="side without">Without</span>';
 const failed = r => r.with.solved + r.without.solved < 2 * r.pairs ? `<span class="missed">Fixed with Bugfork ${r.with.solved} of ${r.pairs}, without ${r.without.solved} of ${r.pairs}</span>` : '';
 const list = () => sorted.map(b => `<details name="bug" id="${b.id}" data-dir="${b.dir}"><summary class="row"><span class="what">${b.what}</span><span class="issue"><a href="${gh + b.url}">${b.name}</a>${results[b.dir] ? failed(results[b.dir]) : ''}</span>${results[b.dir] ? numbers(results[b.dir]) : '<span class="only">No result yet</span>'}</summary>${body(b)}</details>`).join('');
+
+// The ten harder bugs: their own round, with another model and other machines, so never added up with the 20.
+const pair = dir => Object.fromEntries(sides.map(([arm]) => { const r = boxd.runs.find(r => r.bug === dir && r.arm === arm && r.repeat === 1 && !r.void); return [arm, { ...r, pass: r.secondsToFirstPass, usd: r.limit ? null : r.usd }]; }));
+const tens = hard.map(([dir, what, name, url]) => ({ what, name, url, r: { pairs: 1, ...pair(dir) } }));
+if (!tens.every(t => t.r.with.solved && t.r.without.solved && t.r.with.pass && t.r.without.pass)) throw new Error('The text about the ten harder bugs says that both sides solved all of them');
+const add = (arm, k, of = tens) => of.reduce((n, t) => n + t.r[arm][k], 0), priced = tens.filter(t => t.r.with.usd && t.r.without.usd), percent = (k, of) => Math.round((add('with', k, of) / add('without', k, of) - 1) * 100);
+const whole = arm => tens.filter(t => t.r[arm].complete !== false).length, unchecked = tens.filter(t => !t.r.with.extraChecks).length;
+const ahead = tens.filter(t => t.r.with.pass < t.r.without.pass).length, drop = -percent('pass');
+if (drop <= 0 || percent('seconds') <= 0 || percent('usd', priced) <= 0) throw new Error('The text about the ten harder bugs no longer fits the numbers');
+const tenSum = `We chose these because they are the kind Bugfork is made for: they need the data or the history of production, they are in a big app, or the project’s own first fix was not enough. Claude fixed the report in all ten on both sides. With Bugfork, the first working fix came sooner on <b>${ahead} of 10</b>, and ${drop}% sooner in total. The whole runs took ${percent('seconds')}% longer, because Claude keeps testing after that, and cost ${percent('usd', priced)}% more.`;
+const tenChecks = `For ${10 - unchecked} of the ten, we also tested in secret if a fix covers everything with the same cause. ${whole('with') - unchecked} were complete with Bugfork, and ${whole('without') - unchecked} without.`;
+const partly = r => sides.filter(([arm]) => r[arm].extraChecks && !r[arm].complete).map(([arm, t]) => `<span class="missed">${t}: ${r[arm].extraPassed} of ${r[arm].extraChecks} checks</span>`.replace('Without:', 'Without Bugfork:')).join('');
+const tenList = tens.map(t => `<div class="row plain"><span class="what">${t.what}</span><span class="issue"><a href="${gh + t.url}">${t.name}</a>${partly(t.r)}</span>${numbers({ ...t.r, with: { ...t.r.with, solved: 1 }, without: { ...t.r.without, solved: 1 } })}</div>`).join('');
 
 // One search, two answers. The texts are ours, and the build stops when the recorded runs say something else.
 const check = (ok, what) => { if (!ok) throw new Error(`The page and the records differ: ${what}`); };
@@ -79,5 +94,5 @@ const copies = (b, f, r) => {
 };
 const body = b => `<div class="open"><div><h3>Why it fails</h3><p>${b.prodNote}</p><p class="mono">${esc(b.error)}</p><h3>The fix</h3><p>${b.fix} ${own(b)}</p></div>
 <div><h3>The failing VM and its copies</h3><p class="stats">${[['Rebuild', 'rebuild'], ['Save', 'save'], ['Fork', 'fork']].map(([t, k]) => `<span>${t} <b>${sec(vms[b.dir][k] ?? b.fork)}</b></span>`).join('')}</p>${copies(b, found[b.dir], runs[b.dir])}</div>${runs[b.dir] ? timeline(runs[b.dir]) : ''}</div>`;
-return { finds, sum, notice, about, search, list: list() };
+return { tenSum, tenChecks, tenList, finds, sum, notice, about, search, list: list() };
 }

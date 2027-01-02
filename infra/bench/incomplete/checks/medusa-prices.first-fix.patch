@@ -1,0 +1,12 @@
+diff --git a/packages/pricing/dist/services/pricing-module.js b/packages/pricing/dist/services/pricing-module.js
+index d7691cc..ca510f8 100644
+--- a/packages/pricing/dist/services/pricing-module.js
++++ b/packages/pricing/dist/services/pricing-module.js
+@@ -481,6 +481,7 @@ class PricingModuleService extends BaseClass {
+             const entry = price;
+             const hasRulesInput = (0, utils_1.isPresent)(price.rules);
+             entry.price_list_id = priceListId;
++            if (!hasRulesInput) delete entry.rules;
+             if (hasRulesInput) {
+                 entry.price_rules = rules;
+                 entry.rules_count = rules.length;

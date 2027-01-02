@@ -1,0 +1,58 @@
+diff --git a/dist/modules/otel/execution-level-tracer.js b/dist/modules/otel/execution-level-tracer.js
+index ba3a9e3..2a6fb70 100644
+--- a/dist/modules/otel/execution-level-tracer.js
++++ b/dist/modules/otel/execution-level-tracer.js
+@@ -13,10 +13,12 @@ exports.ExecutionLevelTracer = void 0;
+ const backend_common_1 = require("@n8n/backend-common");
+ const di_1 = require("@n8n/di");
+ const api_1 = require("@opentelemetry/api");
++const core_1 = require("@opentelemetry/core");
+ const execution_level_tracer_types_1 = require("./execution-level-tracer.types");
+ const otel_settings_service_1 = require("./otel-settings.service");
+ const otel_constants_1 = require("./otel.constants");
+ const TRACER_NAME = 'n8n-workflow';
++const w3cPropagator = new core_1.W3CTraceContextPropagator();
+ const UNKNOWN_ERROR_TYPE = 'UnknownError';
+ const OBJECT_ERROR_TYPE = 'Object';
+ function isError(status) {
+@@ -241,7 +243,10 @@ function buildNodeEndAttributes(params) {
+ }
+ function toTracingParentContext(span) {
+     const carrier = {};
+-    api_1.propagation.inject(api_1.trace.setSpan(api_1.context.active(), span), carrier);
++    // The stored context is always W3C, whatever propagators OTEL_PROPAGATORS selects for HTTP headers.
++    w3cPropagator.inject(api_1.trace.setSpan(api_1.context.active(), span), carrier, api_1.defaultTextMapSetter);
++    if (!carrier.traceparent)
++        return undefined;
+     return { traceparent: carrier.traceparent, tracestate: carrier.tracestate };
+ }
+ function terminateSpan(span, reason) {
+diff --git a/dist/modules/otel/otel-lifecycle-handler.js b/dist/modules/otel/otel-lifecycle-handler.js
+index 726a9a8..c7f23e4 100644
+--- a/dist/modules/otel/otel-lifecycle-handler.js
++++ b/dist/modules/otel/otel-lifecycle-handler.js
+@@ -96,7 +96,9 @@ let OtelLifecycleHandler = class OtelLifecycleHandler {
+                 customAttributes: this.buildWorkflowCustomAttributes(ctx),
+             },
+         });
+-        await this.traceContextService.persist(ctx.executionId, spanContext);
++        if (spanContext) {
++            await this.traceContextService.persist(ctx.executionId, spanContext);
++        }
+     }
+     async onWorkflowResume(ctx) {
+         if (!this.shouldTrace(ctx))
+diff --git a/dist/public-api/v1/controllers/executions.public.controller.js b/dist/public-api/v1/controllers/executions.public.controller.js
+index d1de469..db89d23 100644
+--- a/dist/public-api/v1/controllers/executions.public.controller.js
++++ b/dist/public-api/v1/controllers/executions.public.controller.js
+@@ -352,7 +352,8 @@ function toBaseFields(execution) {
+         workflowId: execution.workflowId,
+         waitTill: execution.waitTill ? execution.waitTill.toISOString() : null,
+         storedAt: execution.storedAt,
+-        tracingContext: execution.tracingContext ?? null,
++        // Executions stored under a non-W3C propagator have a context without `traceparent`.
++        tracingContext: execution.tracingContext?.traceparent ? execution.tracingContext : null,
+         deduplicationKey: execution.deduplicationKey ?? null,
+         jsonSizeBytes: execution.jsonSizeBytes ?? 0,
+         binaryDataSizeBytes: execution.binaryDataSizeBytes ?? 0,

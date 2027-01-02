@@ -1,0 +1,31 @@
+diff --git a/server.js b/server.js
+index 03bdf2b..d9a8c29 100644
+--- a/server.js
++++ b/server.js
+@@ -150,6 +150,18 @@ app.use((req, res, next) => {
+   next();
+ });
+ 
++// Astro's SSR handler builds the request URL as `host:x-forwarded-port`, without
++// checking if the host already has a port. Behind a proxy that sends both, this gives
++// an invalid URL (like `https://example.com:8443:443/`), and a 500 on every page.
++// So only keep the forwarded port if it's valid, and the host doesn't have its own.
++const normalizeForwardedPort = (req) => {
++  const host = req.headers['x-forwarded-host'] ?? req.headers.host ?? '';
++  const port = req.headers['x-forwarded-port'];
++  if (/:\d*$/.test(host) || !/^\d+$/.test(port ?? '')) {
++    delete req.headers['x-forwarded-port'];
++  }
++};
++
+ // Serve up the GUI - if build dir exists, and GUI feature enabled
+ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+   app.get('/', async (req, res) => {
+@@ -164,6 +176,7 @@ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+   app.use(async (req, res, next) => {
+     const ssrHandlerPath = path.join(__dirname, 'dist', 'server', 'entry.mjs');
+     import(ssrHandlerPath).then(({ handler: ssrHandler }) => {
++      normalizeForwardedPort(req);
+       ssrHandler(req, res, next);
+     }).catch(async err => {
+       renderPlaceholderPage(res, 'notCompiledSsrHandler', err.message);

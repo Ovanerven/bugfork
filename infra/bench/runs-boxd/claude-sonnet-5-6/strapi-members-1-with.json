@@ -1,0 +1,139 @@
+{
+  "bug": "strapi-members",
+  "arm": "with",
+  "at": "2027-01-02T12:33:41.839Z",
+  "void": false,
+  "seconds": 136,
+  "inputTokens": 24,
+  "outputTokens": 12494,
+  "cachedTokens": 695123,
+  "cacheReadTokens": 618354,
+  "cacheWriteTokens": 76769,
+  "usd": 0.49389939999999993,
+  "turns": 15,
+  "started": 1798893221839,
+  "leastFreeMiB": 14962,
+  "startMs": 11261,
+  "repeat": 1,
+  "conditions": {
+    "place": "boxd",
+    "size": "4 vCPU, 16 GB",
+    "snapshot": "bench-strapi-members:v1",
+    "image": "sha256:9e050bed15c7bb44e6608cc85279d363873890ed73edb616300ebdd3ce3970e7",
+    "claude": "2.1.358 (Claude Code)",
+    "node": "v24.24.0",
+    "docker": "29.1.3",
+    "kernel": "6.18.0-boxd8",
+    "cpu": "4\nmodel name\t: AMD EPYC",
+    "memory": "16394508",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "prompt": "301b0f4d35866a61",
+    "rules": "50416964bf608a16",
+    "flags": "bcf3f32315d3cb58",
+    "limitSec": 1200,
+    "limitUsd": 3,
+    "egress": "0c251ab5b3784a63",
+    "harness": "3ce4d6d607e6cd36"
+  },
+  "rulesCommit": "6641643",
+  "cleaned": true,
+  "bugfork": "944da77",
+  "bugforkDelayMs": 221,
+  "capsule": {
+    "id": "cap_01MBB4EWGJ4A0JZF0GME5JM89Y",
+    "diagnosis": "starts at /app/node_modules/better-sqlite3/lib/methods/wrappers.js:5",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /app/node_modules/better-sqlite3/lib/methods/wrappers.js:5"
+    },
+    "ms": {
+      "ingest": 6,
+      "image": 49025,
+      "boot": 4569,
+      "seed": 8865,
+      "control": 980,
+      "replay": 5095,
+      "verify": 3,
+      "capture": 268,
+      "diagnose": 56892,
+      "space": 82319
+    },
+    "roomBefore": 422,
+    "room": 332
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 64,
+  "complete": true,
+  "extraPassed": 10,
+  "extraChecks": 10,
+  "secondsToComplete": 64,
+  "extra": {
+    "applied": true,
+    "started": true,
+    "cases": [
+      {
+        "name": "a branch with 501 members moves",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Breda\",[200,501,501]]"
+      },
+      {
+        "name": "a new branch that takes over 600 members",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,600,600]"
+      },
+      {
+        "name": "a new group with 600 members",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,600,600]"
+      },
+      {
+        "name": "an existing group gets 600 members",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,600,600]"
+      },
+      {
+        "name": "600 members join a group that has one",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,601,601]"
+      },
+      {
+        "name": "a branch with 600 letters moves",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,600]"
+      },
+      {
+        "name": "a list of 600 members is imported",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,600]"
+      },
+      {
+        "name": "a branch with 500 members moves",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Breda\",[200,500,500]]"
+      },
+      {
+        "name": "a branch with 3 members moves",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Breda\",[200,3,3]]"
+      },
+      {
+        "name": "a group keeps the order of its members",
+        "kind": "keep",
+        "ok": true,
+        "got": "[1003,1002,1001,1000]"
+      }
+    ]
+  },
+  "lookups": []
+}

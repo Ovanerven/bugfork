@@ -1,0 +1,19 @@
+[2027-01-02 11:57:21.949] http: POST /api/branches (35 ms) 200
+[2027-01-02 11:57:25.114] http: POST /api/members (4 ms) 200
+[2027-01-02 11:57:25.118] http: POST /api/members (4 ms) 200
+[2027-01-02 11:57:25.123] http: POST /api/members (4 ms) 200
+[2027-01-02 11:57:25.130] http: POST /api/members (6 ms) 200
+[2027-01-02 11:57:25.136] http: POST /api/members (5 ms) 200
+[2027-01-02 11:57:25.387] error: insert into `members_branch_lnk` (`branch_id`, `member_id`, `member_ord`) select 3 as `branch_id`, 1 as `member_id`, 1 as `member_ord` union all select 3 as `branch_id`, 2 as `member_id`, 2 as `member_ord` union all select 3 as `branch_id`, 3 as `member_id`, 3 as `member_ord` union all select 3 as `branch_id`, 4 as `member_id`, 4 as `member_ord` union all select 3  … (43,106 characters cut by the log viewer) … id`, 582 as `member_ord` union all select 3 as `branch_id`, 583 as `member_id`, 583 as `member_ord` union all select 3 as `branch_id`, 584 as `member_id`, 584 as `member_ord` union all select 3 as `branch_id`, 585 as `member_id`, 585 as `member_ord` returning `id` - too many terms in compound SELECT
+SqliteError: insert into `members_branch_lnk` (`branch_id`, `member_id`, `member_ord`) select 3 as `branch_id`, 1 as `member_id`, 1 as `member_ord` union all select 3 as `branch_id`, 2 as `member_id`, 2 as `member_ord` union all select 3 as `branch_id`, 3 as `member_id`, 3 as `member_ord` union all select 3 as `branch_id`, 4 as `member_id`, 4 as `member_ord` union all select 3 as `branch_id`, 5 as … (43,086 characters cut by the log viewer) … id`, 582 as `member_ord` union all select 3 as `branch_id`, 583 as `member_id`, 583 as `member_ord` union all select 3 as `branch_id`, 584 as `member_id`, 584 as `member_ord` union all select 3 as `branch_id`, 585 as `member_id`, 585 as `member_ord` returning `id` - too many terms in compound SELECT
+    at Database.prepare (/app/node_modules/better-sqlite3/lib/methods/wrappers.js:5:21)
+    at Client_BetterSQLite3._query (/app/node_modules/knex/lib/dialects/better-sqlite3/index.js:35:34)
+    at executeQuery (/app/node_modules/knex/lib/execution/internal/query-executioner.js:37:17)
+    at Client_BetterSQLite3.query (/app/node_modules/knex/lib/client.js:154:12)
+    at /app/node_modules/knex/lib/execution/transaction.js:371:24
+    at new Promise (<anonymous>)
+    at trxClient.query (/app/node_modules/knex/lib/execution/transaction.js:366:12)
+    at Runner.query (/app/node_modules/knex/lib/execution/runner.js:141:36)
+    at ensureConnectionCallback (/app/node_modules/knex/lib/execution/internal/ensure-connection-callback.js:13:17)
+    at Runner.ensureConnection (/app/node_modules/knex/lib/execution/runner.js:318:20)
+[2027-01-02 11:57:25.387] http: PUT /api/branches/vbwdny9arl0tlafjp7wvw25l (249 ms) 500

@@ -1,0 +1,31 @@
+diff --git a/packages/typeorm/persistence/SubjectChangedColumnsComputer.js b/packages/typeorm/persistence/SubjectChangedColumnsComputer.js
+index 37cb910..597c908 100644
+--- a/packages/typeorm/persistence/SubjectChangedColumnsComputer.js
++++ b/packages/typeorm/persistence/SubjectChangedColumnsComputer.js
+@@ -69,7 +69,7 @@ class SubjectChangedColumnsComputer {
+                             normalizedValue = column.isArray
+                                 ? entityValue.map((date) => DateUtils_1.DateUtils.mixedDateToDateString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToDateString(entityValue);
+-                            databaseValue = column.isArray
++                            databaseValue = Array.isArray(databaseValue)
+                                 ? databaseValue.map((date) => DateUtils_1.DateUtils.mixedDateToDateString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToDateString(databaseValue);
+                             break;
+@@ -80,7 +80,7 @@ class SubjectChangedColumnsComputer {
+                             normalizedValue = column.isArray
+                                 ? entityValue.map((date) => DateUtils_1.DateUtils.mixedDateToTimeString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToTimeString(entityValue);
+-                            databaseValue = column.isArray
++                            databaseValue = Array.isArray(databaseValue)
+                                 ? databaseValue.map((date) => DateUtils_1.DateUtils.mixedDateToTimeString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToTimeString(databaseValue);
+                             break;
+@@ -95,7 +95,7 @@ class SubjectChangedColumnsComputer {
+                             normalizedValue = column.isArray
+                                 ? entityValue.map((date) => DateUtils_1.DateUtils.mixedDateToUtcDatetimeString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToUtcDatetimeString(entityValue);
+-                            databaseValue = column.isArray
++                            databaseValue = Array.isArray(databaseValue)
+                                 ? databaseValue.map((date) => DateUtils_1.DateUtils.mixedDateToUtcDatetimeString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToUtcDatetimeString(databaseValue);
+                             break;

@@ -1,0 +1,133 @@
+{
+  "bug": "mikro-version",
+  "arm": "without",
+  "at": "2027-01-02T12:50:44.853Z",
+  "void": false,
+  "seconds": 264,
+  "inputTokens": 34,
+  "outputTokens": 27848,
+  "cachedTokens": 991547,
+  "cacheReadTokens": 902129,
+  "cacheWriteTokens": 89418,
+  "usd": 0.7264329,
+  "turns": 21,
+  "started": 1798894244853,
+  "leastFreeMiB": 15215,
+  "startMs": 31189,
+  "repeat": 1,
+  "conditions": {
+    "place": "boxd",
+    "size": "4 vCPU, 16 GB",
+    "snapshot": "bench-mikro-version:v1",
+    "image": "sha256:208e2443423d0a442326302d742a62aea9e3eb4173ed257696abb896575f66b2",
+    "claude": "2.1.358 (Claude Code)",
+    "node": "v24.24.0",
+    "docker": "29.1.3",
+    "kernel": "6.18.0-boxd8",
+    "cpu": "4\nmodel name\t: AMD EPYC",
+    "memory": "16394508",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "prompt": "1cbb171e0cdbf775",
+    "rules": "50416964bf608a16",
+    "flags": "bcf3f32315d3cb58",
+    "limitSec": 1200,
+    "limitUsd": 3,
+    "egress": "0c251ab5b3784a63",
+    "harness": "3ce4d6d607e6cd36"
+  },
+  "rulesCommit": "6641643",
+  "cleaned": true,
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 197,
+  "complete": true,
+  "extraPassed": 13,
+  "extraChecks": 13,
+  "secondsToComplete": 197,
+  "extra": {
+    "applied": true,
+    "started": true,
+    "cases": [
+      {
+        "name": "the version goes up when only the load changes",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,true,1]"
+      },
+      {
+        "name": "load and plate in one change",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,true,1]"
+      },
+      {
+        "name": "the load of all vans at once",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,true,1]"
+      },
+      {
+        "name": "two people change the load of a van together",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"changed\",\"conflict\"]"
+      },
+      {
+        "name": "the axles of a truck",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,true,1]"
+      },
+      {
+        "name": "the version goes up when only the label of a drill changes",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,true,1]"
+      },
+      {
+        "name": "two people change the label of a drill together",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"changed\",\"conflict\"]"
+      },
+      {
+        "name": "the power of all drills at once",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,true,1]"
+      },
+      {
+        "name": "the days of a rental, with a new stamp",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Jansen 5 2\"]"
+      },
+      {
+        "name": "a rental that changes without a new stamp is refused",
+        "kind": "same",
+        "ok": true,
+        "got": "{\"conflict\":true}"
+      },
+      {
+        "name": "the plate of a truck",
+        "kind": "keep",
+        "ok": true,
+        "got": "[200,true,1]"
+      },
+      {
+        "name": "the power of one drill",
+        "kind": "keep",
+        "ok": true,
+        "got": "[200,true,1]"
+      },
+      {
+        "name": "an old version on the screen is refused",
+        "kind": "keep",
+        "ok": true,
+        "got": "{\"conflict\":true}"
+      }
+    ]
+  },
+  "lookups": []
+}

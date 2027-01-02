@@ -1,0 +1,121 @@
+{
+  "bug": "payload-relation",
+  "arm": "without",
+  "at": "2027-01-02T12:37:56.878Z",
+  "void": false,
+  "seconds": 118,
+  "inputTokens": 22,
+  "outputTokens": 12426,
+  "cachedTokens": 470572,
+  "cacheReadTokens": 418224,
+  "cacheWriteTokens": 52348,
+  "usd": 0.37551840000000003,
+  "turns": 14,
+  "started": 1798893476878.5,
+  "leastFreeMiB": 15124,
+  "startMs": 5366,
+  "repeat": 1,
+  "conditions": {
+    "place": "boxd",
+    "size": "4 vCPU, 16 GB",
+    "snapshot": "bench-payload-relation:v1",
+    "image": "sha256:c4cd4b5de86f6334c6b8405147d09484454b6a0721ee83ee7042de2b8dee32c8",
+    "claude": "2.1.358 (Claude Code)",
+    "node": "v24.24.0",
+    "docker": "29.1.3",
+    "kernel": "6.18.0-boxd8",
+    "cpu": "4\nmodel name\t: AMD EPYC",
+    "memory": "16394508",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "prompt": "5eeb25ea09b49542",
+    "rules": "50416964bf608a16",
+    "flags": "bcf3f32315d3cb58",
+    "limitSec": 1200,
+    "limitUsd": 3,
+    "egress": "0c251ab5b3784a63",
+    "harness": "3ce4d6d607e6cd36"
+  },
+  "rulesCommit": "6641643",
+  "cleaned": true,
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 79,
+  "complete": false,
+  "extraPassed": 8,
+  "extraChecks": 11,
+  "secondsToComplete": null,
+  "extra": {
+    "applied": true,
+    "started": true,
+    "cases": [
+      {
+        "name": "role of the person, one of two",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Evening\",\"Morning\"]"
+      },
+      {
+        "name": "role of the person's manager",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Evening\"]"
+      },
+      {
+        "name": "role of one of the helpers",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Morning\"]"
+      },
+      {
+        "name": "role of who covers a break",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Evening\"]"
+      },
+      {
+        "name": "language of the person, a list of text",
+        "kind": "same",
+        "ok": false,
+        "got": "500"
+      },
+      {
+        "name": "floor of the person, a list of numbers",
+        "kind": "same",
+        "ok": false,
+        "got": "500"
+      },
+      {
+        "name": "language of one of the helpers",
+        "kind": "same",
+        "ok": false,
+        "got": "500"
+      },
+      {
+        "name": "job title of the person",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Morning\"]"
+      },
+      {
+        "name": "phone of the person",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Evening\"]"
+      },
+      {
+        "name": "role of people themselves",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Bob\"]"
+      },
+      {
+        "name": "language of people themselves",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Ann\"]"
+      }
+    ]
+  },
+  "lookups": []
+}

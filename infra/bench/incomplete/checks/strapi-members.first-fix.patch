@@ -1,0 +1,60 @@
+diff --git a/packages/database/dist/dialects/dialect.js b/packages/database/dist/dialects/dialect.js
+index f22613d..0a88220 100644
+--- a/packages/database/dist/dialects/dialect.js
++++ b/packages/database/dist/dialects/dialect.js
+@@ -54,6 +54,9 @@ class Dialect {
+     targetType) {
+         return null;
+     }
++    /** The most rows in one insert. */ getBatchInsertSize() {
++        return 1000;
++    }
+     constructor(db, client){
+         this.schemaInspector = {};
+         this.db = db;
+diff --git a/packages/database/dist/dialects/sqlite/index.js b/packages/database/dist/dialects/sqlite/index.js
+index 052a8d6..79ade97 100644
+--- a/packages/database/dist/dialects/sqlite/index.js
++++ b/packages/database/dist/dialects/sqlite/index.js
+@@ -18,6 +18,9 @@ class SqliteDialect extends dialect {
+         const dbDir = path.dirname(connection.filename);
+         fse.ensureDirSync(dbDir);
+     }
++    /** SQLite takes at most 500 terms in one compound SELECT, and Knex writes one per row. */ getBatchInsertSize() {
++        return 500;
++    }
+     useReturning() {
+         return true;
+     }
+diff --git a/packages/database/dist/entity-manager/index.js b/packages/database/dist/entity-manager/index.js
+index f98127f..56cb59e 100644
+--- a/packages/database/dist/entity-manager/index.js
++++ b/packages/database/dist/entity-manager/index.js
+@@ -11,6 +11,18 @@ require('../utils/identifiers/index.js');
+ var regularRelations = require('./regular-relations.js');
+ var relationsOrderer = require('./relations-orderer.js');
+ 
++/** Writes the rows of a join table in parts, because a database can limit the rows of one insert. Always inside the caller's transaction. */ async function insertJoinTableRows(db, joinTableName, rows, trx, options) {
++    const size = db.dialect.getBatchInsertSize();
++    for(let i = 0; i < rows.length; i += size){
++        const query = queryBuilder(joinTableName, db).insert(rows.slice(i, i + size)).transacting(trx);
++        if (options?.onConflict) {
++            query.onConflict(options.onConflict);
++            if (options.merge) query.merge(options.merge);
++            else query.ignore();
++        }
++        await query.execute();
++    }
++}
+ const isRecord = (value)=>_.isObject(value) && !_.isNil(value);
+ const toId = (value)=>{
+     if (isRecord(value) && 'id' in value && isValidId(value.id)) {
+@@ -558,7 +570,7 @@ const createEntityManager = (db)=>{
+                         continue;
+                     }
+                     // insert new relations
+-                    await this.createQueryBuilder(joinTable.name).insert(insert).transacting(trx).execute();
++                    await insertJoinTableRows(db, joinTable.name, insert, trx);
+                 }
+             }
+         },

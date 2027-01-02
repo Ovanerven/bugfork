@@ -1,0 +1,16 @@
+diff --git a/core/server/models/action.js b/core/server/models/action.js
+index 4c90d77..799bc32 100644
+--- a/core/server/models/action.js
++++ b/core/server/models/action.js
+@@ -15,7 +15,10 @@ const Action = ghostBookshelf.Model.extend({
+     },
+ 
+     resource() {
+-        return this.morphTo('resource', ['resource_type', 'resource_id'], ...this.candidates());
++        // CASE: `security_action` rows (e.g. "reset all authentication") describe a site-wide event. They have no
++        // table of their own and `resource_id` is always null. Bookshelf throws for any type that isn't a candidate,
++        // which breaks the whole query, so we register the type here. The null id means no resource gets attached.
++        return this.morphTo('resource', ['resource_type', 'resource_id'], ...this.candidates(), [Action, 'security_action']);
+     }
+ }, {
+     orderDefaultOptions: function orderDefaultOptions() {

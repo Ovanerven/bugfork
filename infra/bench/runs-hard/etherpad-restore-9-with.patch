@@ -1,0 +1,200 @@
+diff --git a/src/node/db/API.ts b/src/node/db/API.ts
+index bd13c4e..42dd0d8 100644
+--- a/src/node/db/API.ts
++++ b/src/node/db/API.ts
+@@ -688,7 +688,13 @@ exports.restoreRevision = async (padID: string, rev: number, authorId = '') => {
+   if (lastNewlinePos < 0) {
+     builder.remove(oldText.length - 1, 0);
+   } else {
+-    builder.remove(lastNewlinePos, oldText.match(/\n/g).length - 1);
++    // A multi-line remove must end on a newline, so the last line of the removed
++    // text needs an op of its own. One op for everything would end mid-line,
++    // which Pad.check() rejects and line-based clients misapply.
++    const removed = oldText.slice(0, lastNewlinePos);
++    const lastLineStart = removed.lastIndexOf('\n') + 1;
++    builder.remove(lastLineStart, oldText.match(/\n/g).length - 1);
++    builder.remove(lastNewlinePos - lastLineStart, 0);
+     builder.remove(oldText.length - lastNewlinePos - 1, 0);
+   }
+ 
+diff --git a/src/node/db/Pad.ts b/src/node/db/Pad.ts
+index 31e237c..ea8444b 100644
+--- a/src/node/db/Pad.ts
++++ b/src/node/db/Pad.ts
+@@ -1070,8 +1070,13 @@ class Pad {
+ 
+   /**
+    * Asserts that all pad data is consistent. Throws if inconsistent.
++   *
++   * @param allowMidLineOps Accept multi-line `=`/`-` ops that do not end on a
++   *     newline. Older versions stored such ops (restoreRevision, non-JS
++   *     clients). They replay to the right text, and cleanup rewrites them, so
++   *     it must be able to get past them.
+    */
+-  async check() {
++  async check({allowMidLineOps = false}: {allowMidLineOps?: boolean} = {}) {
+     assert(this.id != null);
+     assert.equal(typeof this.id, 'string');
+ 
+@@ -1157,7 +1162,7 @@ class Pad {
+             const consumed = text.slice(0, op.chars);
+             const nlines = (consumed.match(/\n/g) || []).length;
+             assert.equal(op.lines, nlines);
+-            if (op.lines > 0) assert(consumed.endsWith('\n'));
++            if (op.lines > 0 && !allowMidLineOps) assert(consumed.endsWith('\n'));
+             text = text.slice(op.chars);
+           }
+           assert.equal(op.attribs, AttributeMap.fromString(op.attribs, pool).toString());
+diff --git a/src/node/utils/Cleanup.ts b/src/node/utils/Cleanup.ts
+index e4448a8..04a0704 100644
+--- a/src/node/utils/Cleanup.ts
++++ b/src/node/utils/Cleanup.ts
+@@ -97,7 +97,9 @@ export const deleteRevisions = async (padId: string, keepRevisions: number): Pro
+         'cleanable again.');
+   }
+ 
+-  await pad.check()
++  // Mid-line ops left by older versions are fine here: rebuildHistory()
++  // rewrites them, and its final check() is strict.
++  await pad.check({allowMidLineOps: true})
+ 
+   logger.debug('Initial pad is valid')
+ 
+@@ -120,10 +122,30 @@ export const deleteRevisions = async (padId: string, keepRevisions: number): Pro
+   }
+ }
+ 
++/**
++ * Loads the changesets of revisions 0..head, with multi-line keeps and deletes
++ * split at line boundaries (see Changeset.splitOpsAtLineBoundaries). Changesets
++ * that are already in that form come back unchanged.
++ */
++const loadLineSplitChangesets = async (pad: any): Promise<string[]> => {
++  const changesets: string[] = [];
++  await timesLimit(pad.head + 1, 500, async (r: number) => {
++    changesets[r] = await pad.getRevisionChangeset(r);
++  });
++  let text = '\n';
++  return changesets.map((cs) => {
++    const split = Changeset.splitOpsAtLineBoundaries(cs, text);
++    text = Changeset.applyToText(cs, text);
++    return split;
++  });
++};
++
+ const rebuildHistory = async (pad: any, padId: string, keepRevisions: number): Promise<boolean> => {
+   const cleanupUntilRevision = pad.head - keepRevisions
+   logger.debug('Composing changesets: ', cleanupUntilRevision)
+-  const changeset = await padMessageHandler.composePadChangesets(pad, 0, cleanupUntilRevision + 1)
++  const changesets = await loadLineSplitChangesets(pad);
++  const changeset = changesets.slice(0, cleanupUntilRevision + 1)
++      .reduce((a, b) => Changeset.compose(a, b, pad.apool()));
+ 
+   const revisions: Revision[] = [];
+ 
+@@ -168,10 +190,10 @@ const rebuildHistory = async (pad: any, padId: string, keepRevisions: number): P
+     const rev = i + cleanupUntilRevision + 1
+     const newRev = rev - cleanupUntilRevision;
+ 
+-    newAText = Changeset.applyToAText(revisions[rev].changeset, newAText, pool);
++    newAText = Changeset.applyToAText(changesets[rev], newAText, pool);
+ 
+     const revision = await createRevision(
+-      revisions[rev].changeset,
++      changesets[rev],
+       revisions[rev].meta.timestamp,
+       newRev === pad.getKeyRevisionNumber(newRev),
+       revisions[rev].meta.author,
+@@ -187,6 +209,9 @@ const rebuildHistory = async (pad: any, padId: string, keepRevisions: number): P
+   // The rebuilt history is durable; point the pad at it.
+   let padContent = await db.get(`pad:${padId}`)
+   padContent.head = keepRevisions
++  // Same text, but mid-line ops may have left the stored attribs split
++  // differently from what the rebuilt history replays to.
++  if (padContent.atext.text === newAText.text) padContent.atext = newAText
+   if (padContent.savedRevisions) {
+     let newSavedRevisions = []
+ 
+diff --git a/src/tests/backend/specs/cleanupMidLineOps.ts b/src/tests/backend/specs/cleanupMidLineOps.ts
+new file mode 100644
+index 0000000..3344dd3
+--- /dev/null
++++ b/src/tests/backend/specs/cleanupMidLineOps.ts
+@@ -0,0 +1,77 @@
++'use strict';
++
++// A multi-line keep or delete must end on a newline. restoreRevision (and
++// non-JS clients, #8487) used to store ops that end mid-line, and
++// deleteRevisions() then refused the pad forever because pad.check() rejects
++// them. New restores must be well-formed, and cleanup must repair old ones.
++
++const assert = require('assert').strict;
++const common = require('../common');
++const api = require('../../../node/db/API');
++const padManager = require('../../../node/db/PadManager');
++const settings = require('../../../node/utils/Settings');
++const {deleteRevisions} = require('../../../node/utils/Cleanup');
++
++const AUTHOR = 'a.midLineOpsAuthor';
++const OTHER = 'a.midLineOpsOther';
++
++describe(__filename, function () {
++  let padId: string;
++  let cleanupEnabledBackup: boolean;
++
++  before(async function () {
++    await common.init();
++    cleanupEnabledBackup = settings.cleanup.enabled;
++    settings.cleanup.enabled = true;
++  });
++
++  after(function () { settings.cleanup.enabled = cleanupEnabledBackup; });
++
++  beforeEach(function () { padId = common.randomString(); });
++
++  const reload = async () => {
++    padManager.unloadPad(padId);
++    return await padManager.getPad(padId);
++  };
++
++  for (const text of ['one', 'one\ntwo', 'Empty\nby\nmistake', 'a\n\n', '\n\nb', '']) {
++    it(`restoreRevision over ${JSON.stringify(text)} stores a valid changeset`, async function () {
++      const pad = await padManager.getPad(padId, 'first\nsecond\n', AUTHOR);
++      await pad.setText(text, AUTHOR);
++      await api.restoreRevision(padId, 0, AUTHOR);
++      const restored = await reload();
++      assert.equal(restored.text().trimEnd(), 'first\nsecond');
++      await restored.check();
++    });
++  }
++
++  // [description, changeset applied to "a\nb\nc\n", resulting text]
++  const cases: [string, string, string][] = [
++    ['delete', 'Z:6<3|1-3$', '\nc\n'],
++    ['keep', 'Z:6>1|1=3*1+1$X', 'a\nbX\nc\n'],
++  ];
++  for (const [desc, cs, want] of cases) {
++    // Keeping 1 merges the bad revision into the base, keeping 3 retains it.
++    for (const keep of [1, 3]) {
++      it(`cleanup repairs a stored mid-line ${desc}, keeping ${keep}`, async function () {
++        const pad = await padManager.getPad(padId, 'x\n', AUTHOR);
++        pad.pool.putAttrib(['author', OTHER]);
++        await pad.setText('a\nb\nc\n', AUTHOR);
++        assert.equal(pad.text(), 'a\nb\nc\n');
++        await pad.appendRevision(cs, OTHER);
++        assert.equal(pad.text(), want);
++        await pad.appendText('end 1\n', AUTHOR);
++        await pad.appendText('end 2\n', AUTHOR);
++        const textBefore = pad.text();
++        await assert.rejects((await reload()).check(), /endsWith/);
++
++        assert.equal(await deleteRevisions(padId, keep), true);
++
++        const after = await reload();
++        assert.equal(after.getHeadRevisionNumber(), keep);
++        assert.equal(after.text(), textBefore);
++        await after.check();
++      });
++    }
++  }
++});

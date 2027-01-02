@@ -1,0 +1,46 @@
+{
+  "bug": "ghost-history",
+  "arm": "with",
+  "at": "2027-01-02T06:46:12.403Z",
+  "void": false,
+  "seconds": 98,
+  "inputTokens": 22,
+  "outputTokens": 8336,
+  "cachedTokens": 438557,
+  "usd": 0.6313764000000001,
+  "turns": 21,
+  "started": 1798872372403,
+  "repeat": 9,
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "claude": "2.1.358 (Claude Code)",
+  "rulesCommit": "9dce6cd",
+  "bugfork": "fd1d0dc",
+  "cleaned": true,
+  "capsule": {
+    "id": "cap_01MBAHMY0X49ZN79MPCD5MRERE",
+    "diagnosis": "starts at /app/node_modules/.pnpm/bookshelf@1.2.0_knex@2.4.2_mysql2@3.18.1_@types+node@22.19.18__sqlite3@5.1.7_/node_modules/bookshelf/lib/bookshelf.js:43",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /app/node_modules/.pnpm/bookshelf@1.2.0_knex@2.4.2_mysql2@3.18.1_@types+node@22.19.18__sqlite3@5.1.7_/node_modules/bookshelf/lib/bookshelf.js:43"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 44718,
+      "boot": 2120,
+      "seed": 9747,
+      "control": 1213,
+      "replay": 977,
+      "verify": 1,
+      "capture": 438,
+      "diagnose": 18578,
+      "space": 71922
+    },
+    "roomBefore": 166,
+    "room": 135
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 58,
+  "lookups": []
+}

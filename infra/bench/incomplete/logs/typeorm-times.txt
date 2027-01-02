@@ -1,0 +1,11 @@
+TypeError: Cannot read properties of null (reading 'map')
+    at /app/packages/typeorm/persistence/SubjectChangedColumnsComputer.js:84:49
+    at Array.forEach (<anonymous>)
+    at SubjectChangedColumnsComputer.computeDiffColumns (/app/packages/typeorm/persistence/SubjectChangedColumnsComputer.js:34:34)
+    at /app/packages/typeorm/persistence/SubjectChangedColumnsComputer.js:20:18
+    at Array.forEach (<anonymous>)
+    at SubjectChangedColumnsComputer.compute (/app/packages/typeorm/persistence/SubjectChangedColumnsComputer.js:19:18)
+    at SubjectExecutor.recompute (/app/packages/typeorm/persistence/SubjectExecutor.js:144:77)
+    at new SubjectExecutor (/app/packages/typeorm/persistence/SubjectExecutor.js:55:14)
+    at /app/packages/typeorm/persistence/EntityPersistExecutor.js:115:24
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)

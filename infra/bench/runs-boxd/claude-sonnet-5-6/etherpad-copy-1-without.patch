@@ -1,0 +1,94 @@
+diff --git a/src/node/db/Pad.ts b/src/node/db/Pad.ts
+index dc8e7ec..b629a1e 100644
+--- a/src/node/db/Pad.ts
++++ b/src/node/db/Pad.ts
+@@ -23,7 +23,7 @@ const groupManager = require('./GroupManager');
+ const CustomError = require('../utils/customError');
+ import readOnlyManager from './ReadOnlyManager';
+ import randomString from '../utils/randomstring';
+-import {SYSTEM_AUTHOR_ID} from '../utils/SystemAuthor';
++import {SYSTEM_AUTHOR_ID, isSystemAuthor} from '../utils/SystemAuthor';
+ const hooks = require('../../static/js/pluginfw/hooks');
+ import pad_utils from "../../static/js/pad_utils";
+ import {SmartOpAssembler} from "../../static/js/SmartOpAssembler";
+@@ -872,6 +872,11 @@ class Pad {
+     // initialize the pad with a new line to avoid getting the defaultText
+     const dstPad = await padManager.getPad(destinationID, '\n', authorId);
+     dstPad.pool = this.pool.clone();
++    // Replacing the pool dropped the author of the revision that getPad() just
++    // wrote (the system author if the caller supplied none). Put it back. The
++    // appendRevision() below persists the pool.
++    const initialAuthorId = await dstPad.getRevisionAuthor(0);
++    if (initialAuthorId) dstPad.pool.putAttrib(['author', initialAuthorId]);
+ 
+     const oldAText = this.atext;
+ 
+@@ -1146,7 +1151,11 @@ class Pad {
+       try {
+         assert(authorId != null);
+         assert.equal(typeof authorId, 'string');
+-        if (authorId) authorIds.add(authorId);
++        // The system author is bookkeeping, not a contributor. Pads made by
++        // copyPadWithoutHistory() (including full compaction) can name it as a
++        // revision author without having it in the pool. If the pool does
++        // have it, authorIds already got it from the pool above.
++        if (authorId && !isSystemAuthor(authorId)) authorIds.add(authorId);
+         assert(timestamp != null);
+         assert.equal(typeof timestamp, 'number');
+         assert(timestamp > 0);
+diff --git a/src/tests/backend/specs/copyPadWithoutHistoryIntegrity.ts b/src/tests/backend/specs/copyPadWithoutHistoryIntegrity.ts
+index 94834f8..ce80338 100644
+--- a/src/tests/backend/specs/copyPadWithoutHistoryIntegrity.ts
++++ b/src/tests/backend/specs/copyPadWithoutHistoryIntegrity.ts
+@@ -109,6 +109,51 @@ describe(__filename, function () {
+     });
+   });
+ 
++  // Text written only by a named author leaves the system author out of the
++  // pool, while revision 0 of a copy made without an authorId names it.
++  describe('source pad without the system author', function () {
++    const authorId = 'a.copyintegrity0001';
++
++    const makeAuthoredPad = async () => {
++      const pad = await padManager.getPad(common.randomString(), 'agenda\n', authorId);
++      assert.deepEqual(pad.getAllAuthors(), [authorId]);
++      return pad;
++    };
++
++    const editAndKeepLast = async (padId: string) => {
++      const pad = await padManager.getPad(padId);
++      for (let i = 0; i < 4; i++) await pad.appendText(`item ${i}\n`, authorId);
++      const text = pad.atext.text;
++      assert.deepStrictEqual(
++          await api.compactPad(padId, 2), {ok: true, mode: 'keepLast', keepRevisions: 2});
++      const after = await padManager.getPad(padId);
++      assert.equal(after.atext.text, text);
++      await after.check();
++    };
++
++    it('produces a copy that can be cleaned up by keep-count', async function () {
++      const src = await makeAuthoredPad();
++      const dstId = common.randomString();
++      await src.copyPadWithoutHistory(dstId, false);
++
++      padManager.unloadPad(dstId);
++      const dst = await padManager.getPad(dstId);
++      // The stored data is consistent on its own: revision 0's author is pooled.
++      assert(dst.getAllAuthors().includes(await dst.getRevisionAuthor(0)));
++      await editAndKeepLast(dstId);
++    });
++
++    it('cleans up a stored pad whose pool lacks the system author', async function () {
++      // The shape copies made before the fix have on disk.
++      const pad = await makeAuthoredPad();
++      const key = `pad:${pad.id}:revs:0`;
++      const rev = await db.get(key);
++      await db.set(key, {...rev, meta: {...rev.meta, author: 'a.etherpad-system'}});
++      padManager.unloadPad(pad.id);
++      await editAndKeepLast(pad.id);
++    });
++  });
++
+   describe('compactPad() full collapse', function () {
+     it('preserves the text and leaves the pad checkable', async function () {
+       const src = await makeSourcePad();

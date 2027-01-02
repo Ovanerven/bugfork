@@ -1,6 +1,6 @@
 # Real bugs that need a certain environment
 
-Twenty open-source bugs that depend on something outside the code: the environment, an earlier request, or the stored data. Bugfork rebuilt each one from a bundle on a real Virtax host, and got the same fingerprint as the original failure.
+Twenty bugs from public issue trackers that depend on something outside the code: the environment, an earlier request, or the stored data. Bugfork rebuilt each one from a bundle on a real Virtax host, and got the same fingerprint as the original failure.
 
 Measured 31 Dec 2026. How to run them: [apps/bugs](../apps/bugs/README.md). Raw results: [infra/runs](../infra/runs).
 

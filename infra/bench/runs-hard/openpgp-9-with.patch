@@ -1,0 +1,33 @@
+diff --git a/packages/openpgp/dist/node/openpgp.js b/packages/openpgp/dist/node/openpgp.js
+index 698f5ce..efe61a5 100644
+--- a/packages/openpgp/dist/node/openpgp.js
++++ b/packages/openpgp/dist/node/openpgp.js
+@@ -12842,21 +12842,25 @@ async function nodeDecrypt$1(data, n, e, d, p, q, u, randomPayload) {
+   let key;
+   if (typeof nodeCrypto$6.createPrivateKey !== 'undefined') {
+     const der = RSAPrivateKey.encode(keyObject, 'der');
+-    key = { key: der, format: 'der' , type: 'pkcs1', padding: nodeCrypto$6.constants.RSA_PKCS1_PADDING };
++    key = { key: der, format: 'der' , type: 'pkcs1', padding: nodeCrypto$6.constants.RSA_NO_PADDING };
+   } else {
+     const pem = RSAPrivateKey.encode(keyObject, 'pem', {
+       label: 'RSA PRIVATE KEY'
+     });
+-    key = { key: pem, padding: nodeCrypto$6.constants.RSA_PKCS1_PADDING };
++    key = { key: pem, padding: nodeCrypto$6.constants.RSA_NO_PADDING };
+   }
++  // Node (from 18.19.1, 20.11.1 and 21.6.2) rejects RSA_PKCS1_PADDING in `privateDecrypt` (CVE-2023-46809),
++  // so only the raw RSA operation is done natively, and `emeDecode` removes the padding in constant time.
++  let encoded;
+   try {
+-    return new Uint8Array(nodeCrypto$6.privateDecrypt(key, data));
++    encoded = new Uint8Array(nodeCrypto$6.privateDecrypt(key, data));
+   } catch (err) {
+     if (randomPayload) {
+       return randomPayload;
+     }
+     throw new Error('Decryption error');
+   }
++  return emeDecode(encoded, randomPayload);
+ }
+ 
+ async function bnDecrypt(data, n, e, d, p, q, u, randomPayload) {

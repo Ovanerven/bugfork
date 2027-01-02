@@ -7,7 +7,7 @@
   in a <a href="https://virtax.dev">Virtax</a> VM that your coding agent can fork.
 </p>
 
-<p align="center"><a href="https://ovanerven.github.io/bugfork/"><b>See the 20 real bugs and the results</b></a></p>
+<p align="center"><a href="https://ovanerven.github.io/bugfork/"><b>See the real bugs and the results</b></a></p>
 
 ## How it works
 
@@ -33,7 +33,7 @@ A container restart would start the request again. A Virtax fork keeps its memor
 
 ## Tested on 20 real bugs
 
-They come from the issue trackers of open-source projects such as Node.js, Payload, Immich and Hono.
+They come from the public issue trackers of projects such as Node.js, Payload, Immich and Hono.
 
 - **Reproduced:** all 20, with the same error.
 - **Diagnosed:** in 19 we looked for the line where the error first shows up, and found it. For 6, one change to a paused request proved what it depends on.
@@ -60,6 +60,24 @@ Bugfork helped most on the bugs that took Claude the longest: on Payload, the fi
 
 [See every run](https://ovanerven.github.io/bugfork/) or read [the rules and all numbers](docs/BENCHMARK.md).
 
+### 10 harder bugs
+
+Then we chose ten bugs of the kind Bugfork is made for, in open-source projects such as Etherpad, Strapi, Medusa and Payload. They need the data or the history of production, they are in a big app, or the project's own first fix was not enough. Each side ran on its own boxd machine, this time with Claude Sonnet 5.6. Both sides fixed the reported problem in all ten.
+
+<div align="center">
+
+| | Without Bugfork | With Bugfork |
+| --- | ---: | ---: |
+| First working fix, all 10 together | 17:18 | **13:42** |
+| Sooner on | 2 bugs | **8 bugs** |
+| Also fixed everything else with the same cause, of 8 we checked | 6 | **7** |
+| Whole run, all 10 together | **46:19** | 48:36 |
+| Cost, for the 9 we know | **$4.00** | $4.70 |
+
+</div>
+
+Bugfork gets Claude to a working fix sooner, but Claude then keeps testing, so the whole run is not shorter. Bugfork lost clearly on Medusa, where its diagnosis pointed to the wrong place. [All numbers of the harder bugs](docs/CLOUD-RUNS.md).
+
 ## Try it
 
 With Node.js 22.12 or later:
@@ -81,11 +99,11 @@ To use it in your own app, see [the SDK, the adapters and Claude Code](docs/INTE
 ## Limits
 
 - It rebuilds the server, not the user's device or your whole database. Replies from outside services are not recorded.
-- The SDK and the diagnosis are for Node apps. The diagnosis does not prove the cause of every bug.
+- The SDK and the diagnosis are for Node apps. The diagnosis is a starting point: it does not prove the cause of every bug, and sometimes points to the wrong place.
 - Redaction is not a guarantee. Read [docs/SAFETY.md](docs/SAFETY.md) before you send real data.
 
 More: [how the search and the checks work](docs/HOW-IT-WORKS.md), [the service](packages/service/README.md).
 
 ## New in this hackathon
 
-All Bugfork code here was written for the Virtax Holiday Hackathon, from 30 December 2026. The open-source projects, their fixes and Virtax are the work of others.
+All Bugfork code here was written for the Virtax Holiday Hackathon, from 30 December 2026. The projects with the bugs, their fixes and Virtax are the work of others.

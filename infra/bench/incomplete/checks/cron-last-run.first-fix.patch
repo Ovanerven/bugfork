@@ -1,0 +1,13 @@
+diff --git a/packages/cron-parser/dist/CronDate.js b/packages/cron-parser/dist/CronDate.js
+index e4c03ee..e80757d 100644
+--- a/packages/cron-parser/dist/CronDate.js
++++ b/packages/cron-parser/dist/CronDate.js
+@@ -165,7 +165,7 @@ class CronDate {
+      * If the day is 1, it will subtract one month instead.
+      */
+     subtractDay() {
+-        this.#date = this.#date.minus({ days: 1 }).endOf('day').startOf('second');
++        this.#date = this.#date.startOf('day').minus({ seconds: 1 });
+     }
+     /**
+      * Subtracts one hour from the current CronDate.

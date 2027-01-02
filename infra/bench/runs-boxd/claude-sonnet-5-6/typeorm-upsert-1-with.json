@@ -1,0 +1,115 @@
+{
+  "bug": "typeorm-upsert",
+  "arm": "with",
+  "at": "2027-01-02T12:53:07.107Z",
+  "void": false,
+  "seconds": 59,
+  "inputTokens": 14,
+  "outputTokens": 6088,
+  "cachedTokens": 238378,
+  "cacheReadTokens": 204846,
+  "cacheWriteTokens": 33532,
+  "usd": 0.2155206,
+  "turns": 11,
+  "started": 1798894387107,
+  "leastFreeMiB": 14849,
+  "startMs": 33227,
+  "repeat": 1,
+  "conditions": {
+    "place": "boxd",
+    "size": "4 vCPU, 16 GB",
+    "snapshot": "bench-typeorm-upsert:v1",
+    "image": "sha256:e79c632660a82b03045cf6175d2c8f4a9cb4d90f94ff590262b3bb94c754c23b",
+    "claude": "2.1.358 (Claude Code)",
+    "node": "v24.24.0",
+    "docker": "29.1.3",
+    "kernel": "6.18.0-boxd8",
+    "cpu": "4\nmodel name\t: AMD EPYC",
+    "memory": "16394508",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "prompt": "da47f2066dd5d531",
+    "rules": "50416964bf608a16",
+    "flags": "bcf3f32315d3cb58",
+    "limitSec": 1200,
+    "limitUsd": 3,
+    "egress": "0c251ab5b3784a63",
+    "harness": "3ce4d6d607e6cd36"
+  },
+  "rulesCommit": "6641643",
+  "cleaned": true,
+  "bugfork": "944da77",
+  "bugforkDelayMs": 142,
+  "capsule": {
+    "id": "cap_01MBB3GFBGP1987APTAYNZK89H",
+    "diagnosis": "starts at /app/node_modules/@electric-sql/pglite/dist/index.cjs:11",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /app/node_modules/@electric-sql/pglite/dist/index.cjs:11"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 10226,
+      "boot": 2385,
+      "seed": 7422,
+      "control": 2362,
+      "replay": 1014,
+      "verify": 0,
+      "capture": 346,
+      "diagnose": 16269,
+      "space": 45895
+    },
+    "roomBefore": 360,
+    "room": 340
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 28,
+  "complete": true,
+  "extraPassed": 6,
+  "extraChecks": 6,
+  "secondsToComplete": 28,
+  "extra": {
+    "applied": true,
+    "started": true,
+    "cases": [
+      {
+        "name": "a product that is new",
+        "kind": "same",
+        "ok": true,
+        "got": "[[\"C3\"],[\"C3 Cheese 500 0\"]]"
+      },
+      {
+        "name": "a list without changes touches nothing",
+        "kind": "same",
+        "ok": true,
+        "got": "[[],[\"B2 Bread 250 2\"]]"
+      },
+      {
+        "name": "the gifts, another table of the head office",
+        "kind": "same",
+        "ok": true,
+        "got": "[[\"A1\"],[\"A1 Pear 30 5\",\"B2 Bread 250 2\"]]"
+      },
+      {
+        "name": "the count of products, with a name for the table",
+        "kind": "keep",
+        "ok": true,
+        "got": "[[\"B2\"],[\"B2 Bread 250 9\"]]"
+      },
+      {
+        "name": "the count of shop items, with a name for the table",
+        "kind": "keep",
+        "ok": true,
+        "got": "[[\"A1\"],[\"A1 Apple 30 7\"]]"
+      },
+      {
+        "name": "the list for the shops, without a schema",
+        "kind": "keep",
+        "ok": true,
+        "got": "[[\"B2\"],[\"B2 Brown bread 250 2\"]]"
+      }
+    ]
+  },
+  "lookups": []
+}

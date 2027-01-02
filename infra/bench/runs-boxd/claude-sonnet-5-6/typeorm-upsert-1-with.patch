@@ -1,0 +1,19 @@
+diff --git a/packages/typeorm/query-builder/InsertQueryBuilder.js b/packages/typeorm/query-builder/InsertQueryBuilder.js
+index 0fca873..a686132 100644
+--- a/packages/typeorm/query-builder/InsertQueryBuilder.js
++++ b/packages/typeorm/query-builder/InsertQueryBuilder.js
+@@ -355,9 +355,13 @@ class InsertQueryBuilder extends QueryBuilder_1.QueryBuilder {
+                     if (Array.isArray(overwrite) &&
+                         skipUpdateIfNoValuesChanged &&
+                         DriverUtils_1.DriverUtils.isPostgresFamily(this.connection.driver)) {
++                        // without an alias the table is referred to by its path, where schema and name are escaped one by one
++                        const tableReference = this.alias === this.getMainTableName()
++                            ? tableName
++                            : this.escape(this.alias);
+                         query += ` WHERE (`;
+                         query += overwrite
+-                            .map((column) => `${this.escape(this.alias)}.${this.escape(column)} IS DISTINCT FROM EXCLUDED.${this.escape(column)}`)
++                            .map((column) => `${tableReference}.${this.escape(column)} IS DISTINCT FROM EXCLUDED.${this.escape(column)}`)
+                             .join(" OR ");
+                         query += ") ";
+                     }

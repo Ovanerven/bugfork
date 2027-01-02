@@ -54,7 +54,7 @@ The last question only works when the request holds such a value, which was so f
 
 ## Tested on real bugs
 
-We took 20 bugs from the issue trackers of open-source projects, among them Node.js, Datadog, Payload, Immich, Hono, NextAuth.js, OpenPGP.js and AWS Powertools. Each one depends on something outside the code: a Node version, a setting, the memory, an earlier request, or what is in the database.
+We took 20 bugs from public issue trackers, among them Node.js, Datadog, Payload, Immich, Hono, NextAuth.js, OpenPGP.js and AWS Powertools. Each one depends on something outside the code: a Node version, a setting, the memory, an earlier request, or what is in the database.
 
 - **Same error again:** Bugfork rebuilt all 20 from their records.
 - **The line:** in the 19 bugs we diagnosed, it found the line in the app or its libraries where the error first shows up. For some, such as Hono #400, that line only throws the error and the cause is elsewhere.

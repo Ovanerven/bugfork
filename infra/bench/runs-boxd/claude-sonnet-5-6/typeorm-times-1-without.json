@@ -1,0 +1,111 @@
+{
+  "bug": "typeorm-times",
+  "arm": "without",
+  "at": "2027-01-02T12:55:08.010Z",
+  "void": false,
+  "seconds": 111,
+  "inputTokens": 20,
+  "outputTokens": 10110,
+  "cachedTokens": 344866,
+  "cacheReadTokens": 308562,
+  "cacheWriteTokens": 36304,
+  "usd": 0.2772122,
+  "turns": 12,
+  "started": 1798894508010,
+  "leastFreeMiB": 14791,
+  "startMs": 28927,
+  "repeat": 1,
+  "conditions": {
+    "place": "boxd",
+    "size": "4 vCPU, 16 GB",
+    "snapshot": "bench-typeorm-times:v1",
+    "image": "sha256:c30e479478f3c2211dcf6d71c9c90824960761fd6daa72cae7da7133f2818350",
+    "claude": "2.1.358 (Claude Code)",
+    "node": "v24.24.0",
+    "docker": "29.1.3",
+    "kernel": "6.18.0-boxd8",
+    "cpu": "4\nmodel name\t: AMD EPYC",
+    "memory": "16394508",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "prompt": "997837a00b7a8150",
+    "rules": "50416964bf608a16",
+    "flags": "bcf3f32315d3cb58",
+    "limitSec": 1200,
+    "limitUsd": 3,
+    "egress": "0c251ab5b3784a63",
+    "harness": "3ce4d6d607e6cd36"
+  },
+  "rulesCommit": "6641643",
+  "cleaned": true,
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 67,
+  "complete": true,
+  "extraPassed": 9,
+  "extraChecks": 9,
+  "secondsToComplete": 67,
+  "extra": {
+    "applied": true,
+    "started": true,
+    "cases": [
+      {
+        "name": "the first closed days of a shop",
+        "kind": "same",
+        "ok": true,
+        "got": "[[\"2026-12-31T00:00:00.000Z\"],1]"
+      },
+      {
+        "name": "the first deliveries of a shop",
+        "kind": "same",
+        "ok": true,
+        "got": "[[\"2026-12-02T07:00:00.000Z\"],1]"
+      },
+      {
+        "name": "remove the hours",
+        "kind": "keep",
+        "ok": true,
+        "got": "[null,1]"
+      },
+      {
+        "name": "hours again after they were removed",
+        "kind": "same",
+        "ok": true,
+        "got": "[[\"07:00:00\"],1]"
+      },
+      {
+        "name": "the same deliveries again is no change",
+        "kind": "keep",
+        "ok": true,
+        "got": "[[\"2026-12-02T07:00:00.000Z\"],0]"
+      },
+      {
+        "name": "one more delivery",
+        "kind": "keep",
+        "ok": true,
+        "got": "[[\"2026-12-02T07:00:00.000Z\",\"2026-12-05T07:00:00.000Z\"],1]"
+      },
+      {
+        "name": "other hours",
+        "kind": "keep",
+        "ok": true,
+        "got": "[[\"07:30:00\"],1]"
+      },
+      {
+        "name": "the same hours again is no change",
+        "kind": "keep",
+        "ok": true,
+        "got": "[[\"07:30:00\"],0]"
+      },
+      {
+        "name": "the day that the shop opened, no list",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"2026-01-01\",1]"
+      }
+    ]
+  },
+  "lookups": [
+    "{\"command\":\"sed -i '72s/databaseValue = column\\\\.isArray$/databaseValue = Array.isArray(databaseValue)/;83s/databaseValue = column\\\\.isArray$/databaseValue = Array.isArray(databaseValue)/;98s/databaseValue = column\\\\.isArray$/databaseValue = Array.isArray(databaseValue)/' packages/typeorm/persistence/SubjectChangedColumnsComputer.js && git diff --stat && git diff\\nmkdir -p \\\"$TMPDIR/pk22\\\" \\\"$TMPD"
+  ]
+}

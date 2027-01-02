@@ -1,0 +1,22 @@
+diff --git a/server.js b/server.js
+index 3d2b514..dc17b29 100644
+--- a/server.js
++++ b/server.js
+@@ -162,6 +162,17 @@ if (process.env.DISABLE_GUI && process.env.DISABLE_GUI !== 'false') {
+   });
+ } else { // GUI enabled, and build files present, let's go!!
+   app.use(express.static('dist/client/'));
++  // Astro's Node adapter builds the request URL as `${host}:${x-forwarded-port}`, without
++  // checking if the host already has a port. Behind a proxy that sends both, that gives an
++  // invalid URL (like https://example.com:8443:443/), and a 500 on every page.
++  // So drop the forwarded port when the host already includes one.
++  app.use((req, res, next) => {
++    const host = req.headers['x-forwarded-host'] ?? req.headers.host ?? '';
++    if (/:\d+$/.test(host)) {
++      delete req.headers['x-forwarded-port'];
++    }
++    next();
++  });
+   app.use(async (req, res, next) => {
+     const ssrHandlerPath = path.join(__dirname, 'dist', 'server', 'entry.mjs');
+     import(ssrHandlerPath).then(({ handler: ssrHandler }) => {

@@ -1,0 +1,31 @@
+diff --git a/packages/typeorm/persistence/SubjectChangedColumnsComputer.js b/packages/typeorm/persistence/SubjectChangedColumnsComputer.js
+index 37cb910..97e043f 100644
+--- a/packages/typeorm/persistence/SubjectChangedColumnsComputer.js
++++ b/packages/typeorm/persistence/SubjectChangedColumnsComputer.js
+@@ -70,7 +70,7 @@ class SubjectChangedColumnsComputer {
+                                 ? entityValue.map((date) => DateUtils_1.DateUtils.mixedDateToDateString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToDateString(entityValue);
+                             databaseValue = column.isArray
+-                                ? databaseValue.map((date) => DateUtils_1.DateUtils.mixedDateToDateString(date))
++                                ? databaseValue?.map((date) => DateUtils_1.DateUtils.mixedDateToDateString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToDateString(databaseValue);
+                             break;
+                         case "time":
+@@ -81,7 +81,7 @@ class SubjectChangedColumnsComputer {
+                                 ? entityValue.map((date) => DateUtils_1.DateUtils.mixedDateToTimeString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToTimeString(entityValue);
+                             databaseValue = column.isArray
+-                                ? databaseValue.map((date) => DateUtils_1.DateUtils.mixedDateToTimeString(date))
++                                ? databaseValue?.map((date) => DateUtils_1.DateUtils.mixedDateToTimeString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToTimeString(databaseValue);
+                             break;
+                         case "datetime":
+@@ -96,7 +96,7 @@ class SubjectChangedColumnsComputer {
+                                 ? entityValue.map((date) => DateUtils_1.DateUtils.mixedDateToUtcDatetimeString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToUtcDatetimeString(entityValue);
+                             databaseValue = column.isArray
+-                                ? databaseValue.map((date) => DateUtils_1.DateUtils.mixedDateToUtcDatetimeString(date))
++                                ? databaseValue?.map((date) => DateUtils_1.DateUtils.mixedDateToUtcDatetimeString(date))
+                                 : DateUtils_1.DateUtils.mixedDateToUtcDatetimeString(databaseValue);
+                             break;
+                         case "json":

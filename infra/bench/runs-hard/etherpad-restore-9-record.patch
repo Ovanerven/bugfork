@@ -1,0 +1,186 @@
+diff --git a/src/node/db/API.ts b/src/node/db/API.ts
+index bd13c4e..ae3285c 100644
+--- a/src/node/db/API.ts
++++ b/src/node/db/API.ts
+@@ -684,13 +684,12 @@ exports.restoreRevision = async (padID: string, rev: number, authorId = '') => {
+     builder.insert(atext.text.substring(start, end), map.toString());
+   });
+ 
+-  const lastNewlinePos = oldText.lastIndexOf('\n');
+-  if (lastNewlinePos < 0) {
+-    builder.remove(oldText.length - 1, 0);
+-  } else {
+-    builder.remove(lastNewlinePos, oldText.match(/\n/g).length - 1);
+-    builder.remove(oldText.length - lastNewlinePos - 1, 0);
+-  }
++  // Remove all of the old text except its final newline. A multi-line op must end with a newline, so
++  // the whole lines and the remaining last line have to be removed by separate ops.
++  const removed = oldText.slice(0, -1);
++  const lastLineStart = removed.lastIndexOf('\n') + 1;
++  builder.remove(lastLineStart, removed.split('\n').length - 1);
++  builder.remove(removed.length - lastLineStart, 0);
+ 
+   const changeset = builder.toString();
+ 
+diff --git a/src/node/utils/Cleanup.ts b/src/node/utils/Cleanup.ts
+index e4448a8..d311ed8 100644
+--- a/src/node/utils/Cleanup.ts
++++ b/src/node/utils/Cleanup.ts
+@@ -5,6 +5,7 @@ import {Revision} from "../types/Revision";
+ 
+ import {timesLimit, firstSatisfies} from './promises';
+ import randomString from './randomstring';
++const Stream = require('./Stream');
+ const padManager = require('ep_etherpad-lite/node/db/PadManager');
+ const db = require('ep_etherpad-lite/node/db/DB');
+ const Changeset = require('ep_etherpad-lite/static/js/Changeset');
+@@ -76,6 +77,41 @@ const createRevision = async (aChangeset: AChangeSet, timestamp: number, isKeyRe
+   };
+ }
+ 
++/**
++ * Repairs stored changesets that have a multi-line `-` or `=` op that does not end with a newline.
++ * restoreRevision used to store such changesets. They produce the right text, but Pad.check()
++ * rejects them, which makes the pad impossible to clean up.
++ *
++ * Only the way the ops are split changes. Nothing is written if the history cannot be replayed or if
++ * a repaired changeset would not produce exactly the same text and attributes as the stored one.
++ *
++ * @returns The repaired revision numbers.
++ */
++const repairLineSplits = async (pad: any): Promise<number[]> => {
++  const pool = pad.apool();
++  const repaired = new Map<number, string>();
++  let atext = Changeset.makeAText('\n');
++  const changesets = Stream.range(0, pad.head + 1)
++      .map(async (r: number) => [r, await pad.getRevisionChangeset(r)])
++      .batch(100).buffer(99);
++  for await (const [r, changeset] of changesets) {
++    const next = Changeset.applyToAText(changeset, atext, pool);
++    const split = Changeset.splitOpsAtLineBoundaries(changeset, atext.text);
++    if (split !== changeset) {
++      const {text, attribs} = Changeset.applyToAText(split, atext, pool);
++      if (text !== next.text || attribs !== next.attribs) {
++        throw new Error(`splitting the ops of revision ${r} would change its content`);
++      }
++      repaired.set(r, split);
++    }
++    atext = next;
++  }
++  for (const [r, changeset] of repaired) {
++    await db.set(`pad:${pad.id}:revs:${r}`, {...await pad.getRevision(r), changeset});
++  }
++  return [...repaired.keys()];
++}
++
+ export const deleteRevisions = async (padId: string, keepRevisions: number): Promise<boolean> => {
+ 
+   logger.debug('Start cleanup revisions', padId)
+@@ -97,7 +133,18 @@ export const deleteRevisions = async (padId: string, keepRevisions: number): Pro
+         'cleanable again.');
+   }
+ 
+-  await pad.check()
++  try {
++    await pad.check()
++  } catch (err: any) {
++    const repaired = await repairLineSplits(pad).catch((repairErr: any) => {
++      logger.debug(`Could not repair pad ${padId}: ${repairErr.stack || repairErr}`);
++      return [];
++    });
++    // Not the kind of damage that can be repaired here, so report the original problem.
++    if (repaired.length === 0) throw err;
++    logger.warn(`Repaired the changeset of revision(s) ${repaired.join(', ')} of pad ${padId}`);
++    await pad.check()
++  }
+ 
+   logger.debug('Initial pad is valid')
+ 
+diff --git a/src/tests/backend/specs/cleanupRestoredRevision.ts b/src/tests/backend/specs/cleanupRestoredRevision.ts
+new file mode 100644
+index 0000000..abb0c8a
+--- /dev/null
++++ b/src/tests/backend/specs/cleanupRestoredRevision.ts
+@@ -0,0 +1,82 @@
++'use strict';
++
++// restoreRevision() used to store a changeset whose multi-line remove op did not end with a newline
++// (e.g. `|2-g` instead of `|2-9-7`). Pad.check() rejects such a changeset, so compactPad with
++// keepRevisions failed forever for any pad with a restored revision in its history.
++
++const assert = require('assert').strict;
++const common = require('../common');
++const padManager = require('../../../node/db/PadManager');
++const api = require('../../../node/db/API');
++const db = require('../../../node/db/DB');
++const settings = require('../../../node/utils/Settings');
++
++describe(__filename, function () {
++  let padId: string;
++  let cleanupEnabledBackup: boolean;
++
++  before(async function () {
++    await common.init();
++    cleanupEnabledBackup = settings.cleanup.enabled;
++    settings.cleanup.enabled = true;
++  });
++
++  after(function () { settings.cleanup.enabled = cleanupEnabledBackup; });
++
++  beforeEach(async function () {
++    padId = common.randomString();
++    await api.createPad(padId, 'Minutes\nPresent: 4\n');
++    await api.appendText(padId, '1. Budget\n2. Planning\n');
++    await api.setText(padId, 'Empty\nby\nmistake\n');
++    await api.restoreRevision(padId, 1);
++    await api.appendText(padId, '3. Closing\n');
++  });
++
++  afterEach(async function () {
++    if (await padManager.doesPadExist(padId)) await (await padManager.getPad(padId)).remove();
++  });
++
++  // Puts the changeset in the form that the old restoreRevision() stored.
++  const damage = async () => {
++    const key = `pad:${padId}:revs:3`;
++    const rev = await db.get(key);
++    const changeset = rev.changeset.replace('|2-9-7', '|2-g');
++    assert.notEqual(changeset, rev.changeset);
++    await db.set(key, {...rev, changeset});
++    padManager.unloadPad(padId);
++    await assert.rejects((await padManager.getPad(padId)).check(), /revision 3/);
++  };
++
++  it('restoreRevision() stores a valid changeset', async function () {
++    await (await padManager.getPad(padId)).check();
++  });
++
++  for (const keep of [0, 1, 2, 3]) {
++    it(`compacts a pad with an old restored revision, keepRevisions=${keep}`, async function () {
++      await damage();
++      const before = await padManager.getPad(padId);
++      const atexts: any[] = [];
++      for (let r = 4 - keep; r <= 4; r++) atexts.push(await before.getInternalRevisionAText(r));
++
++      assert.deepEqual(await api.compactPad(padId, keep), {ok: true, mode: 'keepLast', keepRevisions: keep});
++
++      const after = await padManager.getPad(padId);
++      await after.check();
++      assert.equal(after.head, keep);
++      for (let r = 0; r <= keep; r++) {
++        assert.deepEqual(await after.getInternalRevisionAText(r), atexts[r]);
++      }
++    });
++  }
++
++  it('reports other damage unchanged and writes nothing', async function () {
++    await damage();
++    const key = `pad:${padId}:revs:4`;
++    await db.set(key, {...await db.get(key), changeset: 'Z:1>1+1$x'});
++    const revs = async () => JSON.stringify(
++        await Promise.all([0, 1, 2, 3, 4].map((r) => db.get(`pad:${padId}:revs:${r}`))));
++    const before = await revs();
++    await assert.rejects(api.compactPad(padId, 2), /revision 3/);
++    assert.equal(await revs(), before);
++  });
++});

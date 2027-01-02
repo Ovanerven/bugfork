@@ -1,0 +1,43 @@
+diff --git a/packages/cron-parser/dist/CronDate.js b/packages/cron-parser/dist/CronDate.js
+index e4c03ee..f7ecae4 100644
+--- a/packages/cron-parser/dist/CronDate.js
++++ b/packages/cron-parser/dist/CronDate.js
+@@ -121,13 +121,15 @@ class CronDate {
+      * Adds one month to the current CronDate.
+      */
+     addMonth() {
+-        this.#date = this.#date.plus({ months: 1 }).startOf('month');
++        // Start from the first day: the same local time in the target month may be skipped, and Luxon would move it into the month after
++        this.#date = this.#date.startOf('month').plus({ months: 1 }).startOf('month');
+     }
+     /**
+      * Adds one day to the current CronDate.
+      */
+     addDay() {
+-        this.#date = this.#date.plus({ days: 1 }).startOf('day');
++        // Start from midnight: the same local time on the next day may be skipped, and Luxon would move it into the day after
++        this.#date = this.#date.startOf('day').plus({ days: 1 }).startOf('day');
+     }
+     /**
+      * Adds one hour to the current CronDate.
+@@ -158,14 +160,18 @@ class CronDate {
+      * If the month is 1, it will subtract one year instead.
+      */
+     subtractMonth() {
+-        this.#date = this.#date.minus({ months: 1 }).endOf('month').startOf('second');
++        // Step back from the first instant of this month. Going through the same local time in the previous month can
++        // land back in this one when a DST change skips that time
++        this.#date = this.#date.startOf('month').minus(1).startOf('second');
+     }
+     /**
+      * Subtracts one day from the current CronDate.
+      * If the day is 1, it will subtract one month instead.
+      */
+     subtractDay() {
+-        this.#date = this.#date.minus({ days: 1 }).endOf('day').startOf('second');
++        // Step back from the first instant of this day. Going through the same local time on the previous day can
++        // land back on this one when a DST change skips that time
++        this.#date = this.#date.startOf('day').minus(1).startOf('second');
+     }
+     /**
+      * Subtracts one hour from the current CronDate.

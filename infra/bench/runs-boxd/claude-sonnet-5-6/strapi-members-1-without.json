@@ -1,0 +1,115 @@
+{
+  "bug": "strapi-members",
+  "arm": "without",
+  "at": "2027-01-02T12:30:06.339Z",
+  "void": false,
+  "seconds": 176,
+  "inputTokens": 28,
+  "outputTokens": 14623,
+  "cachedTokens": 622274,
+  "cacheReadTokens": 570903,
+  "cacheWriteTokens": 51371,
+  "usd": 0.4088603,
+  "turns": 19,
+  "started": 1798893006339,
+  "leastFreeMiB": 14584,
+  "startMs": 7343,
+  "repeat": 1,
+  "conditions": {
+    "place": "boxd",
+    "size": "4 vCPU, 16 GB",
+    "snapshot": "bench-strapi-members:v1",
+    "image": "sha256:9e050bed15c7bb44e6608cc85279d363873890ed73edb616300ebdd3ce3970e7",
+    "claude": "2.1.358 (Claude Code)",
+    "node": "v24.24.0",
+    "docker": "29.1.3",
+    "kernel": "6.18.0-boxd8",
+    "cpu": "4\nmodel name\t: AMD EPYC",
+    "memory": "16394508",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "prompt": "301b0f4d35866a61",
+    "rules": "50416964bf608a16",
+    "flags": "bcf3f32315d3cb58",
+    "limitSec": 1200,
+    "limitUsd": 3,
+    "egress": "0c251ab5b3784a63",
+    "harness": "3ce4d6d607e6cd36"
+  },
+  "rulesCommit": "6641643",
+  "cleaned": true,
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 72,
+  "complete": true,
+  "extraPassed": 10,
+  "extraChecks": 10,
+  "secondsToComplete": 115,
+  "extra": {
+    "applied": true,
+    "started": true,
+    "cases": [
+      {
+        "name": "a branch with 501 members moves",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Breda\",[200,501,501]]"
+      },
+      {
+        "name": "a new branch that takes over 600 members",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,600,600]"
+      },
+      {
+        "name": "a new group with 600 members",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,600,600]"
+      },
+      {
+        "name": "an existing group gets 600 members",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,600,600]"
+      },
+      {
+        "name": "600 members join a group that has one",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,601,601]"
+      },
+      {
+        "name": "a branch with 600 letters moves",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,600]"
+      },
+      {
+        "name": "a list of 600 members is imported",
+        "kind": "same",
+        "ok": true,
+        "got": "[200,600]"
+      },
+      {
+        "name": "a branch with 500 members moves",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Breda\",[200,500,500]]"
+      },
+      {
+        "name": "a branch with 3 members moves",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Breda\",[200,3,3]]"
+      },
+      {
+        "name": "a group keeps the order of its members",
+        "kind": "keep",
+        "ok": true,
+        "got": "[1003,1002,1001,1000]"
+      }
+    ]
+  },
+  "lookups": []
+}

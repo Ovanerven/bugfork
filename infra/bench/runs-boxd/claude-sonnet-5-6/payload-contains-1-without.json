@@ -1,0 +1,112 @@
+{
+  "bug": "payload-contains",
+  "arm": "without",
+  "at": "2027-01-02T11:38:56.423Z",
+  "void": false,
+  "seconds": 116,
+  "inputTokens": 26,
+  "outputTokens": 13100,
+  "cachedTokens": 518572,
+  "cacheReadTokens": 460369,
+  "cacheWriteTokens": 58203,
+  "usd": 0.40990089999999996,
+  "turns": 20,
+  "started": 1798889936423.5,
+  "leastFreeMiB": 14889,
+  "startMs": 5370,
+  "repeat": 1,
+  "conditions": {
+    "place": "boxd",
+    "size": "4 vCPU, 16 GB",
+    "snapshot": "bench-payload-contains:v1",
+    "image": "sha256:01ed21c02b6befeaf4846cf8fc334899a4ab154793aaba2cea6b7a6acd1bcea7",
+    "claude": "2.1.358 (Claude Code)",
+    "node": "v24.24.0",
+    "docker": "29.1.3",
+    "kernel": "6.18.0-boxd8",
+    "cpu": "4\nmodel name\t: AMD EPYC",
+    "memory": "16394508",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "prompt": "114591a91275467c",
+    "rules": "50416964bf608a16",
+    "flags": "bcf3f32315d3cb58",
+    "limitSec": 1200,
+    "limitUsd": 3,
+    "egress": "0c251ab5b3784a63",
+    "harness": "3ce4d6d607e6cd36"
+  },
+  "rulesCommit": "3b7d4ca",
+  "cleaned": true,
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 79,
+  "complete": true,
+  "extraPassed": 9,
+  "extraChecks": 9,
+  "secondsToComplete": 79,
+  "extra": {
+    "applied": true,
+    "started": true,
+    "cases": [
+      {
+        "name": "a role that is part of another role's name",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Ann\"]"
+      },
+      {
+        "name": "one of two roles",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Ann\",\"Bob\"]"
+      },
+      {
+        "name": "the use of a phone, options inside a list",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Bob\"]"
+      },
+      {
+        "name": "role of a related person",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Evening\"]"
+      },
+      {
+        "name": "a floor, a list of numbers",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Ann\"]"
+      },
+      {
+        "name": "part of a language, a list of text",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Ann\"]"
+      },
+      {
+        "name": "parts of two languages",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Ann\",\"Bob\"]"
+      },
+      {
+        "name": "part of a name, in capitals",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Ann\"]"
+      },
+      {
+        "name": "one of the helpers",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Morning\"]"
+      }
+    ]
+  },
+  "lookups": [
+    "{\"command\":\"mkdir -p $TMPDIR/old && cd $TMPDIR/old && for p in @payloadcms/drizzle @payloadcms/db-postgres payload; do npm pack $p@3.76.1 --silent; done; for f in *.tgz; do d=${f%-3.76.1.tgz}; mkdir -p x/$d; tar xzf $f -C x/$d; done; ls x; R=/home/dev/workspace/job/app/packages; for p in drizzle db-postgres payload; do n=payloadcms-$p; [ $p = payload ] && n=payload; echo \\\"== $p\\\"; diff -rq -x '*.",
+    "{\"command\":\"mkdir -p $TMPDIR/cur && cd $TMPDIR/cur && for p in @payloadcms/drizzle @payloadcms/db-postgres payload; do f=$(npm pack $p@3.77.0 --silent); d=${f%-3.77.0.tgz}; mkdir -p $d; tar xzf $f -C $d; done; R=/home/dev/workspace/job/app/packages; for p in drizzle db-postgres payload; do n=payloadcms-$p; [ $p = payload ] && n=payload; echo \\\"== $p\\\"; diff -rq $n/package/dist $R/$p/dist; done; cd"
+  ]
+}

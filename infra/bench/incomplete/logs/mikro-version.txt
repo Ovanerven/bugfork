@@ -1,0 +1,28 @@
+InvalidFieldNameException: no such column: version
+    at SqliteExceptionConverter.convertException (file:///app/packages/@mikro-orm/sql/dialects/sqlite/SqliteExceptionConverter.js:33:20)
+    at SqliteDriver.convertException (file:///app/packages/@mikro-orm/core/drivers/DatabaseDriver.js:516:54)
+    at file:///app/packages/@mikro-orm/core/drivers/DatabaseDriver.js:520:24
+    at async SqliteDriver.nativeUpdate (file:///app/packages/@mikro-orm/sql/AbstractSqlDriver.js:949:19)
+    at async ChangeSetPersister.persistManagedEntity (file:///app/packages/@mikro-orm/core/unit-of-work/ChangeSetPersister.js:191:21)
+    at async ChangeSetPersister.executeUpdates (file:///app/packages/@mikro-orm/core/unit-of-work/ChangeSetPersister.js:62:13)
+    at async ChangeSetPersister.runForEachSchema (file:///app/packages/@mikro-orm/core/unit-of-work/ChangeSetPersister.js:90:13)
+    at async UnitOfWork.commitUpdateChangeSets (file:///app/packages/@mikro-orm/core/unit-of-work/UnitOfWork.js:1111:9)
+    at async UnitOfWork.persistToDatabase (file:///app/packages/@mikro-orm/core/unit-of-work/UnitOfWork.js:1013:13)
+    at async SqliteConnection.transactional (file:///app/packages/@mikro-orm/sql/AbstractSqlConnection.js:108:25)
+
+    at Database.prepare (/app/node_modules/better-sqlite3/lib/methods/wrappers.js:5:21)
+    at SqliteConnection.executeQuery (file:///app/node_modules/kysely/dist/dialect/sqlite/sqlite-driver.js:58:31)
+    at file:///app/node_modules/kysely/dist/query-executor/query-executor-base.js:39:41
+    at #run (file:///app/node_modules/kysely/dist/driver/single-connection-provider.js:24:22)
+    at SingleConnectionProvider.provideConnection (file:///app/node_modules/kysely/dist/driver/single-connection-provider.js:16:41)
+    at DefaultQueryExecutor.provideConnection (file:///app/node_modules/kysely/dist/query-executor/default-query-executor.js:20:41)
+    at DefaultQueryExecutor.executeQuery (file:///app/node_modules/kysely/dist/query-executor/query-executor-base.js:38:39)
+    at NotCommittedOrRolledBackAssertingExecutor.executeQuery (file:///app/node_modules/kysely/dist/kysely.js:1011:31)
+    at ControlledTransaction.executeQuery (file:///app/node_modules/kysely/dist/kysely.js:535:43)
+    at executeQuery (file:///app/packages/@mikro-orm/sql/AbstractSqlConnection.js:216:53) {
+  code: 'SQLITE_ERROR',
+  errno: undefined,
+  sqlState: undefined,
+  sqlMessage: undefined,
+  errmsg: undefined
+}

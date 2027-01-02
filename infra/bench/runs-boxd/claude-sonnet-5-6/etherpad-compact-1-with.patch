@@ -1,0 +1,112 @@
+diff --git a/src/node/db/Pad.ts b/src/node/db/Pad.ts
+index 8ab3ac9..38008a1 100644
+--- a/src/node/db/Pad.ts
++++ b/src/node/db/Pad.ts
+@@ -776,13 +776,15 @@ class Pad {
+     // added internally, so the pad text on the revision 0 is "\n\n"
+     const oldLength = 2;
+ 
+-    const newLength = assem.getLengthChange();
+-    const newText = oldAText.text;
++    // The ops only insert, so the previous text is kept after the inserted text.
++    const newLength = oldLength + assem.getLengthChange();
++    // opsFromAText() skips the final newline, so the char bank must skip it too.
++    const newText = oldAText.text.slice(0, -1);
+ 
+-    // create a changeset that removes the previous text and add the newText with
+-    // all atributes present on the source pad
++    // create a changeset that adds the newText with all atributes present on the
++    // source pad
+     const changeset = pack(oldLength, newLength, assem.toString(), newText);
+-    dstPad.appendRevision(changeset, authorId);
++    await dstPad.appendRevision(changeset, authorId);
+ 
+     await hooks.aCallAll('padCopy', {
+       get originalPad() {
+@@ -801,6 +803,30 @@ class Pad {
+     return {padID: destinationID};
+   }
+ 
++  /**
++   * copyPadWithoutHistory() (also used by compactPad without keepRevisions) used to store a
++   * malformed changeset as revision 1: the claimed new length did not count the 2 characters that
++   * are kept, and the char bank had one newline too many. Such pads work, but fail check().
++   * Rewrites that changeset in its valid form, which results in the same text. Does nothing for
++   * any other revision 1.
++   */
++  async repairCopiedRevision() {
++    if (this.head < 1) return;
++    const {oldLen, newLen, ops, charBank} = unpack(await this.getRevisionChangeset(1) as string);
++    let inserted = 0;
++    for (const op of deserializeOps(ops)) {
++      if (op.opcode !== '+') return;
++      inserted += op.chars;
++    }
++    if (oldLen !== 2 || newLen !== inserted ||
++        charBank.length !== inserted + 1 || !charBank.endsWith('\n')) {
++      return;
++    }
++    const changeset = pack(oldLen, oldLen + inserted, ops, charBank.slice(0, -1));
++    // @ts-ignore
++    await this.db.setSub(`pad:${this.id}:revs:1`, ['changeset'], changeset);
++  }
++
+   async remove() {
+     const padID = this.id;
+     const p = [];
+diff --git a/src/node/utils/Cleanup.ts b/src/node/utils/Cleanup.ts
+index 3096765..3969ed6 100644
+--- a/src/node/utils/Cleanup.ts
++++ b/src/node/utils/Cleanup.ts
+@@ -45,6 +45,7 @@ export const deleteRevisions = async (padId: string, keepRevisions: number): Pro
+   logger.debug('Start cleanup revisions', padId)
+ 
+   let pad = await padManager.getPad(padId);
++  await pad.repairCopiedRevision()
+   await pad.check()
+ 
+   logger.debug('Initial pad is valid')
+diff --git a/src/tests/backend/specs/compactPad.ts b/src/tests/backend/specs/compactPad.ts
+index 426103f..3d3439d 100644
+--- a/src/tests/backend/specs/compactPad.ts
++++ b/src/tests/backend/specs/compactPad.ts
+@@ -79,6 +79,39 @@ describe(__filename, function () {
+           }
+         });
+ 
++    it('can keep revisions after all history was collapsed', async function () {
++      const pad = await padManager.getPad(padId);
++      await pad.appendText('marker-alpha\n');
++      await api.compactPad(padId);
++      const collapsed = await padManager.getPad(padId);
++      await collapsed.check();
++      await collapsed.appendText('marker-beta\n');
++      await collapsed.appendText('marker-gamma\n');
++      const text = collapsed.text();
++
++      await api.compactPad(padId, 2);
++      const reloaded = await padManager.getPad(padId);
++      await reloaded.check();
++      assert.strictEqual(reloaded.text(), text);
++    });
++
++    it('repairs the malformed revision 1 stored by earlier versions', async function () {
++      const pad = await padManager.getPad(padId, '\n');
++      // What copyPadWithoutHistory() used to store when copying the text "old\n\n": the claimed
++      // length is 2 short and the char bank has an extra newline.
++      const author = pad.pool.putAttrib(['author', 'a.etherpad-system']);
++      await pad.appendRevision(`Z:2>2*${author}|1+4$old\n\n`, 'a.etherpad-system');
++      await assert.rejects(() => pad.check(), /claimed length does not match/);
++      await pad.appendText('marker-beta\n');
++      await pad.appendText('marker-gamma\n');
++      const text = pad.text();
++
++      await api.compactPad(padId, 2);
++      const reloaded = await padManager.getPad(padId);
++      await reloaded.check();
++      assert.strictEqual(reloaded.text(), text);
++    });
++
+     it('rejects negative keepRevisions', async function () {
+       const pad = await padManager.getPad(padId);
+       await pad.appendText('content\n');

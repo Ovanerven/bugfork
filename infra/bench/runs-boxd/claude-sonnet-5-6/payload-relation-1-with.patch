@@ -1,0 +1,97 @@
+diff --git a/packages/drizzle/dist/queries/getTableColumnFromPath.js b/packages/drizzle/dist/queries/getTableColumnFromPath.js
+index fdc2d10..6d22f54 100644
+--- a/packages/drizzle/dist/queries/getTableColumnFromPath.js
++++ b/packages/drizzle/dist/queries/getTableColumnFromPath.js
+@@ -357,34 +357,40 @@ import { getTableAlias } from './getTableAlias.js';
+                             columnName = 'number';
+                         }
+                         newTableName = `${rootTableName}_${tableType}`;
++                        // Reached through a relationship, the parent is joined under an alias. Join to that
++                        // alias, with its own copy of this table so it can't collide with another path.
++                        const manyTable = aliasTable ? getTableAlias({
++                            adapter,
++                            tableName: newTableName
++                        }).newAliasTable : adapter.tables[newTableName];
+                         const joinConstraints = [
+-                            eq(adapter.tables[rootTableName].id, adapter.tables[newTableName].parent),
+-                            like(adapter.tables[newTableName].path, `${constraintPath}${field.name}`)
++                            eq((aliasTable || adapter.tables[rootTableName]).id, manyTable.parent),
++                            like(manyTable.path, `${constraintPath}${field.name}`)
+                         ];
+                         if (locale && isFieldLocalized && adapter.payload.config.localization) {
+                             const conditions = [
+                                 ...joinConstraints
+                             ];
+                             if (locale !== 'all') {
+-                                conditions.push(eq(adapter.tables[newTableName]._locale, locale));
++                                conditions.push(eq(manyTable._locale, locale));
+                             }
+                             addJoinTable({
+                                 condition: and(...conditions),
+                                 joins,
+-                                table: adapter.tables[newTableName]
++                                table: manyTable
+                             });
+                         } else {
+                             addJoinTable({
+                                 condition: and(...joinConstraints),
+                                 joins,
+-                                table: adapter.tables[newTableName]
++                                table: manyTable
+                             });
+                         }
+                         return {
+                             columnName,
+                             constraints,
+                             field,
+-                            table: adapter.tables[newTableName]
++                            table: manyTable
+                         };
+                     }
+                     break;
+@@ -595,31 +601,38 @@ import { getTableAlias } from './getTableAlias.js';
+                 {
+                     if (field.hasMany) {
+                         const newTableName = adapter.tableNameMap.get(`${tableName}_${tableNameSuffix}${toSnakeCase(field.name)}`);
++                        // Reached through a relationship, the parent is joined under an alias. Join to that
++                        // alias, with its own copy of this table so it can't collide with another path.
++                        const parentTable = aliasTable || adapter.tables[tableName];
++                        const selectTable = aliasTable ? getTableAlias({
++                            adapter,
++                            tableName: newTableName
++                        }).newAliasTable : adapter.tables[newTableName];
+                         if (locale && isFieldLocalized && adapter.payload.config.localization) {
+                             const conditions = [
+-                                eq(adapter.tables[tableName].id, adapter.tables[newTableName].parent),
+-                                eq(adapter.tables[newTableName]._locale, locale)
++                                eq(parentTable.id, selectTable.parent),
++                                eq(selectTable._locale, locale)
+                             ];
+                             if (locale !== 'all') {
+-                                conditions.push(eq(adapter.tables[newTableName]._locale, locale));
++                                conditions.push(eq(selectTable._locale, locale));
+                             }
+                             addJoinTable({
+                                 condition: and(...conditions),
+                                 joins,
+-                                table: adapter.tables[newTableName]
++                                table: selectTable
+                             });
+                         } else {
+                             addJoinTable({
+-                                condition: eq(adapter.tables[tableName].id, adapter.tables[newTableName].parent),
++                                condition: eq(parentTable.id, selectTable.parent),
+                                 joins,
+-                                table: adapter.tables[newTableName]
++                                table: selectTable
+                             });
+                         }
+                         return {
+                             columnName: 'value',
+                             constraints,
+                             field,
+-                            table: adapter.tables[newTableName]
++                            table: selectTable
+                         };
+                     }
+                     break;

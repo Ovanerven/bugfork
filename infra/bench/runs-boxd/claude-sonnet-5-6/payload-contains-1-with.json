@@ -1,0 +1,135 @@
+{
+  "bug": "payload-contains",
+  "arm": "with",
+  "at": "2027-01-02T12:48:43.581Z",
+  "void": false,
+  "seconds": 107,
+  "inputTokens": 32,
+  "outputTokens": 11857,
+  "cachedTokens": 678544,
+  "cacheReadTokens": 636219,
+  "cacheWriteTokens": 42325,
+  "usd": 0.35155590000000003,
+  "turns": 21,
+  "started": 1798894123581,
+  "leastFreeMiB": 15167,
+  "startMs": 9330,
+  "repeat": 1,
+  "conditions": {
+    "place": "boxd",
+    "size": "4 vCPU, 16 GB",
+    "snapshot": "bench-payload-contains:v1",
+    "image": "sha256:01ed21c02b6befeaf4846cf8fc334899a4ab154793aaba2cea6b7a6acd1bcea7",
+    "claude": "2.1.358 (Claude Code)",
+    "node": "v24.24.0",
+    "docker": "29.1.3",
+    "kernel": "6.18.0-boxd8",
+    "cpu": "4\nmodel name\t: AMD EPYC",
+    "memory": "16394508",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "prompt": "114591a91275467c",
+    "rules": "50416964bf608a16",
+    "flags": "bcf3f32315d3cb58",
+    "limitSec": 1200,
+    "limitUsd": 3,
+    "egress": "0c251ab5b3784a63",
+    "harness": "3ce4d6d607e6cd36"
+  },
+  "rulesCommit": "6641643",
+  "cleaned": true,
+  "bugfork": "944da77",
+  "bugforkDelayMs": 145,
+  "capsule": {
+    "id": "cap_01MBB35J0XV8AKGJ005DASKQQM",
+    "diagnosis": "starts at /app/server.mjs:14",
+    "diagnose": {
+      "ok": true,
+      "detail": "starts at /app/server.mjs:14"
+    },
+    "ms": {
+      "ingest": 1,
+      "image": 16,
+      "boot": 1989,
+      "seed": 3471,
+      "control": 463,
+      "replay": 767,
+      "verify": 0,
+      "capture": 98,
+      "diagnose": 4789,
+      "space": 54811
+    },
+    "roomBefore": 351,
+    "room": 339
+  },
+  "solved": true,
+  "judge": "HTTP 200",
+  "secondsToFirstPass": 42,
+  "complete": true,
+  "extraPassed": 9,
+  "extraChecks": 9,
+  "secondsToComplete": 42,
+  "extra": {
+    "applied": true,
+    "started": true,
+    "cases": [
+      {
+        "name": "a role that is part of another role's name",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Ann\"]"
+      },
+      {
+        "name": "one of two roles",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Ann\",\"Bob\"]"
+      },
+      {
+        "name": "the use of a phone, options inside a list",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Bob\"]"
+      },
+      {
+        "name": "role of a related person",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Evening\"]"
+      },
+      {
+        "name": "a floor, a list of numbers",
+        "kind": "same",
+        "ok": true,
+        "got": "[\"Ann\"]"
+      },
+      {
+        "name": "part of a language, a list of text",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Ann\"]"
+      },
+      {
+        "name": "parts of two languages",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Ann\",\"Bob\"]"
+      },
+      {
+        "name": "part of a name, in capitals",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Ann\"]"
+      },
+      {
+        "name": "one of the helpers",
+        "kind": "keep",
+        "ok": true,
+        "got": "[\"Morning\"]"
+      }
+    ]
+  },
+  "lookups": [
+    "{\"command\":\"set -e; mkdir -p $TMPDIR/old && cd $TMPDIR/old && npm pack @payloadcms/drizzle@3.76.1 @payloadcms/db-postgres@3.76.1 >/dev/null 2>&1; for f in *.tgz; do n=${f%.tgz}; mkdir $n; tar xzf $f -C $n; done; for p in drizzle db-postgres; do echo \\\"== $p\\\"; diff -r -x '*.map' -x '*.d.ts' payloadcms-$p-3.76.1/package/dist /home/dev/workspace/job/app/packages/$p/dist || true; done\",\"description\":"
+  ]
+}

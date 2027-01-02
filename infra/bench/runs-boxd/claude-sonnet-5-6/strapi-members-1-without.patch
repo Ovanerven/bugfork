@@ -1,0 +1,95 @@
+diff --git a/packages/core/dist/services/document-service/utils/unidirectional-relations.js b/packages/core/dist/services/document-service/utils/unidirectional-relations.js
+index bb9fe18..652bcc1 100644
+--- a/packages/core/dist/services/document-service/utils/unidirectional-relations.js
++++ b/packages/core/dist/services/document-service/utils/unidirectional-relations.js
+@@ -121,7 +121,7 @@ var fp = require('lodash/fp');
+                 };
+             });
+             // Insert those relations into the join table
+-            await trx.batchInsert(joinTable.name, newRelations, 1000);
++            await trx.batchInsert(joinTable.name, newRelations, Math.min(1000, strapi.db.dialect.getMaxInsertRows()));
+         }
+     });
+ };
+diff --git a/packages/database/dist/dialects/dialect.js b/packages/database/dist/dialects/dialect.js
+index f22613d..1692c34 100644
+--- a/packages/database/dist/dialects/dialect.js
++++ b/packages/database/dist/dialects/dialect.js
+@@ -22,6 +22,11 @@ class Dialect {
+     useReturning() {
+         return false;
+     }
++    /**
++   * Largest number of rows that can safely go into a single INSERT statement
++   */ getMaxInsertRows() {
++        return Number.MAX_SAFE_INTEGER;
++    }
+     supportsUnsigned() {
+         return false;
+     }
+diff --git a/packages/database/dist/dialects/sqlite/index.js b/packages/database/dist/dialects/sqlite/index.js
+index 052a8d6..1e48dfb 100644
+--- a/packages/database/dist/dialects/sqlite/index.js
++++ b/packages/database/dist/dialects/sqlite/index.js
+@@ -21,6 +21,11 @@ class SqliteDialect extends dialect {
+     useReturning() {
+         return true;
+     }
++    getMaxInsertRows() {
++        // A multi-row insert is a compound SELECT, which SQLite limits to 500 terms.
++        // Stay well below, as each value also counts towards the limit on bound variables.
++        return 250;
++    }
+     async initialize(nativeConnection) {
+         await this.db.connection.raw('pragma foreign_keys = on').connection(nativeConnection);
+     }
+diff --git a/packages/database/dist/query/query-builder.js b/packages/database/dist/query/query-builder.js
+index 5909ac5..1255b36 100644
+--- a/packages/database/dist/query/query-builder.js
++++ b/packages/database/dist/query/query-builder.js
+@@ -461,14 +461,40 @@ const createQueryBuilder = (uid, db, initialState = {})=>{
+             }
+             return qb;
+         },
++        /**
++     * Inserts more rows than fit in one statement, all or nothing
++     */ async insertInChunks (maxRows) {
++            this.processState();
++            const data = state.data;
++            const parent = transactionContext.transactionCtx.get() || state.transaction || db.connection;
++            // Nested in an existing transaction this is a savepoint
++            return parent.transaction(async (trx)=>{
++                const rows = [];
++                try {
++                    for (const chunk of _.chunk(maxRows, data)){
++                        state.data = chunk;
++                        rows.push(...await this.getKnexQuery().transacting(trx));
++                    }
++                } finally{
++                    state.data = data;
++                }
++                return rows;
++            });
++        },
+         async execute ({ mapResults = true } = {}) {
+             try {
+-                const qb = this.getKnexQuery();
+-                const transaction = transactionContext.transactionCtx.get();
+-                if (transaction) {
+-                    qb.transacting(transaction);
++                let rows;
++                const maxRows = db.dialect.getMaxInsertRows();
++                if (state.type === 'insert' && Array.isArray(state.data) && state.data.length > maxRows) {
++                    rows = await this.insertInChunks(maxRows);
++                } else {
++                    const qb = this.getKnexQuery();
++                    const transaction = transactionContext.transactionCtx.get();
++                    if (transaction) {
++                        qb.transacting(transaction);
++                    }
++                    rows = await qb;
+                 }
+-                const rows = await qb;
+                 if (state.populate && !_.isNil(rows)) {
+                     await apply(_.castArray(rows), state.populate, {
+                         qb: this,
